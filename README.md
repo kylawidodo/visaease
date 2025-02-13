@@ -6,7 +6,8 @@ VisaEase is a mobile app that streamlines the Visa Application process! Select y
 
 ## Architecture
 
-TODO: descriptions of code organization and tools and libraries used
+*Our project is written with a front-end in React and TypeScript and tested through Expo, ensuring that the app is functional on both Android and iOS platforms. 
+*Using React Native packages. 
 
 ## Setup
 
@@ -36,9 +37,12 @@ VisaEase is primarily tested with an iOS Simulator, which is accessed by [instal
 ## Deployment
 
 TODO: how to deploy the project
+To deploy:
+* run 'npm install' on command line
+* run 'npx expo start' on command line
 
 ## Authors
 
-testing
+Kysen Osburn, James Park, Kyla Widodo, Daniel Lampert, Will Beeson
 
 ## Acknowledgments
