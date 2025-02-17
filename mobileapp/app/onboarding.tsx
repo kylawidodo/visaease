@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router'; // Use router for navigation
+import CountryFlag from 'react-native-country-flag';
 
 interface Country {
   name: string;
-  flag?: string;
+  code: string;
 }
 
 const countries: Country[] = [
-  { name: 'Afghanistan', flag: '🇦🇫' },
-  { name: 'Albania', flag: '🇦🇱' },
-  { name: 'Algeria', flag: '🇩🇿' },
-  { name: 'Andorra', flag: '🇦🇩' },
-  { name: 'Angola', flag: '🇦🇴' },
-  { name: 'Antigua and', flag: '🇦🇬' },
-  { name: 'Argentina', flag: '🇦🇷' },
-  // Add more countries as needed
+  { name: 'Australia', code: 'AU' },
+  { name: 'Brazil', code: 'BR' },
+  { name: 'Canada', code: 'CA' },
+  { name: 'Egypt', code: 'EG' },
+  { name: 'France', code: 'FR' },
+  { name: 'Indonesia', code: 'ID' },
+  { name: 'Netherlands', code: 'NL' },
+  { name: 'Panama', code: 'PA' },
+  { name: 'South Korea', code: 'KR' }, 
+  { name: 'Sweden', code: 'SE' },
+  { name: 'United Kingdom', code: 'GB' }, 
+  { name: 'United States', code: 'US' },
 ];
 
 export default function OnboardingPage() {
@@ -71,18 +76,21 @@ export default function OnboardingPage() {
         </TouchableOpacity>
 
         {isPassportDropdownOpen && (
-          <View style={styles.dropdownList}>
-            {countries.map((country, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.dropdownItem}
-                onPress={() => selectPassport(country.name)}
-              >
-                <Text style={styles.dropdownItemText}>
-                  {country.name} {country.flag}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          <View style={[styles.dropdownList, { top: 136 }]}>
+            <ScrollView style={styles.scrollView}>
+              {countries.map((country, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.dropdownItem}
+                  onPress={() => selectPassport(country.name)}
+                >
+                  <Text style={styles.dropdownItemText}>
+                    <CountryFlag isoCode={country.code} size={13} />
+                    {country.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
         )}
 
@@ -100,18 +108,21 @@ export default function OnboardingPage() {
         </TouchableOpacity>
 
         {isLocationDropdownOpen && (
-          <View style={styles.dropdownList}>
-            {countries.map((country, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.dropdownItem}
-                onPress={() => selectLocation(country.name)}
-              >
-                <Text style={styles.dropdownItemText}>
-                  {country.name} {country.flag}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          <View style={[styles.dropdownList, { top: 325 }]}>
+            <ScrollView style={styles.scrollView}>
+              {countries.map((country, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.dropdownItem}
+                  onPress={() => selectLocation(country.name)}
+                >
+                  <Text style={styles.dropdownItemText}>
+                  <CountryFlag isoCode={country.code} size={13} />
+                    {country.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
         )}
 
@@ -164,7 +175,6 @@ const styles = StyleSheet.create({
   },
   dropdownList: {
     position: 'absolute',
-    top: 140,
     width: '100%',
     backgroundColor: '#FFFFFF',
     borderRadius: 8,
@@ -173,14 +183,19 @@ const styles = StyleSheet.create({
     maxHeight: 200,
     zIndex: 1000,
   },
+  scrollView: {
+    maxHeight: 200, // Limit the height of the dropdown list to ensure scrolling
+  },
   dropdownItem: {
-    padding: 15,
+    padding: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#E0E0E0',
   },
   dropdownItemText: {
-    fontSize: 16,
+    fontSize: 17,
     color: '#333',
+    flexDirection: 'row', 
+    alignItems: 'center'
   },
   button: {
     backgroundColor: "#C0C0C0",
