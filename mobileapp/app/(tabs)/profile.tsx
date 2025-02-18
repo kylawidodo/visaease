@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, Image, Button, StyleSheet } from "react-native";
+import StepCard from '@/components/StepCard'
 
 // Placeholder component for FlagIcon (assume an actual FlagIcon component exists)
 const FlagIcon = ({ countryCode }: { countryCode: string }) => (
@@ -38,6 +39,8 @@ export default function ProfileScreen() {
 
             {/* My Documents Link */}
             <Button title="My Documents" onPress={() => console.log("Navigate to Documents Page")} />
+        
+
         </View>
     );
 }
