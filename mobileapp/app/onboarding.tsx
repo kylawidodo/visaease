@@ -1,20 +1,26 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import { useRouter } from 'expo-router'; // Use router for navigation
+import CountryFlag from 'react-native-country-flag';
 
 interface Country {
   name: string;
-  flag?: string;
+  code: string;
 }
 
 const countries: Country[] = [
-  { name: 'Afghanistan', flag: '🇦🇫' },
-  { name: 'Albania', flag: '🇦🇱' },
-  { name: 'Algeria', flag: '🇩🇿' },
-  { name: 'Andorra', flag: '🇦🇩' },
-  { name: 'Angola', flag: '🇦🇴' },
-  { name: 'Antigua and', flag: '🇦🇬' },
-  { name: 'Argentina', flag: '🇦🇷' },
-  // Add more countries as needed
+  { name: 'Australia', code: 'AU' },
+  { name: 'Brazil', code: 'BR' },
+  { name: 'Canada', code: 'CA' },
+  { name: 'Egypt', code: 'EG' },
+  { name: 'France', code: 'FR' },
+  { name: 'Indonesia', code: 'ID' },
+  { name: 'Netherlands', code: 'NL' },
+  { name: 'Panama', code: 'PA' },
+  { name: 'South Korea', code: 'KR' }, 
+  { name: 'Sweden', code: 'SE' },
+  { name: 'United Kingdom', code: 'GB' }, 
+  { name: 'United States', code: 'US' },
 ];
 
 export default function OnboardingPage() {
@@ -22,6 +28,8 @@ export default function OnboardingPage() {
   const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
   const [selectedPassport, setSelectedPassport] = useState<string>('');
   const [selectedLocation, setSelectedLocation] = useState<string>('');
+  
+  const router = useRouter(); // Get the router for navigation
 
   const togglePassportDropdown = () => {
     setIsPassportDropdownOpen(!isPassportDropdownOpen);
@@ -43,6 +51,16 @@ export default function OnboardingPage() {
     setIsLocationDropdownOpen(false);
   };
 
+  // Check if both selections are made to enable the button
+  const isButtonDisabled = !selectedPassport || !selectedLocation;
+
+  // Handle the button click and navigate to the tabs page if both selections are made
+  const handleContinue = () => {
+    if (!isButtonDisabled) {
+      router.push("/(tabs)/explore"); // Navigate to the explore page
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.main}>
@@ -58,18 +76,21 @@ export default function OnboardingPage() {
         </TouchableOpacity>
 
         {isPassportDropdownOpen && (
-          <View style={styles.dropdownList}>
-            {countries.map((country, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.dropdownItem}
-                onPress={() => selectPassport(country.name)}
-              >
-                <Text style={styles.dropdownItemText}>
-                  {country.name} {country.flag}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          <View style={[styles.dropdownList, { top: 136 }]}>
+            <ScrollView style={styles.scrollView}>
+              {countries.map((country, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.dropdownItem}
+                  onPress={() => selectPassport(country.name)}
+                >
+                  <Text style={styles.dropdownItemText}>
+                    <CountryFlag isoCode={country.code} size={13} />
+                    {country.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
         )}
 
@@ -87,20 +108,32 @@ export default function OnboardingPage() {
         </TouchableOpacity>
 
         {isLocationDropdownOpen && (
-          <View style={styles.dropdownList}>
-            {countries.map((country, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.dropdownItem}
-                onPress={() => selectLocation(country.name)}
-              >
-                <Text style={styles.dropdownItemText}>
-                  {country.name} {country.flag}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          <View style={[styles.dropdownList, { top: 325 }]}>
+            <ScrollView style={styles.scrollView}>
+              {countries.map((country, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.dropdownItem}
+                  onPress={() => selectLocation(country.name)}
+                >
+                  <Text style={styles.dropdownItemText}>
+                  <CountryFlag isoCode={country.code} size={13} />
+                    {country.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
         )}
+
+        {/* TouchableOpacity for the continue button */}
+        <TouchableOpacity 
+          style={[styles.button, isButtonDisabled && styles.disabledButton]} 
+          onPress={handleContinue} // Handle navigation when button is clicked
+          disabled={isButtonDisabled} // Disable the button if no selections
+        >
+          <Text style={styles.buttonText}>Start Exploring</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -142,7 +175,6 @@ const styles = StyleSheet.create({
   },
   dropdownList: {
     position: 'absolute',
-    top: 140,
     width: '100%',
     backgroundColor: '#FFFFFF',
     borderRadius: 8,
@@ -151,13 +183,41 @@ const styles = StyleSheet.create({
     maxHeight: 200,
     zIndex: 1000,
   },
+  scrollView: {
+    maxHeight: 200, // Limit the height of the dropdown list to ensure scrolling
+  },
   dropdownItem: {
-    padding: 15,
+    padding: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#E0E0E0',
   },
   dropdownItemText: {
-    fontSize: 16,
+    fontSize: 17,
     color: '#333',
+    flexDirection: 'row', 
+    alignItems: 'center'
+  },
+  button: {
+    backgroundColor: "#C0C0C0",
+    paddingVertical: 15,
+    paddingHorizontal: 50,
+    borderRadius: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+    alignItems: 'center', 
+    justifyContent: 'center',
+    textDecorationLine: 'none', 
+  },
+  buttonText: {
+    fontSize: 16,
+    color: "#000000",
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+  disabledButton: {
+    backgroundColor: "#E0E0E0", 
   },
 });
