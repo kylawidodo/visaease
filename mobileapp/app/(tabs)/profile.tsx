@@ -107,6 +107,7 @@ export default function ProfileScreen() {
           )}
         </View>
 
+
         <View style={styles.infoField}>
           <Text style={styles.boldText}>Current Location:</Text>
           {isEditing ? (
