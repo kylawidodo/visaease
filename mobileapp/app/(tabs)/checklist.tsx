@@ -7,9 +7,12 @@ const LINE_WIDTH = 2; // Line width
 const Checklist = () => {
   const [steps, setSteps] = useState([
     { id: 1, title: "Step 1", completed: false },
-    { id: 2, title: "Step 2\nHELLLO", completed: false },
-    { id: 3, title: "Step 3", completed: false },
+    { id: 2, title: "Step 2\nHELLLO\n\n\n123r3123", completed: false },
+    { id: 3, title: "Step 3\n\n\n\n\n\n helllloooo\n\n\n", completed: false },
     { id: 4, title: "Step 4", completed: false },
+    { id: 5, title: "Step 4", completed: false },
+    { id: 6, title: "Step 4", completed: false },
+    { id: 7, title: "Step 4", completed: false },
   ]);
 
   const [lineX, setLineX] = useState(0);

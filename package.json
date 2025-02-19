@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "expo-image-picker": "^16.0.6",
     "react-native-country-flag": "^2.0.2"
   }
 }
