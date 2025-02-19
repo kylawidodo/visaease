@@ -1,5 +1,12 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+} from "react-native";
+import StepCard from "@/components/StepCard";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
@@ -26,57 +33,59 @@ const Checklist = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.fullLine, { left: lineX }]} />
-      <View style={styles.checklistWrapper}>
-        {steps.map((step, index) => (
-          <View key={step.id} style={styles.stepRow}>
-            {/* Step Circle */}
-            <TouchableOpacity
-              style={styles.circleWrapper}
-              onPress={() => toggleStep(step.id)}
-            >
-              <View
-                style={[
-                  styles.stepCircle,
-                  step.completed && styles.stepCircleCompleted,
-                ]}
-                onLayout={(e) => {
-                  if (index === 0) {
-                    // Calculate the center position of the circle
-                    const circleCenterX =
-                      e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
-                    // Set left position for the line
-                    setLineX(circleCenterX - LINE_WIDTH / 2);
-                  }
-                }}
-              />
-            </TouchableOpacity>
-            {/* Step Card */}
-            <TouchableOpacity
-              style={styles.stepCardWrapper}
-              onPress={() => toggleStep(step.id)}
-            >
-              <View
-                style={[
-                  styles.stepCard,
-                  step.completed && styles.stepCardCompleted,
-                ]}
+    <ScrollView>
+      <View style={styles.container}>
+        <View style={[styles.fullLine, { left: lineX }]} />
+        <View style={styles.checklistWrapper}>
+          {steps.map((step, index) => (
+            <View key={step.id} style={styles.stepRow}>
+              {/* Step Circle */}
+              <TouchableOpacity
+                style={styles.circleWrapper}
+                onPress={() => toggleStep(step.id)}
               >
-                <Text
+                <View
                   style={[
-                    styles.stepText,
-                    step.completed && styles.stepTextCompleted,
+                    styles.stepCircle,
+                    step.completed && styles.stepCircleCompleted,
+                  ]}
+                  onLayout={(e) => {
+                    if (index === 0) {
+                      // Calculate the center position of the circle
+                      const circleCenterX =
+                        e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
+                      // Set left position for the line
+                      setLineX(circleCenterX - LINE_WIDTH / 2);
+                    }
+                  }}
+                />
+              </TouchableOpacity>
+              {/* Step Card */}
+              <TouchableOpacity
+                style={styles.stepCardWrapper}
+                onPress={() => toggleStep(step.id)}
+              >
+                <View
+                  style={[
+                    styles.stepCard,
+                    step.completed && styles.stepCardCompleted,
                   ]}
                 >
-                  {step.title}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-        ))}
+                  <Text
+                    style={[
+                      styles.stepText,
+                      step.completed && styles.stepTextCompleted,
+                    ]}
+                  >
+                    {step.title}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
@@ -84,8 +93,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f5f5f5",
-    paddingVertical: 20,
     paddingHorizontal: 10,
+    paddingVertical: 20,
   },
   checklistWrapper: {
     flexDirection: "column",
@@ -105,7 +114,7 @@ const styles = StyleSheet.create({
     zIndex: 0,
   },
   circleWrapper: {
-    width: 40,
+    width: 30,
     alignItems: "center",
   },
   stepCircle: {
