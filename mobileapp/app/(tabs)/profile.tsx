@@ -1,9 +1,10 @@
-import React, { useState } from "react";
-import { 
-  View, Text, Image, TouchableOpacity, TextInput, 
-  StyleSheet, Alert 
+import React, { useState, useEffect } from "react";
+import {
+  View, Text, Image, TouchableOpacity, TextInput,
+  StyleSheet, Alert
 } from "react-native";
 import { useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
@@ -21,12 +22,21 @@ export default function ProfileScreen() {
   const [isEditing, setIsEditing] = useState(false); // Toggle edit mode
   const [profileImage, setProfileImage] = useState("https://via.placeholder.com/100");
 
+  // Load profile image from storage
+  useEffect(() => {
+    const loadProfileImage = async () => {
+      const savedImage = await AsyncStorage.getItem("profileImage");
+      if (savedImage) setProfileImage(savedImage);
+    };
+    loadProfileImage();
+  }, []);
+
   // Function to handle text input change
   const handleChange = (field: keyof typeof user, value: string) => {
     setUser((prevUser) => ({ ...prevUser, [field]: value }));
   };
 
-  // Handle image selection
+  // Handle image selection and save to storage
   const handleImageSelection = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (permissionResult.granted === false) {
@@ -42,7 +52,9 @@ export default function ProfileScreen() {
     });
 
     if (!result.canceled && result.assets.length > 0) {
-      setProfileImage(result.assets[0].uri);
+      const imageUri = result.assets[0].uri;
+      setProfileImage(imageUri);
+      await AsyncStorage.setItem("profileImage", imageUri); // Save image URI
     }
   };
 
