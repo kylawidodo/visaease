@@ -7,7 +7,8 @@ VisaEase is a mobile app that streamlines the Visa Application process! Select y
 ## Architecture
 
 * Our project is written with a front-end in React and TypeScript and tested through Expo, ensuring that the app is functional on both Android and iOS platforms. 
-* Using React Native packages. 
+* Using React Native packages.
+* Using Google Firebase for our back-end data storage
 
 ## Setup
 
