@@ -13,13 +13,23 @@ const LINE_WIDTH = 2; // Line width
 
 const Checklist = () => {
   const [steps, setSteps] = useState([
-    { id: 1, title: "Step 1", completed: false },
-    { id: 2, title: "Step 2\nHELLLO\n\n\n123r3123", completed: false },
-    { id: 3, title: "Step 3\n\n\n\n\n\n helllloooo\n\n\n", completed: false },
-    { id: 4, title: "Step 4", completed: false },
-    { id: 5, title: "Step 4", completed: false },
-    { id: 6, title: "Step 4", completed: false },
-    { id: 7, title: "Step 4", completed: false },
+    {
+      id: 1,
+      completed: false,
+      title: "Select your Visa Type",
+      subtitle: "Different Visas have different requirements.",
+      continueStep: true,
+    },
+    {
+      id: 2,
+      completed: false,
+      title: "Download your Visa Form",
+      subtitle:
+        "After downloading, click Mark as Completed to continue to next step.",
+      download: true,
+      downloadLink: "https://consular.mfaservices.nl/?lang=en",
+      continueStep: true,
+    },
   ]);
 
   const [lineX, setLineX] = useState(0);
@@ -33,17 +43,15 @@ const Checklist = () => {
   };
 
   return (
-    <ScrollView>
+    <ScrollView contentContainerStyle={styles.scrollView}>
       <View style={styles.container}>
         <View style={[styles.fullLine, { left: lineX }]} />
         <View style={styles.checklistWrapper}>
-          {steps.map((step, index) => (
-            <View key={step.id} style={styles.stepRow}>
-              {/* Step Circle */}
-              <TouchableOpacity
-                style={styles.circleWrapper}
-                onPress={() => toggleStep(step.id)}
-              >
+          {steps.map((step, index) => {
+            return (
+              <View key={step.id} style={styles.stepRow}>
+                {/* Step Circle */}
+
                 <View
                   style={[
                     styles.stepCircle,
@@ -59,30 +67,27 @@ const Checklist = () => {
                     }
                   }}
                 />
-              </TouchableOpacity>
-              {/* Step Card */}
-              <TouchableOpacity
-                style={styles.stepCardWrapper}
-                onPress={() => toggleStep(step.id)}
-              >
-                <View
-                  style={[
-                    styles.stepCard,
-                    step.completed && styles.stepCardCompleted,
-                  ]}
-                >
-                  <Text
+                {/* Step Card */}
+                <View style={styles.stepCardWrapper}>
+                  <View
                     style={[
-                      styles.stepText,
-                      step.completed && styles.stepTextCompleted,
+                      styles.stepCard,
+                      step.completed && styles.stepCardCompleted,
                     ]}
                   >
-                    {step.title}
-                  </Text>
+                    <StepCard
+                      title={step.title}
+                      subtitle={step.subtitle}
+                      download={step.download}
+                      downloadLink={step.downloadLink}
+                      continueStep={step.continueStep}
+                      onContinue={() => toggleStep(step.id)} // Pass the toggle function for marking as complete
+                    />
+                  </View>
                 </View>
-              </TouchableOpacity>
-            </View>
-          ))}
+              </View>
+            );
+          })}
         </View>
       </View>
     </ScrollView>
@@ -94,9 +99,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#f5f5f5",
     paddingHorizontal: 10,
-    paddingVertical: 20,
   },
   checklistWrapper: {
+    paddingVertical: 20,
     flexDirection: "column",
     alignItems: "center",
   },
@@ -110,7 +115,7 @@ const styles = StyleSheet.create({
     width: LINE_WIDTH,
     backgroundColor: "#ddd",
     top: 0,
-    bottom: 0,
+    height: "100%",
     zIndex: 0,
   },
   circleWrapper: {
@@ -151,6 +156,9 @@ const styles = StyleSheet.create({
   },
   stepTextCompleted: {
     color: "#999",
+  },
+  scrollView: {
+    flexGrow: 1,
   },
 });
 
