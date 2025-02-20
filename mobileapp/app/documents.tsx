@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
+import { useRouter, useNavigation } from "expo-router";
 import DocumentUploader from "../components/DocumentUploader";
 
 // List of supported documents
@@ -18,6 +18,18 @@ const documents = [
 export default function DocumentsScreen() {
   const [documentImages, setDocumentImages] = useState<{ [key: string]: string | null }>({});
   const router = useRouter();
+  const navigation = useNavigation();
+
+  // Override default back button behavior
+  useEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <TouchableOpacity onPress={() => router.push("/profile")}>
+          <Text style={styles.backButtonText}>◀ Back</Text>
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation]);
 
   // Load all document images from AsyncStorage
   useFocusEffect(
@@ -77,6 +89,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#25292e",
     padding: 20,
+  },
+  backButtonText: {
+    fontSize: 16,
+    color: "blue",
   },
   documentRow: {
     flexDirection: "row",
