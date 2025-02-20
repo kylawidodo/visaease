@@ -1,12 +1,9 @@
 export interface StepCardProps {
   title: string;
-  subtitle: string;
-  download?: boolean;
+  subtitle?: string;
   downloadLink?: string;
-  link?: boolean;
-  linkSite?: string;
-  upload?: boolean;
-  continueStep?: boolean;
+  link?: string;
+  upload?: string;
   onContinue?: () => void;
   onDownload?: () => void;
   onLink?: () => void;

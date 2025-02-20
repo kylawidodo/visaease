@@ -12,13 +12,21 @@ const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
 
 const Checklist = () => {
+  const toggleStep = (id: number) => {
+    setSteps((prevSteps) =>
+      prevSteps.map((step) =>
+        step.id === id ? { ...step, completed: !step.completed } : step
+      )
+    );
+  };
+
   const [steps, setSteps] = useState([
     {
       id: 1,
       completed: false,
       title: "Select your Visa Type",
       subtitle: "Different Visas have different requirements.",
-      continueStep: true,
+      onContinue: (id: number) => toggleStep(id),
     },
     {
       id: 2,
@@ -28,24 +36,16 @@ const Checklist = () => {
         "After downloading, click Mark as Completed to continue to next step.",
       download: true,
       downloadLink: "https://consular.mfaservices.nl/?lang=en",
-      continueStep: true,
+      onContinue: (id: number) => toggleStep(id),
     },
   ]);
 
   const [lineX, setLineX] = useState(0);
 
-  const toggleStep = (id: number) => {
-    setSteps((prevSteps) =>
-      prevSteps.map((step) =>
-        step.id === id ? { ...step, completed: !step.completed } : step
-      )
-    );
-  };
-
   return (
     <ScrollView contentContainerStyle={styles.scrollView}>
+      <View style={[styles.fullLine, { left: lineX }]} />
       <View style={styles.container}>
-        <View style={[styles.fullLine, { left: lineX }]} />
         <View style={styles.checklistWrapper}>
           {steps.map((step, index) => {
             return (
@@ -78,10 +78,8 @@ const Checklist = () => {
                     <StepCard
                       title={step.title}
                       subtitle={step.subtitle}
-                      download={step.download}
                       downloadLink={step.downloadLink}
-                      continueStep={step.continueStep}
-                      onContinue={() => toggleStep(step.id)} // Pass the toggle function for marking as complete
+                      onContinue={() => step.onContinue(step.id)} // Pass the toggle function for marking as complete
                     />
                   </View>
                 </View>
@@ -116,7 +114,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#ddd",
     top: 0,
     height: "100%",
-    zIndex: 0,
+    zIndex: 1,
   },
   circleWrapper: {
     width: 30,
@@ -129,12 +127,14 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#333",
     backgroundColor: "#f5f5f5",
+    zIndex: 2,
   },
   stepCircleCompleted: {
     backgroundColor: "#333",
   },
   stepCardWrapper: {
     flex: 1,
+    marginLeft: 10,
   },
   stepCard: {
     padding: 14,

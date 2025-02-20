@@ -16,12 +16,9 @@ import { StepCardProps } from "@/types/StepCardProps";
 export default function StepCard({
   title,
   subtitle,
-  download,
   downloadLink,
   link,
-  linkSite,
   upload,
-  continueStep,
   onContinue,
   onDownload,
   onLink,
@@ -37,7 +34,7 @@ export default function StepCard({
       <Text style={styles.subtitle}>{subtitle}</Text>
 
       {/* download link */}
-      {download && downloadLink && (
+      {downloadLink && (
         <Button
           title="Download form"
           onPress={() =>
@@ -65,11 +62,11 @@ export default function StepCard({
       )}
 
       {/* continue button, if no upload */}
-      {continueStep && onContinue && (
+      {onContinue && (
         <Button
           title="I have finished this step"
           onPress={() => {
-            console.log("Step completed!"); // Additional logic (optional)
+            //console.log("Step completed!"); // Additional logic (optional)
             onContinue!(); // Ensure the onContinue function is called
           }}
         />
