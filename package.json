@@ -1,6 +1,10 @@
 {
   "dependencies": {
     "expo-image-picker": "^16.0.6",
+    "@capacitor/camera": "^7.0.0",
     "react-native-country-flag": "^2.0.2"
+  },
+  "devDependencies": {
+    "react-router-dom": "^7.1.5"
   }
 }
