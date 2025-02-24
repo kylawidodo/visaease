@@ -26,6 +26,7 @@ const Checklist = () => {
       completed: false,
       title: "Select your Visa Type",
       subtitle: "Different Visas have different requirements.",
+      dropdown: ["Tourist Visa", "Student Visa", "Extended Visa"],
       onContinue: (id: number) => toggleStep(id),
     },
     {
@@ -79,6 +80,7 @@ const Checklist = () => {
                       title={step.title}
                       subtitle={step.subtitle}
                       downloadLink={step.downloadLink}
+                      dropdown={step.dropdown}
                       onContinue={() => step.onContinue(step.id)} // Pass the toggle function for marking as complete
                     />
                   </View>
@@ -146,6 +148,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
+    zIndex: 1,
   },
   stepCardCompleted: {
     backgroundColor: "#ddd",
