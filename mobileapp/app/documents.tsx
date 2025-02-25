@@ -4,6 +4,9 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "rea
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter, useNavigation, usePathname } from "expo-router";
 import DocumentUploader from "../components/DocumentUploader";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../services/firebaseConfig";
+import { getCurrentUser } from "../services/authService";
 
 // List of supported documents
 const documents = [
@@ -31,18 +34,26 @@ export default function DocumentsScreen() {
     });
   }, [navigation]);
 
-  // Load all document images from AsyncStorage
+  // Load all documents from FIREBASE
   useFocusEffect(
     useCallback(() => {
-      const loadStoredImages = async () => {
+      const loadImagesFromFirestore = async () => {
+        const user = getCurrentUser();
+        if (!user) return;
+
         let storedImages: { [key: string]: string | null } = {};
-        for (const doc of documents) {
-          const savedImage = await AsyncStorage.getItem(doc.key);
-          storedImages[doc.key] = savedImage || null;
+        for (const docObj of documents) {
+          const docRef = doc(db, `users/${user.uid}/documents`, docObj.key);
+          const docSnap = await getDoc(docRef);
+          if (docSnap.exists()) {
+            storedImages[docObj.key] = docSnap.data().url;
+          } else {
+            storedImages[docObj.key] = null;
+          }
         }
         setDocumentImages(storedImages);
       };
-      loadStoredImages();
+      loadImagesFromFirestore();
     }, [])
   );
 
