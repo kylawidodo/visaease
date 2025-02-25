@@ -40,6 +40,6 @@ export default function Layout() {
         {/* Handle not found route */}
         <Stack.Screen name="+not-found" />
       </Stack>
-    </NavigationContainer>
+    </NavigationContainer >
   );
 }

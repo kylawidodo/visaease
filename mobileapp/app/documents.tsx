@@ -4,15 +4,18 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "rea
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter, useNavigation, usePathname } from "expo-router";
 import DocumentUploader from "../components/DocumentUploader";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
+import { db } from "../services/firebaseConfig";
+import { getCurrentUser } from "../services/authService";
 
 // List of supported documents
 const documents = [
-  { name: "Passport", key: "passportImage" },
-  { name: "Birth Certificate", key: "birthCertificateImage" },
-  { name: "Old Passport", key: "oldPassportImage" },
-  { name: "Proof of Residence", key: "residenceProofImage" },
-  { name: "I-20", key: "i20Image" },
-  { name: "I-94", key: "i94Image" },
+  { name: "Passport", key: "passport" },
+  { name: "Birth Certificate", key: "birthCertificate" },
+  { name: "Old Passport", key: "oldPassport" },
+  { name: "Proof of Residence", key: "residenceProof" },
+  { name: "I-20", key: "i20" },
+  { name: "I-94", key: "i94" },
 ];
 
 export default function DocumentsScreen() {
@@ -31,18 +34,51 @@ export default function DocumentsScreen() {
     });
   }, [navigation]);
 
-  // Load all document images from AsyncStorage
+  // Load all documents from FIREBASE in real-time
   useFocusEffect(
     useCallback(() => {
-      const loadStoredImages = async () => {
-        let storedImages: { [key: string]: string | null } = {};
-        for (const doc of documents) {
-          const savedImage = await AsyncStorage.getItem(doc.key);
-          storedImages[doc.key] = savedImage || null;
-        }
-        setDocumentImages(storedImages);
+      const user = getCurrentUser();
+      if (!user) return;
+
+      console.log("📄 Setting up Firestore real-time listeners...");
+
+      // Object to store document URLs
+      let storedImages: { [key: string]: string | null } = {};
+      let unsubscribeFunctions: (() => void)[] = []; // Store all unsubscribe functions
+
+      // Loop through each document type and listen for changes
+      for (const docObj of documents) {
+        const docRef = doc(db, `users/${user.uid}/documents`, docObj.key);
+
+        // Create a real-time listener for this document
+        const unsubscribe = onSnapshot(
+          docRef,
+          (docSnap) => {
+            if (docSnap.exists()) {
+              console.log(`✅ Document ${docObj.key} found, updating state.`);
+              storedImages[docObj.key] = docSnap.data().url;
+            } else {
+              console.log(`❌ Document ${docObj.key} deleted, updating UI.`);
+              storedImages[docObj.key] = null;
+            }
+
+            // Update the state with the new document data
+            setDocumentImages({ ...storedImages });
+          },
+          (error) => {
+            console.error(`🔥 Firestore error listening to ${docObj.key}:`, error);
+          }
+        );
+
+        // Store the unsubscribe function to clean up later
+        unsubscribeFunctions.push(unsubscribe);
+      }
+
+      // Cleanup function: Unsubscribe from all listeners when component unmounts
+      return () => {
+        console.log("🛑 Unsubscribing from Firestore listeners...");
+        unsubscribeFunctions.forEach((unsubscribe) => unsubscribe());
       };
-      loadStoredImages();
     }, [])
   );
 

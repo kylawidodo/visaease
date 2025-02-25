@@ -9,3 +9,7 @@ export const testLogin = async () => {
     console.error("❌ Error signing in:", error.message);
   }
 };
+
+export function getCurrentUser() {
+  return auth.currentUser; // after testLogin() is called, this should be the test user
+}
