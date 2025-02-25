@@ -1,6 +1,9 @@
-export interface Country {
+export type VisaType = "Visa-Free" | "Visa on Arrival" | "eVisa" | "Visa Required";
+
+export type Country = {
   id: string;
   name: string;
   isoCode: string;
-  waitTime: number;
-}
+  visaType: VisaType;
+  stayDuration?: number;  // Optional for visa-free or visa-on-arrival
+};

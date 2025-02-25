@@ -1,25 +1,49 @@
-import { Country } from "@/types/Country";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { useRouter } from "expo-router"; // ✅ Import router for navigation
 import CountryFlag from "react-native-country-flag";
 
+const visaColors = {
+  "Visa-Free": "#00a86b",  // Green
+  "Visa on Arrival": "#ffd700",  // Yellow
+  "eVisa": "#1e90ff",  // Blue
+  "Visa Required": "#ff4c4c",  // Red
+};
+
+interface Country {
+  name: string;
+  isoCode: string;
+  visaType: "Visa-Free" | "Visa on Arrival" | "eVisa" | "Visa Required";
+  stayDuration?: number;
+}
+
 const CountryCard = ({ country }: { country: Country }) => {
+  const router = useRouter(); // ✅ Initialize router
+
   return (
-    //TouchableOpacity provided by ChatGPT for fancy clicking
-    <TouchableOpacity style={styles.card}>
+    <TouchableOpacity 
+      style={styles.card}
+      onPress={() => router.push({ pathname: "/visa-selection", params: { country: country.name } })} // ✅ Navigate to visa selection page
+    >
+      {/* Flag and Country Name */}
       <View style={styles.mainTitle}>
         <CountryFlag isoCode={country.isoCode} size={25} />
         <Text style={styles.name}>{country.name}</Text>
       </View>
-      <Text style={styles.waitTime}>
-        Wait Time: {country.waitTime}{" "}
-        {country.waitTime === 1 ? "week" : "weeks"}
-      </Text>
+      
+      {/* Visa Type Tag */}
+      <View style={[styles.visaTag, { backgroundColor: visaColors[country.visaType] }]}>
+        <Text style={styles.visaText}>{country.visaType}</Text>
+      </View>
+
+      {/* Stay Duration (If Available) */}
+      {country.stayDuration && (
+        <Text style={styles.stayDuration}>{country.stayDuration} Days</Text>
+      )}
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  // Styles assisted by ChatGPT!
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -38,8 +62,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  name: { fontSize: 18, fontWeight: "bold", marginLeft: 10 },
-  waitTime: { fontSize: 14, color: "gray" },
+  name: { 
+    fontSize: 18, 
+    fontWeight: "bold", 
+    marginLeft: 10 
+  },
+  visaTag: {
+    minWidth: 120,  // ✅ Ensures all tags are the same width
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  visaText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 14,
+    textAlign: "center",
+  },
+  stayDuration: {
+    fontSize: 14,
+    color: "#555",
+    marginTop: 3,
+  },
 });
 
 export default CountryCard;
