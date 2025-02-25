@@ -18,6 +18,7 @@ To run VisaEase, follow these instructions from Expo:
 
    ```bash
    npm install
+   expo install firebase
    ```
 
 2. Start the app
