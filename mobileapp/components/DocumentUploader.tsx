@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, TouchableOpacity, Text, Image, Alert, StyleSheet } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -11,6 +11,17 @@ interface DocumentUploaderProps {
 
 export default function DocumentUploader({ documentType, onUpload }: DocumentUploaderProps) {
   const [fileUri, setFileUri] = useState<string | null>(null);
+
+  // Load stored document when component mounts
+  useEffect(() => {
+    const loadStoredFile = async () => {
+      const storedUri = await AsyncStorage.getItem(documentType);
+      if (storedUri) {
+        setFileUri(storedUri);
+      }
+    };
+    loadStoredFile();
+  }, [documentType]); // Ensure it re-runs when documentType changes
 
   // Function to handle document selection
   const selectDocument = async () => {
@@ -75,9 +86,6 @@ export default function DocumentUploader({ documentType, onUpload }: DocumentUpl
       <TouchableOpacity onPress={selectDocument} style={{ backgroundColor: "#D3D3D3", padding: 10, borderRadius: 8 }}>
         <Text>{fileUri ? "Change Document" : "Upload Document"}</Text>
       </TouchableOpacity>
-      {fileUri && (fileUri.endsWith(".jpg") || fileUri.endsWith(".png")) && (
-        <Image source={{ uri: fileUri }} style={{ width: 100, height: 100, marginTop: 10 }} />
-      )}
       {fileUri && fileUri.endsWith(".pdf") && <Text style={{ marginTop: 10 }}>PDF Uploaded</Text>}
     </View>
   );
