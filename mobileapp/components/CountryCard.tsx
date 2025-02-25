@@ -1,5 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { useRouter } from "expo-router"; // ✅ Import router for navigation
+import { useRouter } from "expo-router"; // Import router for navigation
 import CountryFlag from "react-native-country-flag";
 
 const visaColors = {
@@ -17,12 +17,12 @@ interface Country {
 }
 
 const CountryCard = ({ country }: { country: Country }) => {
-  const router = useRouter(); // ✅ Initialize router
+  const router = useRouter(); // Initialize router
 
   return (
     <TouchableOpacity 
       style={styles.card}
-      onPress={() => router.push({ pathname: "/visa-selection", params: { country: country.name } })} // ✅ Navigate to visa selection page
+      onPress={() => router.push({ pathname: "/visa-selection", params: { country: country.name } })} // Navigate to visa selection page
     >
       {/* Flag and Country Name */}
       <View style={styles.mainTitle}>
@@ -32,13 +32,14 @@ const CountryCard = ({ country }: { country: Country }) => {
       
       {/* Visa Type Tag */}
       <View style={[styles.visaTag, { backgroundColor: visaColors[country.visaType] }]}>
-        <Text style={styles.visaText}>{country.visaType}</Text>
+      <Text style={styles.visaText}>{country.visaType || "Unknown"}</Text>
       </View>
 
       {/* Stay Duration (If Available) */}
-      {country.stayDuration && (
-        <Text style={styles.stayDuration}>{country.stayDuration} Days</Text>
-      )}
+      {country.stayDuration !== undefined && (
+  <Text style={styles.stayDuration}>{String(country.stayDuration)} Days</Text>
+)}
+
     </TouchableOpacity>
   );
 };
