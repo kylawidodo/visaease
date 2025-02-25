@@ -7,6 +7,7 @@ import {
   ScrollView,
 } from "react-native";
 import StepCard from "@/components/StepCard";
+import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
@@ -20,27 +21,7 @@ const Checklist = () => {
     );
   };
 
-  const [steps, setSteps] = useState([
-    {
-      id: 1,
-      completed: false,
-      title: "Select your Visa Type",
-      subtitle: "Different Visas have different requirements.",
-      dropdown: ["Tourist Visa", "Student Visa", "Extended Visa"],
-      onContinue: (id: number) => toggleStep(id),
-    },
-    {
-      id: 2,
-      completed: false,
-      title: "Download your Visa Form",
-      subtitle:
-        "After downloading, click Mark as Completed to continue to next step.",
-      download: true,
-      downloadLink:
-        "https://consular.mfaservices.nl/assets/documents/pdf/forms/schengen_visa_application_form_english.pdf",
-      onContinue: (id: number) => toggleStep(id),
-    },
-  ]);
+  const [steps, setSteps] = useState(checklist_steps_indo_neth);
 
   const [lineX, setLineX] = useState(0);
 
@@ -81,7 +62,7 @@ const Checklist = () => {
                     subtitle={step.subtitle}
                     downloadLink={step.downloadLink}
                     dropdown={step.dropdown}
-                    onContinue={() => step.onContinue(step.id)} // Pass the toggle function for marking as complete
+                    onContinue={() => toggleStep(step.id)} // Pass the toggle function for marking as complete
                   />
                 </View>
               </View>
