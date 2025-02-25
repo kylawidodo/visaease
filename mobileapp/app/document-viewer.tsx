@@ -44,10 +44,6 @@ export default function DocumentViewerScreen() {
         documentType={docKeyStr}
         onUpload={handleReplace}
       />
-
-      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-        <Text style={styles.backButtonText}>◀ Back</Text>
-      </TouchableOpacity>
     </View>
   );
 }

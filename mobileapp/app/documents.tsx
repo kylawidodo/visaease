@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter, useNavigation } from "expo-router";
+import { useRouter, useNavigation, usePathname } from "expo-router";
 import DocumentUploader from "../components/DocumentUploader";
 
 // List of supported documents

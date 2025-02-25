@@ -1,6 +1,15 @@
+import { useEffect } from "react";
 import { Stack } from "expo-router";
+import { db } from "../services/firebaseConfig";
+import { collection, getDocs } from "firebase/firestore";
+import { testLogin } from "../services/authService";
 
 export default function Layout() {
+
+  useEffect(() => {
+    testLogin();  // Runs when app starts
+  }, []);
+
   return (
     <Stack
       screenOptions={{
@@ -18,8 +27,10 @@ export default function Layout() {
 
       {/* Define the tabs section, accessible only after onboarding */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="documents" options={{ title: "My Documents" }} />
-      <Stack.Screen name="document-viewer" options={{ headerTitle: "View Document" }} /> {/* added for doc view in profile */}
+
+      {/* Move documents inside tabs to associate it with profile */}
+      <Stack.Screen name="documents" options={{ headerTitle: "My Documents" }} />
+      <Stack.Screen name="document-viewer" options={{ headerTitle: "View Document" }} />
       <Stack.Screen name="visa-applications" options={{ title: "Past Visa Applications" }} />
 
       {/* Handle not found route */}
