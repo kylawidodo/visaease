@@ -40,7 +40,12 @@ export default function StepCard({
 
   //console.log({ title, subtitle, download, downloadLink, continueStep });
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { height: isDropdownOpen ? Math.max(200) : undefined },
+      ]}
+    >
       {/* title */}
       <Text style={styles.title}>{title}</Text>
 
@@ -63,7 +68,11 @@ export default function StepCard({
       {visitLink && (
         <Button
           title="Link to site"
-          onPress={() => console.log("Navigated to web site")}
+          onPress={() =>
+            Linking.openURL(visitLink!).catch((err) =>
+              console.error("Failed to open the link:", err)
+            )
+          }
         />
       )}
 
@@ -124,7 +133,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "flex-start",
     justifyContent: "flex-start",
-    zIndex: 1,
+
     position: "relative",
   },
   title: {
@@ -155,13 +164,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#E0E0E0",
-    maxHeight: 200,
+    maxHeight: 100,
     zIndex: 1000,
     elevation: 5, // Add elevation for Android to enhance visibility
-    marginTop: 90, // Add some margin to separate the dropdown from the button
+    marginTop: 95, // Add some margin to separate the dropdown from the button
   },
   scrollView: {
-    maxHeight: 200, // Limit the height of the dropdown list to ensure scrolling
+    maxHeight: 100,
+    // Limit the height of the dropdown list to ensure scrolling
   },
   dropdownItem: {
     padding: 8,

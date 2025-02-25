@@ -36,7 +36,8 @@ const Checklist = () => {
       subtitle:
         "After downloading, click Mark as Completed to continue to next step.",
       download: true,
-      downloadLink: "https://consular.mfaservices.nl/?lang=en",
+      downloadLink:
+        "https://consular.mfaservices.nl/assets/documents/pdf/forms/schengen_visa_application_form_english.pdf",
       onContinue: (id: number) => toggleStep(id),
     },
   ]);
@@ -69,21 +70,19 @@ const Checklist = () => {
                   }}
                 />
                 {/* Step Card */}
-                <View style={styles.stepCardWrapper}>
-                  <View
-                    style={[
-                      styles.stepCard,
-                      step.completed && styles.stepCardCompleted,
-                    ]}
-                  >
-                    <StepCard
-                      title={step.title}
-                      subtitle={step.subtitle}
-                      downloadLink={step.downloadLink}
-                      dropdown={step.dropdown}
-                      onContinue={() => step.onContinue(step.id)} // Pass the toggle function for marking as complete
-                    />
-                  </View>
+                <View
+                  style={[
+                    styles.stepCard,
+                    step.completed && styles.stepCardCompleted,
+                  ]}
+                >
+                  <StepCard
+                    title={step.title}
+                    subtitle={step.subtitle}
+                    downloadLink={step.downloadLink}
+                    dropdown={step.dropdown}
+                    onContinue={() => step.onContinue(step.id)} // Pass the toggle function for marking as complete
+                  />
                 </View>
               </View>
             );
@@ -104,11 +103,13 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     flexDirection: "column",
     alignItems: "center",
+    position: "relative",
   },
   stepRow: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 20,
+    position: "relative",
   },
   fullLine: {
     position: "absolute",
@@ -134,21 +135,20 @@ const styles = StyleSheet.create({
   stepCircleCompleted: {
     backgroundColor: "#333",
   },
-  stepCardWrapper: {
+  stepCard: {
     flex: 1,
     marginLeft: 10,
-  },
-  stepCard: {
+    position: "relative",
+    borderWidth: 1,
+    borderColor: "#ddd",
     padding: 14,
     borderRadius: 10,
     backgroundColor: "#fff",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOpacity: 0.1,
+    // shadowOpacity: 0.1,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-    zIndex: 1,
   },
   stepCardCompleted: {
     backgroundColor: "#ddd",
