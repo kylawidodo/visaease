@@ -32,6 +32,8 @@ export default function Layout() {
       <Stack.Screen name="documents" options={{ headerTitle: "My Documents" }} />
       <Stack.Screen name="document-viewer" options={{ headerTitle: "View Document" }} />
       <Stack.Screen name="visa-applications" options={{ title: "Past Visa Applications" }} />
+      <Stack.Screen name="visa-selection" options={{ title: "Choose Your Visa Type" }} />
+
 
       {/* Handle not found route */}
       <Stack.Screen name="+not-found" />
