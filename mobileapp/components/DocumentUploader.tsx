@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { View, TouchableOpacity, Text, Image, Alert, StyleSheet } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db, storage } from "../services/firebaseConfig";
@@ -31,6 +32,7 @@ export default function DocumentUploader({ documentType, onUpload }: DocumentUpl
     loadStoredFile();
   }, [documentType]);
 
+  // Provide a menu to pick different upload methods
   const selectDocument = async () => {
     Alert.alert("Upload Document", "Choose how you want to upload your document:", [
       {
@@ -56,6 +58,24 @@ export default function DocumentUploader({ documentType, onUpload }: DocumentUpl
           });
           if (!result.canceled && result.assets.length > 0) {
             handleUpload(result.assets[0].uri);
+          }
+        },
+      },
+      {
+        text: "Choose File (PDF, DOC, etc.)",
+        onPress: async () => {
+          const result = await DocumentPicker.getDocumentAsync({
+            // You can restrict to PDF or docs only:
+            // e.g., type: "application/pdf"
+            // or allow all file types:
+            type: "*/*",
+            copyToCacheDirectory: true,
+          });
+          // ✅ Check if the user actually selected a file
+          if (result.assets && result.assets.length > 0) {
+            handleUpload(result.assets[0].uri); // ✅ Use assets[0].uri instead of result.uri
+          } else {
+            console.log("User cancelled document picking");
           }
         },
       },
