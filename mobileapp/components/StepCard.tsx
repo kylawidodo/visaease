@@ -24,6 +24,7 @@ import { useState } from "react";
 // };
 
 export default function StepCard({
+  completed,
   title,
   subtitle,
   downloadLink,
@@ -79,7 +80,7 @@ export default function StepCard({
       {/* upload link */}
       {upload && (
         <Button
-          title="Upload form"
+          title={"Upload " + upload}
           onPress={() => console.log("Upload completed form to server")}
         />
       )}
@@ -118,7 +119,7 @@ export default function StepCard({
       {/* continue button, if no upload */}
       {onContinue && (
         <Button
-          title="I have finished this step"
+          title={completed ? "Mark as Incomplete" : "Mark as Completed"}
           onPress={() => {
             //console.log("Step completed!"); // Additional logic (optional)
             onContinue!(); // Ensure the onContinue function is called
@@ -137,11 +138,11 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   title: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "bold",
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: 14,
   },
   dropdownButton: {
     backgroundColor: "#F0F0F0",

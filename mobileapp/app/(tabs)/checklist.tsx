@@ -13,10 +13,10 @@ const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
 
 const Checklist = () => {
-  const toggleStep = (id: number) => {
+  const toggleStep = (index: number) => {
     setSteps((prevSteps) =>
-      prevSteps.map((step) =>
-        step.id === id ? { ...step, completed: !step.completed } : step
+      prevSteps.map((step, stepIndex) =>
+        stepIndex === index ? { ...step, completed: !step.completed } : step
       )
     );
   };
@@ -32,7 +32,7 @@ const Checklist = () => {
         <View style={styles.checklistWrapper}>
           {steps.map((step, index) => {
             return (
-              <View key={step.id} style={styles.stepRow}>
+              <View key={index} style={styles.stepRow}>
                 {/* Step Circle */}
 
                 <View
@@ -58,11 +58,14 @@ const Checklist = () => {
                   ]}
                 >
                   <StepCard
+                    completed={step.completed}
                     title={step.title}
                     subtitle={step.subtitle}
                     downloadLink={step.downloadLink}
+                    visitLink={step.visitLink}
+                    upload={step.upload}
                     dropdown={step.dropdown}
-                    onContinue={() => toggleStep(step.id)} // Pass the toggle function for marking as complete
+                    onContinue={() => toggleStep(index)} // Pass the toggle function for marking as complete
                   />
                 </View>
               </View>

@@ -1,4 +1,5 @@
 export interface StepCardProps {
+  completed: boolean;
   title: string;
   subtitle?: string;
   downloadLink?: string;
