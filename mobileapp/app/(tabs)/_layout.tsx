@@ -29,11 +29,11 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="checklist"
+        name="applications"
         options={{
-          title: "Checklist",
+          title: "Applications",
           tabBarIcon: ({ color, focused }) => (
-            <Octicons name="checklist" size={24} color={color} />
+            <MaterialIcons name="assignment" size={24} color={color} />
           ),
         }}
       />
