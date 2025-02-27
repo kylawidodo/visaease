@@ -7,38 +7,21 @@ import {
   ScrollView,
 } from "react-native";
 import StepCard from "@/components/StepCard";
+import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
 
 const Checklist = () => {
-  const toggleStep = (id: number) => {
+  const toggleStep = (index: number) => {
     setSteps((prevSteps) =>
-      prevSteps.map((step) =>
-        step.id === id ? { ...step, completed: !step.completed } : step
+      prevSteps.map((step, stepIndex) =>
+        stepIndex === index ? { ...step, completed: !step.completed } : step
       )
     );
   };
 
-  const [steps, setSteps] = useState([
-    {
-      id: 1,
-      completed: false,
-      title: "Select your Visa Type",
-      subtitle: "Different Visas have different requirements.",
-      onContinue: (id: number) => toggleStep(id),
-    },
-    {
-      id: 2,
-      completed: false,
-      title: "Download your Visa Form",
-      subtitle:
-        "After downloading, click Mark as Completed to continue to next step.",
-      download: true,
-      downloadLink: "https://consular.mfaservices.nl/?lang=en",
-      onContinue: (id: number) => toggleStep(id),
-    },
-  ]);
+  const [steps, setSteps] = useState(checklist_steps_indo_neth);
 
   const [lineX, setLineX] = useState(0);
 
@@ -49,7 +32,7 @@ const Checklist = () => {
         <View style={styles.checklistWrapper}>
           {steps.map((step, index) => {
             return (
-              <View key={step.id} style={styles.stepRow}>
+              <View key={index} style={styles.stepRow}>
                 {/* Step Circle */}
 
                 <View
@@ -68,20 +51,22 @@ const Checklist = () => {
                   }}
                 />
                 {/* Step Card */}
-                <View style={styles.stepCardWrapper}>
-                  <View
-                    style={[
-                      styles.stepCard,
-                      step.completed && styles.stepCardCompleted,
-                    ]}
-                  >
-                    <StepCard
-                      title={step.title}
-                      subtitle={step.subtitle}
-                      downloadLink={step.downloadLink}
-                      onContinue={() => step.onContinue(step.id)} // Pass the toggle function for marking as complete
-                    />
-                  </View>
+                <View
+                  style={[
+                    styles.stepCard,
+                    step.completed && styles.stepCardCompleted,
+                  ]}
+                >
+                  <StepCard
+                    completed={step.completed}
+                    title={step.title}
+                    subtitle={step.subtitle}
+                    downloadLink={step.downloadLink}
+                    visitLink={step.visitLink}
+                    upload={step.upload}
+                    dropdown={step.dropdown}
+                    onContinue={() => toggleStep(index)} // Pass the toggle function for marking as complete
+                  />
                 </View>
               </View>
             );
@@ -102,11 +87,13 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     flexDirection: "column",
     alignItems: "center",
+    position: "relative",
   },
   stepRow: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 20,
+    position: "relative",
   },
   fullLine: {
     position: "absolute",
@@ -132,20 +119,20 @@ const styles = StyleSheet.create({
   stepCircleCompleted: {
     backgroundColor: "#333",
   },
-  stepCardWrapper: {
+  stepCard: {
     flex: 1,
     marginLeft: 10,
-  },
-  stepCard: {
+    position: "relative",
+    borderWidth: 1,
+    borderColor: "#ddd",
     padding: 14,
     borderRadius: 10,
     backgroundColor: "#fff",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOpacity: 0.1,
+    // shadowOpacity: 0.1,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
   },
   stepCardCompleted: {
     backgroundColor: "#ddd",
