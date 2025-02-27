@@ -1,49 +1,79 @@
 import React, { useState, useEffect } from "react";
-import { View, Image, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Image, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import DocumentUploader from "../components/DocumentUploader";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
+import { db } from "../services/firebaseConfig";
+import { getCurrentUser } from "../services/authService";
 
 export default function DocumentViewerScreen() {
   const router = useRouter();
-  const { imageUri, documentName, docKey } = useLocalSearchParams();
+  const { documentName, docKey } = useLocalSearchParams();
 
   // Ensure parameters are strings
-  const imageUriStr = Array.isArray(imageUri) ? imageUri[0] : imageUri;
   const documentNameStr = Array.isArray(documentName) ? documentName[0] : documentName;
   const docKeyStr = Array.isArray(docKey) ? docKey[0] : docKey;
 
-  const [currentImage, setCurrentImage] = useState<string | null>(null);
+  const [documentUrl, setDocumentUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Load saved document image when entering the screen
+  // Fetch document from Firestore on mount
   useEffect(() => {
-    const fetchStoredImage = async () => {
-      const storedUri = await AsyncStorage.getItem(docKeyStr);
-      if (storedUri) {
-        setCurrentImage(storedUri);
+    const user = getCurrentUser();
+    if (!user) return;
+
+    console.log(`📄 Setting up Firestore listener for document: ${docKeyStr}`);
+
+    const docRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
+
+    // Firestore real-time listener
+    const unsubscribe = onSnapshot(
+      docRef,
+      (docSnap) => {
+        if (docSnap.exists()) {
+          console.log(`✅ Document ${docKeyStr} found, updating state.`);
+          setDocumentUrl(docSnap.data().url);
+        } else {
+          console.log(`❌ Document ${docKeyStr} not found.`);
+          setDocumentUrl(null);
+        }
+        setLoading(false);
+      },
+      (error) => {
+        console.error(`🔥 Firestore error loading ${docKeyStr}:`, error);
+        setLoading(false);
       }
+    );
+
+    return () => {
+      console.log(`🛑 Unsubscribing from Firestore listener for ${docKeyStr}`);
+      unsubscribe();
     };
-    fetchStoredImage();
-  }, []);
+  }, [docKeyStr]);
 
   // Handle replacing the document
-  const handleReplace = async (newUri: string) => {
-    setCurrentImage(newUri);
-    await AsyncStorage.setItem(docKeyStr, newUri);
+  const handleReplace = (newUrl: string) => {
+    setDocumentUrl(newUrl);
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{documentName}</Text>
-      {currentImage && (
-        <Image source={{ uri: currentImage }} style={styles.documentImage} />
+      <Text style={styles.title}>{documentNameStr}</Text>
+
+      {loading ? (
+        <ActivityIndicator size="large" color="#FFFFFF" />
+      ) : documentUrl ? (
+        <Image source={{ uri: documentUrl }} style={styles.documentImage} />
+      ) : (
+        <Text style={styles.noDocumentText}>No document uploaded.</Text>
       )}
 
-      {/* Correct Button Label and Fix Display Issues */}
-      <DocumentUploader
-        documentType={docKeyStr}
-        onUpload={handleReplace}
-      />
+      {/* Document Upload Component */}
+      <DocumentUploader documentType={docKeyStr} onUpload={handleReplace} />
+
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <Text style={styles.backButtonText}>◀ Back</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -69,6 +99,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#fff",
   },
+  noDocumentText: {
+    fontSize: 16,
+    color: "#ddd",
+    marginBottom: 20,
+  },
   backButton: {
     marginTop: 20,
     backgroundColor: "#E0E0E0",
@@ -80,3 +115,4 @@ const styles = StyleSheet.create({
     color: "#000",
   },
 });
+
