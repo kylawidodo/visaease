@@ -34,22 +34,22 @@ export default function ProfileScreen() {
       const loadProfileData = async () => {
         setIsLoading(true);
         const currentUser = getCurrentUser();
-        
+
         if (!currentUser) {
           console.log("❌ No user logged in");
           setIsLoading(false);
           return;
         }
-        
+
         try {
           console.log("📄 Fetching profile data from Firebase...");
           const userDocRef = doc(db, "users", currentUser.uid);
           const userDocSnap = await getDoc(userDocRef);
-          
+
           if (userDocSnap.exists()) {
             const userData = userDocSnap.data();
             console.log("✅ User profile data found:", userData);
-            
+
             // Update state with Firebase data
             setUser({
               name: userData.name || "",
@@ -57,14 +57,14 @@ export default function ProfileScreen() {
               passportCountry: userData.passportCountry || "",
               currentLocation: userData.currentLocation || "",
             });
-            
+
             // Check if user has a profile image
             if (userData.hasProfileImage) {
               try {
                 // Try to load the profile image from the separate document
                 const profileImageRef = doc(db, `users/${currentUser.uid}/profileImages`, "current");
                 const profileImageSnap = await getDoc(profileImageRef);
-                
+
                 if (profileImageSnap.exists()) {
                   const imageData = profileImageSnap.data();
                   if (imageData.data) {
@@ -94,7 +94,7 @@ export default function ProfileScreen() {
               currentLocation: "",
               createdAt: new Date(),
             });
-            
+
             setUser({
               name: "John Doe",
               passportNumber: "",
@@ -109,7 +109,7 @@ export default function ProfileScreen() {
           setIsLoading(false);
         }
       };
-      
+
       loadProfileData();
     }, [])
   );
@@ -138,16 +138,16 @@ export default function ProfileScreen() {
   // Save profile data to Firebase
   const saveProfileData = async () => {
     const currentUser = getCurrentUser();
-    
+
     if (!currentUser) {
       Alert.alert("Error", "You must be logged in to save profile data");
       return;
     }
-    
+
     try {
       console.log("💾 Saving profile data to Firebase...");
       const userDocRef = doc(db, "users", currentUser.uid);
-      
+
       await updateDoc(userDocRef, {
         name: user.name,
         passportNumber: user.passportNumber,
@@ -155,7 +155,7 @@ export default function ProfileScreen() {
         currentLocation: user.currentLocation,
         updatedAt: new Date(),
       });
-      
+
       console.log("✅ Profile data saved successfully");
       Alert.alert("Success", "Profile information updated");
       setIsEditing(false);
@@ -187,31 +187,31 @@ export default function ProfileScreen() {
         Alert.alert("Error", "You must be logged in to upload a profile image");
         return;
       }
-      
+
       try {
         setIsUploadingImage(true);
         const imageUri = result.assets[0].uri;
         const base64Image = result.assets[0].base64;
-        
+
         if (!base64Image) {
           throw new Error("Failed to get base64 image data");
         }
-        
+
         // Set the image URI immediately for better UX
         setProfileImage(imageUri);
-        
+
         // Store the image locally
         await AsyncStorage.setItem("profileImage", imageUri);
-        
+
         // Create a separate document for the profile image
         // Split the base64 data if needed to avoid document size limits
         const currentUser = getCurrentUser();
         const userProfileImageRef = doc(db, `users/${currentUser.uid}/profileImages`, "current");
-        
+
         // Check the size of the base64 string
         const base64Size = base64Image.length;
         console.log(`Base64 image size: ${base64Size} bytes`);
-        
+
         if (base64Size > 900000) { // Leave some margin below the 1MB limit
           console.log("Image too large, storing URI reference instead");
           // Store only the local URI and update timestamp
@@ -226,14 +226,14 @@ export default function ProfileScreen() {
             updatedAt: new Date()
           });
         }
-        
+
         // Update the main user document to reference the image
         const userDocRef = doc(db, "users", currentUser.uid);
         await updateDoc(userDocRef, {
           hasProfileImage: true,
           profileImageUpdatedAt: new Date()
         });
-        
+
         console.log("✅ Profile image reference saved to Firestore");
       } catch (error) {
         console.error("🔥 Error uploading profile image:", error);

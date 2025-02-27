@@ -1,3 +1,4 @@
+// components/DocumentUploader.tsx
 import React, { useState, useEffect } from "react";
 import { View, TouchableOpacity, Text, Image, Alert, StyleSheet } from "react-native";
 import * as ImagePicker from "expo-image-picker";

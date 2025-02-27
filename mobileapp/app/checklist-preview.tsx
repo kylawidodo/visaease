@@ -1,8 +1,21 @@
+// app/checklist-preview.tsx
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import StepCard from "@/components/StepCard";
-import { visaChecklists } from "@/data/visaChecklists"; // Import dynamic checklist data
+
+// Import Firebase helpers
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "../services/firebaseConfig";
+
+/// Import user-auth helper to get current user
+import { getCurrentUser } from "../services/authService";
+
+// For generating unique IDs
+import uuid from "react-native-uuid";
+
+// Import checklist data
+import { visaChecklists } from "@/data/visaChecklists";
 
 export default function ChecklistPreview() {
   const { country, visaType } = useLocalSearchParams(); // Get country & visaType dynamically
@@ -11,9 +24,35 @@ export default function ChecklistPreview() {
   // Get checklist data dynamically
   const checklist = visaChecklists[country as string]?.[visaType as string] || [];
 
-  const startApplicationProcess = () => {
-    console.log("Saving checklist for:", country, visaType);
-    router.push(`/checklist?country=${country}&visaType=${visaType}`); // Navigate to checklist
+  const startApplicationProcess = async () => {
+    try {
+      // get currently logged-in user (from testLogin or real login)
+      const user = getCurrentUser();
+      if (!user) {
+        console.warn("No authenticated user. Please log in first.");
+        return;
+      }
+
+      // generate a new applicationId (with uuid)
+      const applicationId = uuid.v4() as string;
+
+      // create a new doc in Firestore
+      await setDoc(
+        doc(db, "users", user.uid, "applications", applicationId),
+        {
+          visaType,
+          country,
+          startedAt: serverTimestamp(),
+          isActive: true,
+          templateKey: "indo_neth", // match your local template naming
+        }
+      );
+
+      // navigate to checklist screen with the new application ID
+      router.push(`/checklist?applicationId=${applicationId}`);
+    } catch (error) {
+      console.error("Error creating application:", error);
+    }
   };
 
   return (

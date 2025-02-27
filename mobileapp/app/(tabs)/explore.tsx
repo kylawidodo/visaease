@@ -1,3 +1,4 @@
+// app/(tabs)/explore.tsx
 import React, { useState } from "react";
 import { 
   Text, View, StyleSheet, FlatList, TextInput, 
