@@ -1,8 +1,8 @@
 // // app/checklist-preview.tsx
-import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import uuid from "react-native-uuid";
@@ -12,18 +12,52 @@ export default function ChecklistPreview() {
   const { country: countryParam, visaType: visaTypeParam } = useLocalSearchParams();
   const country = Array.isArray(countryParam) ? countryParam[0] : countryParam;
   const visaType = Array.isArray(visaTypeParam) ? visaTypeParam[0] : visaTypeParam;
+
+  const [loading, setLoading] = useState(false);
+  const [existingAppId, setExistingAppId] = useState<string | null>(null);
+
   const router = useRouter();
 
-  // Get checklist dynamically from `visaChecklists.ts`
-  const checklist = visaChecklists?.[country]?.[visaType] || [];
+  // check if an application already exists for this (user, country, visaType)
+  useEffect(() => {
+    const checkExistingApplication = async () => {
+      setLoading(true);
+      const user = getCurrentUser();
+      if (!user || !country || !visaType) {
+        setLoading(false);
+        return;
+      }
 
-  // Separate general steps from documents to upload
-  const generalSteps = checklist
-    .filter((step) => !step.upload) // Only general steps (no file uploads)
-    .filter((_, index) => index < 6); // Limit to first 6 steps
-  const uploadSteps = checklist.filter((step) => step.upload); // Only upload steps
+      try {
+        // Query /users/{uid}/applications for doc(s) with same country + visaType
+        const appsRef = collection(db, "users", user.uid, "applications");
+        const qExisting = query(appsRef, where("country", "==", country), where("visaType", "==", visaType));
+        console.log("Current user UID:", user.uid);
+        console.log("Querying for country=", country, "visaType=", visaType);
 
-  // Function to create application in Firestore & navigate to checklist
+        //const snapshot = await getDocs(qExisting);
+        const snapshot = await getDocs(qExisting);
+        console.log("snapshot.empty =", snapshot.empty, "docs found:", snapshot.size);
+        snapshot.forEach(d => console.log("Found doc id:", d.id, d.data()));
+
+
+        if (!snapshot.empty) {
+          // We found at least one existing doc
+          // If you only expect one doc for a given (country, visaType) pair, just pick the first
+          const existingDoc = snapshot.docs[0];
+          setExistingAppId(existingDoc.id);
+        }
+      } catch (err) {
+        console.error("Error checking existing applications:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkExistingApplication();
+  }, [country, visaType]);
+
+  // 2. If no existing doc, user can start a new application
   const startApplicationProcess = async () => {
     try {
       const user = getCurrentUser();
@@ -32,26 +66,39 @@ export default function ChecklistPreview() {
         return;
       }
 
-      const applicationId = uuid.v4() as string; // Generate a unique ID
-
-      // Save application details to Firestore
+      const applicationId = uuid.v4() as string;
       await setDoc(doc(db, "users", user.uid, "applications", applicationId), {
         visaType,
         country,
         startedAt: serverTimestamp(),
         isActive: true,
-        templateKey: "indo_neth", // Use appropriate template key
+        templateKey: "indo_neth", // or whichever template
       });
 
-      console.log(`✅ Application created with ID: ${applicationId}`);
-
-      // Navigate to checklist with the created application ID
       router.push(`/checklist?applicationId=${applicationId}`);
     } catch (error) {
       console.error("🔥 Error creating application:", error);
       Alert.alert("Error", "Failed to start application.");
     }
   };
+
+  // prepare local checklist data
+  const checklist = visaChecklists?.[country]?.[visaType] || [];
+
+  // Separate general steps from documents to upload
+  const generalSteps = checklist
+    .filter((step) => !step.upload) // Only general steps (no file uploads)
+    .filter((_, index) => index < 6); // Limit to first 6 steps
+  const uploadSteps = checklist.filter((step) => step.upload); // Only upload steps
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Checking existing applications...</Text>
+      </View>
+    );
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -83,9 +130,18 @@ export default function ChecklistPreview() {
       )}
 
       {/* Start Application Button */}
-      <TouchableOpacity style={styles.saveButton} onPress={startApplicationProcess}>
-        <Text style={styles.saveButtonText}>Start Application</Text>
-      </TouchableOpacity>
+      {existingAppId ? (
+        <TouchableOpacity
+          style={[styles.saveButton, { backgroundColor: "green" }]}
+          onPress={() => router.push(`/checklist?applicationId=${existingAppId}`)}
+        >
+          <Text style={styles.saveButtonText}>Continue Existing Application</Text>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity style={styles.saveButton} onPress={startApplicationProcess}>
+          <Text style={styles.saveButtonText}>Start Application</Text>
+        </TouchableOpacity>
+      )}
     </ScrollView>
   );
 }
@@ -125,6 +181,18 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "bold",
     textTransform: "uppercase",
+  },
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: "#25292e",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  loadingText: {
+    marginTop: 10,
+    color: "#fff",
+    fontSize: 16,
   },
 });
 
