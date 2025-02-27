@@ -8,7 +8,6 @@ export const testLogin = async () => {
     console.log("🔥 Signed in as:", userCredential.user.uid);
   } catch (error) {
     console.error("❌ Error signing in:", error.message);
-    console.error("❌ Error signing in as:", userCredential.user.uid);
   }
 };
 
