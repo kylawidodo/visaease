@@ -18,10 +18,10 @@ import uuid from "react-native-uuid";
 import { visaChecklists } from "@/data/visaChecklists";
 
 export default function ChecklistPreview() {
-  const { country, visaType } = useLocalSearchParams(); // ✅ Get country & visaType dynamically
+  const { country, visaType } = useLocalSearchParams(); // Get country & visaType dynamically
   const router = useRouter();
 
-  // ✅ Get checklist data dynamically
+  // Get checklist data dynamically
   const checklist = visaChecklists[country as string]?.[visaType as string] || [];
 
   const startApplicationProcess = async () => {
@@ -63,11 +63,11 @@ export default function ChecklistPreview() {
         <Text style={styles.noDataText}>No checklist available for this visa type.</Text>
       ) : (
         checklist.map((step) => (
-          <StepCard key={step.id} title={step.title} subtitle={step.subtitle} downloadLink={step.downloadLink} />
+          <StepCard key={step.id} title={step.title} subtitle={step.subtitle} downloadLink={step.downloadLink} completed={step.completed} />
         ))
       )}
 
-      {/* ✅ Button to Confirm & Save Checklist */}
+      {/* Button to Confirm & Save Checklist */}
       <TouchableOpacity style={styles.saveButton} onPress={startApplicationProcess}>
         <Text style={styles.saveButtonText}>Start Application Process</Text>
       </TouchableOpacity>

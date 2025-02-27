@@ -77,8 +77,11 @@ export default function ExploreScreen() {
         data={filteredCountries}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <CountryCard country={{ ...item, stayDuration: item.stayDuration ?? 0 }} />
-        )}
+<CountryCard country={{ 
+  ...item, 
+  stayDuration: item.stayDuration ? item.stayDuration : undefined 
+}} />       
+ )}
       />
     </View>
   );

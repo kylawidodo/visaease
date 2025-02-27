@@ -81,7 +81,7 @@ const Checklist = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: "#25292e",
     paddingHorizontal: 10,
   },
   checklistWrapper: {
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     height: CIRCLE_SIZE,
     borderRadius: CIRCLE_SIZE / 2,
     borderWidth: 2,
-    borderColor: "#333",
+    borderColor: "#fff",
     backgroundColor: "#f5f5f5",
     zIndex: 2,
   },
@@ -131,12 +131,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     justifyContent: "center",
     shadowColor: "#000",
-    // shadowOpacity: 0.1,
+    shadowOpacity: 0.1,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
   },
   stepCardCompleted: {
-    backgroundColor: "#ddd",
+    backgroundColor: "#aaa",
   },
   stepText: {
     fontSize: 16,
