@@ -174,7 +174,7 @@ export default function ProfileScreen() {
     }
 
     let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images,
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.2, // Very low quality to reduce size
@@ -206,6 +206,10 @@ export default function ProfileScreen() {
         // Create a separate document for the profile image
         // Split the base64 data if needed to avoid document size limits
         const currentUser = getCurrentUser();
+        if (!currentUser) {
+          Alert.alert("Error", "You must be logged in to save profile data");
+          return;
+        }
         const userProfileImageRef = doc(db, `users/${currentUser.uid}/profileImages`, "current");
 
         // Check the size of the base64 string

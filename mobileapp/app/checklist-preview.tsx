@@ -63,7 +63,7 @@ export default function ChecklistPreview() {
         <Text style={styles.noDataText}>No checklist available for this visa type.</Text>
       ) : (
         checklist.map((step) => (
-          <StepCard key={step.id} title={step.title} subtitle={step.subtitle} downloadLink={step.downloadLink} />
+          <StepCard key={step.id} title={step.title} subtitle={step.subtitle} downloadLink={step.downloadLink} completed={false} />
         ))
       )}
 
