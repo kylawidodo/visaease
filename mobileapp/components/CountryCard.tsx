@@ -1,12 +1,12 @@
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { useRouter } from "expo-router"; // Import router for navigation
+import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
 
 const visaColors = {
-  "Visa-Free": "#00a86b",  // Green
-  "Visa on Arrival": "#ffd700",  // Yellow
-  "eVisa": "#1e90ff",  // Blue
-  "Visa Required": "#ff4c4c",  // Red
+  "Visa-Free": "#00a86b",  
+  "Visa on Arrival": "#ffd700",  
+  "eVisa": "#1e90ff",  
+  "Visa Required": "#ff4c4c",  
 };
 
 interface Country {
@@ -17,12 +17,12 @@ interface Country {
 }
 
 const CountryCard = ({ country }: { country: Country }) => {
-  const router = useRouter(); // Initialize router
+  const router = useRouter(); 
 
   return (
     <TouchableOpacity 
       style={styles.card}
-      onPress={() => router.push({ pathname: "/visa-selection", params: { country: country.name } })} // Navigate to visa selection page
+      onPress={() => router.push({ pathname: "/visa-selection", params: { country: country.name } })}
     >
       {/* Flag and Country Name */}
       <View style={styles.mainTitle}>
@@ -30,16 +30,15 @@ const CountryCard = ({ country }: { country: Country }) => {
         <Text style={styles.name}>{country.name}</Text>
       </View>
       
-      {/* Visa Type Tag */}
-      <View style={[styles.visaTag, { backgroundColor: visaColors[country.visaType] }]}>
-      <Text style={styles.visaText}>{country.visaType || "Unknown"}</Text>
+      {/* Visa Type & Stay Duration */}
+      <View style={styles.visaContainer}>
+        <View style={[styles.visaTag, { backgroundColor: visaColors[country.visaType] }]}>
+          <Text style={styles.visaText}>{country.visaType || "Unknown"}</Text>
+        </View>
+        {country.stayDuration !== undefined && (
+          <Text style={styles.stayDuration}>Max Stay: {String(country.stayDuration)} Days</Text>
+        )}
       </View>
-
-      {/* Stay Duration (If Available) */}
-      {country.stayDuration !== undefined && (
-  <Text style={styles.stayDuration}>{String(country.stayDuration)} Days</Text>
-)}
-
     </TouchableOpacity>
   );
 };
@@ -62,14 +61,23 @@ const styles = StyleSheet.create({
   mainTitle: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 1,
   },
   name: { 
     fontSize: 18, 
     fontWeight: "bold", 
-    marginLeft: 10 
+    marginLeft: 10,
+    marginRight: 10,
+    flexWrap: "wrap",
+    maxWidth: "75%", 
+  },
+  visaContainer: {
+    alignItems: "center",  //  Centers both elements vertically
+    justifyContent: "center",
+    flexDirection: "column",  //  Stacks Visa Tag & Stay Duration
   },
   visaTag: {
-    minWidth: 120,  // ✅ Ensures all tags are the same width
+    minWidth: 120,  
     paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 8,
@@ -83,9 +91,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   stayDuration: {
-    fontSize: 14,
+    fontSize: 12,
     color: "#555",
-    marginTop: 3,
+    marginTop: 3,  //  Adds spacing between Visa Tag & Stay Duration
+    textAlign: "center",
   },
 });
 
