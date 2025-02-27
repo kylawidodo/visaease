@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router'; // Use router for navigation
 import CountryFlag from 'react-native-country-flag';
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { db } from "../services/firebaseConfig";
+import { getCurrentUser } from "../services/authService";
 
 interface Country {
   name: string;
@@ -28,6 +31,7 @@ export default function OnboardingPage() {
   const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
   const [selectedPassport, setSelectedPassport] = useState<string>('');
   const [selectedLocation, setSelectedLocation] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
   
   const router = useRouter(); // Get the router for navigation
 
@@ -54,10 +58,52 @@ export default function OnboardingPage() {
   // Check if both selections are made to enable the button
   const isButtonDisabled = !selectedPassport || !selectedLocation;
 
-  // Handle the button click and navigate to the tabs page if both selections are made
-  const handleContinue = () => {
-    if (!isButtonDisabled) {
-      router.push("/(tabs)/explore"); // Navigate to the explore page
+  // Save user's selections to Firebase and navigate to the tabs page
+  const handleContinue = async () => {
+    if (isButtonDisabled) return;
+    
+    setIsLoading(true);
+    const currentUser = getCurrentUser();
+    
+    if (!currentUser) {
+      Alert.alert("Error", "You must be logged in to continue");
+      setIsLoading(false);
+      return;
+    }
+    
+    try {
+      console.log("📝 Saving onboarding data to Firebase...");
+      const userDocRef = doc(db, "users", currentUser.uid);
+      
+      // Check if the user document already exists
+      const userDocSnap = await getDoc(userDocRef);
+      
+      if (userDocSnap.exists()) {
+        // Update existing document
+        await updateDoc(userDocRef, {
+          passportCountry: selectedPassport,
+          currentLocation: selectedLocation,
+          updatedAt: new Date(),
+        });
+      } else {
+        // Create new document
+        await setDoc(userDocRef, {
+          passportCountry: selectedPassport,
+          currentLocation: selectedLocation,
+          createdAt: new Date(),
+          name: "User", // Default name
+          passportNumber: "", // Empty passport number
+        });
+      }
+      
+      console.log("✅ Onboarding data saved successfully");
+      // Navigate to the explore page
+      router.push("/(tabs)/explore");
+    } catch (error) {
+      console.error("🔥 Error saving onboarding data:", error);
+      Alert.alert("Error", "Failed to save your information. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -86,7 +132,7 @@ export default function OnboardingPage() {
                 >
                   <Text style={styles.dropdownItemText}>
                     <CountryFlag isoCode={country.code} size={13} />
-                    {country.name}
+                    {' ' + country.name}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -118,7 +164,7 @@ export default function OnboardingPage() {
                 >
                   <Text style={styles.dropdownItemText}>
                   <CountryFlag isoCode={country.code} size={13} />
-                    {country.name}
+                    {' ' + country.name}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -128,11 +174,17 @@ export default function OnboardingPage() {
 
         {/* TouchableOpacity for the continue button */}
         <TouchableOpacity 
-          style={[styles.button, isButtonDisabled && styles.disabledButton]} 
-          onPress={handleContinue} // Handle navigation when button is clicked
-          disabled={isButtonDisabled} // Disable the button if no selections
+          style={[
+            styles.button, 
+            isButtonDisabled && styles.disabledButton,
+            isLoading && styles.loadingButton
+          ]} 
+          onPress={handleContinue}
+          disabled={isButtonDisabled || isLoading}
         >
-          <Text style={styles.buttonText}>Start Exploring</Text>
+          <Text style={styles.buttonText}>
+            {isLoading ? "Saving..." : "Start Exploring"}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -210,6 +262,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
     justifyContent: 'center',
     textDecorationLine: 'none', 
+    marginTop: 40,
   },
   buttonText: {
     fontSize: 16,
@@ -220,4 +273,8 @@ const styles = StyleSheet.create({
   disabledButton: {
     backgroundColor: "#E0E0E0", 
   },
+  loadingButton: {
+    backgroundColor: "#A0A0A0",
+  },
 });
+
