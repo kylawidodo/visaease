@@ -44,7 +44,7 @@ export default function StepCard({
     <View
       style={[
         styles.container,
-        { height: isDropdownOpen ? Math.max(200) : undefined },
+        { minHeight: isDropdownOpen ? "auto" : undefined },
       ]}
     >
       {/* title */}
@@ -77,14 +77,6 @@ export default function StepCard({
         />
       )}
 
-      {/* upload link */}
-      {upload && (
-        <Button
-          title={"Upload " + upload}
-          onPress={() => console.log("Upload completed form to server")}
-        />
-      )}
-
       {/* dropdown button*/}
       {dropdown && (
         <TouchableOpacity
@@ -114,6 +106,14 @@ export default function StepCard({
             ))}
           </ScrollView>
         </View>
+      )}
+
+      {/* upload link */}
+      {upload && (
+        <Button
+          title={"Upload " + upload}
+          onPress={() => console.log("Upload completed form to server")}
+        />
       )}
 
       {/* continue button, if no upload */}

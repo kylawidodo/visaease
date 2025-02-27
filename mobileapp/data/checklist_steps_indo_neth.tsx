@@ -41,6 +41,60 @@ export const checklist_steps_indo_neth: StepCardProps[] = [
   },
   {
     completed: false,
+    title: "Upload Proof of Financial Means",
+    subtitle:
+      "This can be any of the following:\n\n - Job letter indicating the duration of recruitment, responsibility, and salary\n - Copy of labour contract\n - Recent personal bank statement or balance over the last three months\n - International credit card with a photocopy\n - Proof of social ties: Kartu Keluarga (family card), birth certificate, etc.",
+    dropdown: [
+      "Job Letter",
+      "Labour Contract",
+      "Bank Statement",
+      "Credit Card",
+      "Social Ties",
+    ],
+    upload: "Proof of Financial Means",
+  },
+  {
+    completed: false,
+    title: "Upload Proof of Travel: Plane Ticket",
+    subtitle:
+      "Plane ticket: copy of the flight reservation and travel itinerary.",
+    upload: "Plane Ticket",
+  },
+  {
+    completed: false,
+    title: "Upload Proof of Travel: Trip Type",
+    subtitle:
+      "Stay with Family or Friend (in private address): Proof of sponsorship, accommodation commitment from the host and/or private accommodation by means of a written and signed invitation\n\nGroup-Organised Trip: Confirmation of the reservation of the organised trip\n\nSelf-Organised Trip: ed: a complete travel itinerary, and confirmed hotel booking and/or proof of payment",
+    dropdown: [
+      "Stay with Family or Friend",
+      "Group-Organised Trip",
+      "Self-Organised Trip",
+    ],
+    upload: "Proof of Financial Means",
+  },
+  {
+    completed: false,
+    title: "Upload Proof of Health Insurance",
+    subtitle:
+      "Upload a letter from your health insurer stating the following:\n\n - The insurance policy has been taken out in your name\n\n - Your insurance is valid throughout the Schengen area and for the duration of your stay\n\n - At least € 30.000 of medical costs are reimbursed, including hospital care, emergency treatment and repatriation (including in the event of death)\n\nNote: If your insurer will not provide an official document of this nature, you should take out travel insurance with appropriate medical coverage for this trip with one that does.",
+    upload: "Plane Ticket",
+  },
+  {
+    completed: false,
+    title: "Payment",
+    subtitle:
+      "Payment of consular fees with the visa application: the counter value of EUR 60 in IDR at the consular rate of the diplomatic mission. Infants under 6 years of age free, from 6 to 12 years: 35 euros. Diplomats and holders of Service Passports who provide a Note Verbale specifying the purpose of their trip are free of charge.",
+  },
+  // need to check this step (#8) with Kyla
+  //   {
+  //     completed: false,
+  //     title: "Visa*",
+  //     subtitle:
+  //       "A visa, residence permit or passport which gives entry to your final destination after your visit to to the Schengen area.",
+  //   upload: "Visa",
+  //     },
+  {
+    completed: false,
     title: "Additional Requirements for Minors",
     subtitle:
       "The following are required for those under 18 travelling alone or with only one parent:\n\n - the minor’s birth certificate(photocopy)\n - An authorisation to travel (alone or with one parent) indicating the purpose of the trip and signed by both parents/legal guardians or from the parent/guardian who does not travel, with copy of their passports or national identification cards. The signature(s) should be legalised by a notary office, or the parents/legal guardians may lodge the application and authorisation in person.",
