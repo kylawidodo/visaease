@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View, Text, Image, TouchableOpacity, TextInput,
-  StyleSheet, Alert, ActivityIndicator
+  StyleSheet, Alert
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { db, storage } from "../../services/firebaseConfig";
+import { db } from "../../services/firebaseConfig";
 import { getCurrentUser } from "../../services/authService";
 
 export default function ProfileScreen() {
@@ -23,12 +23,12 @@ export default function ProfileScreen() {
     currentLocation: "",
   });
 
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(false); // Toggle edit mode
   const [profileImage, setProfileImage] = useState("https://via.placeholder.com/100");
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
-  // Load profile data and profile image from Firebase
+  // Load profile data from Firebase when component mounts or comes into focus
   useFocusEffect(
     useCallback(() => {
       const loadProfileData = async () => {
@@ -42,7 +42,7 @@ export default function ProfileScreen() {
         }
 
         try {
-          console.log("📄 Fetching profile data from Firestore...");
+          console.log("📄 Fetching profile data from Firebase...");
           const userDocRef = doc(db, "users", currentUser.uid);
           const userDocSnap = await getDoc(userDocRef);
 
@@ -50,6 +50,7 @@ export default function ProfileScreen() {
             const userData = userDocSnap.data();
             console.log("✅ User profile data found:", userData);
 
+            // Update state with Firebase data
             setUser({
               name: userData.name || "",
               passportNumber: userData.passportNumber || "",
@@ -57,18 +58,40 @@ export default function ProfileScreen() {
               currentLocation: userData.currentLocation || "",
             });
 
-            // Load the profile image from Firestore
-            if (userData.profileImageUrl) {
-              setProfileImage(userData.profileImageUrl);
+            // Check if user has a profile image
+            if (userData.hasProfileImage) {
+              try {
+                // Try to load the profile image from the separate document
+                const profileImageRef = doc(db, `users/${currentUser.uid}/profileImages`, "current");
+                const profileImageSnap = await getDoc(profileImageRef);
+
+                if (profileImageSnap.exists()) {
+                  const imageData = profileImageSnap.data();
+                  if (imageData.data) {
+                    // We have base64 image data
+                    setProfileImage(imageData.data);
+                    console.log("✅ Profile image loaded from Firebase");
+                  } else if (imageData.localUri) {
+                    // We have a local URI reference
+                    const savedImage = await AsyncStorage.getItem("profileImage");
+                    if (savedImage) {
+                      setProfileImage(savedImage);
+                      console.log("✅ Profile image loaded from AsyncStorage");
+                    }
+                  }
+                }
+              } catch (imageError) {
+                console.error("🔥 Error loading profile image:", imageError);
+              }
             }
           } else {
             console.log("❌ No profile data found, creating new document");
+            // Create a new document for the user
             await setDoc(userDocRef, {
               name: "John Doe",
               passportNumber: "",
               passportCountry: "",
               currentLocation: "",
-              profileImageUrl: "",
               createdAt: new Date(),
             });
 
@@ -91,6 +114,22 @@ export default function ProfileScreen() {
     }, [])
   );
 
+  // Load profile image from local storage as backup
+  useEffect(() => {
+    const loadLocalProfileImage = async () => {
+      try {
+        const savedImage = await AsyncStorage.getItem("profileImage");
+        if (savedImage && profileImage === "https://via.placeholder.com/100") {
+          setProfileImage(savedImage);
+          console.log("✅ Profile image loaded from local storage");
+        }
+      } catch (error) {
+        console.error("🔥 Error loading profile image from storage:", error);
+      }
+    };
+    loadLocalProfileImage();
+  }, []);
+
   // Function to handle text input change
   const handleChange = (field: keyof typeof user, value: string) => {
     setUser((prevUser) => ({ ...prevUser, [field]: value }));
@@ -106,7 +145,7 @@ export default function ProfileScreen() {
     }
 
     try {
-      console.log("💾 Saving profile data to Firestore...");
+      console.log("💾 Saving profile data to Firebase...");
       const userDocRef = doc(db, "users", currentUser.uid);
 
       await updateDoc(userDocRef, {
@@ -126,7 +165,7 @@ export default function ProfileScreen() {
     }
   };
 
-  // Handle image selection and upload to Firebase Storage
+  // Handle image selection and store base64 in Firestore
   const handleImageSelection = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (permissionResult.granted === false) {
@@ -135,10 +174,11 @@ export default function ProfileScreen() {
     }
 
     let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ImagePicker.MediaType.Images,
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.5, // Compress image
+      quality: 0.2, // Very low quality to reduce size
+      base64: true, // Request base64 data
     });
 
     if (!result.canceled && result.assets.length > 0) {
@@ -151,33 +191,67 @@ export default function ProfileScreen() {
       try {
         setIsUploadingImage(true);
         const imageUri = result.assets[0].uri;
+        const base64Image = result.assets[0].base64;
 
-        // Convert local file to blob for Firebase Storage
-        const response = await fetch(imageUri);
-        const blob = await response.blob();
+        if (!base64Image) {
+          throw new Error("Failed to get base64 image data");
+        }
 
-        // Upload to Firebase Storage
-        const storageRef = ref(storage, `users/${currentUser.uid}/profile.jpg`);
-        await uploadBytes(storageRef, blob);
+        // Set the image URI immediately for better UX
+        setProfileImage(imageUri);
 
-        // Get download URL
-        const downloadURL = await getDownloadURL(storageRef);
+        // Store the image locally
+        await AsyncStorage.setItem("profileImage", imageUri);
 
-        // Update profile image in Firestore
+        // Create a separate document for the profile image
+        // Split the base64 data if needed to avoid document size limits
+        const currentUser = getCurrentUser();
+        const userProfileImageRef = doc(db, `users/${currentUser.uid}/profileImages`, "current");
+
+        // Check the size of the base64 string
+        const base64Size = base64Image.length;
+        console.log(`Base64 image size: ${base64Size} bytes`);
+
+        if (base64Size > 900000) { // Leave some margin below the 1MB limit
+          console.log("Image too large, storing URI reference instead");
+          // Store only the local URI and update timestamp
+          await setDoc(userProfileImageRef, {
+            localUri: imageUri,
+            updatedAt: new Date()
+          });
+        } else {
+          // Store the base64 data
+          await setDoc(userProfileImageRef, {
+            data: `data:image/jpeg;base64,${base64Image}`,
+            updatedAt: new Date()
+          });
+        }
+
+        // Update the main user document to reference the image
         const userDocRef = doc(db, "users", currentUser.uid);
         await updateDoc(userDocRef, {
-          profileImageUrl: downloadURL,
+          hasProfileImage: true,
           profileImageUpdatedAt: new Date()
         });
 
-        setProfileImage(downloadURL);
-        console.log("✅ Profile image uploaded successfully");
+        console.log("✅ Profile image reference saved to Firestore");
       } catch (error) {
         console.error("🔥 Error uploading profile image:", error);
         Alert.alert("Error", "Failed to upload profile image");
       } finally {
         setIsUploadingImage(false);
       }
+    }
+  };
+
+  // Toggle edit mode or save changes
+  const handleEditToggle = () => {
+    if (isEditing) {
+      // Save changes
+      saveProfileData();
+    } else {
+      // Enter edit mode
+      setIsEditing(true);
     }
   };
 
@@ -191,6 +265,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Profile Picture */}
       <View style={styles.imageContainer}>
         <TouchableOpacity onPress={handleImageSelection} disabled={isUploadingImage}>
           <Image source={{ uri: profileImage }} style={styles.profileImage} />
@@ -202,7 +277,83 @@ export default function ProfileScreen() {
             )}
           </View>
         </TouchableOpacity>
+        {isUploadingImage && (
+          <Text style={{ color: 'white', marginTop: 10 }}>Uploading image...</Text>
+        )}
       </View>
+
+      {/* User Info Box */}
+      <View style={styles.infoBox}>
+        <View style={styles.headerRow}>
+          <Text style={styles.sectionTitle}>My Information</Text>
+          <TouchableOpacity onPress={handleEditToggle}>
+            <Text style={styles.editButton}>{isEditing ? "Save" : "Edit"}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Editable Fields */}
+        <View style={styles.infoField}>
+          <Text style={styles.boldText}>Full Name:</Text>
+          {isEditing ? (
+            <TextInput
+              style={styles.input}
+              value={user.name}
+              onChangeText={(text) => handleChange("name", text)}
+            />
+          ) : (
+            <Text style={styles.infoText}>{user.name}</Text>
+          )}
+        </View>
+
+        <View style={styles.infoField}>
+          <Text style={styles.boldText}>Passport Number:</Text>
+          {isEditing ? (
+            <TextInput
+              style={styles.input}
+              value={user.passportNumber}
+              onChangeText={(text) => handleChange("passportNumber", text)}
+            />
+          ) : (
+            <Text style={styles.infoText}>{user.passportNumber}</Text>
+          )}
+        </View>
+
+        <View style={styles.infoField}>
+          <Text style={styles.boldText}>Passport Country:</Text>
+          {isEditing ? (
+            <TextInput
+              style={styles.input}
+              value={user.passportCountry}
+              onChangeText={(text) => handleChange("passportCountry", text)}
+            />
+          ) : (
+            <Text style={styles.infoText}>{user.passportCountry}</Text>
+          )}
+        </View>
+
+
+        <View style={styles.infoField}>
+          <Text style={styles.boldText}>Current Location:</Text>
+          {isEditing ? (
+            <TextInput
+              style={styles.input}
+              value={user.currentLocation}
+              onChangeText={(text) => handleChange("currentLocation", text)}
+            />
+          ) : (
+            <Text style={styles.infoText}>{user.currentLocation}</Text>
+          )}
+        </View>
+      </View>
+
+      {/* Navigation Buttons */}
+      <TouchableOpacity style={styles.button} onPress={() => router.replace("/documents")}>
+        <Text style={styles.buttonText}>My Documents ▶</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.button} onPress={() => router.replace("/visa-applications")}>
+        <Text style={styles.buttonText}>Past Visa Applications ▶</Text>
+      </TouchableOpacity>
     </View>
   );
 }
