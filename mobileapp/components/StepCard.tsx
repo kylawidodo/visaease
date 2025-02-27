@@ -56,7 +56,7 @@ export default function StepCard({
       {/* download link */}
       {downloadLink && (
         <Button
-          title="Download form"
+          title="Download"
           onPress={() =>
             Linking.openURL(downloadLink!).catch((err) =>
               console.error("Failed to open the link:", err)

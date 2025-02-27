@@ -77,7 +77,7 @@ export const checklist_steps_indo_neth: StepCardProps[] = [
     title: "Upload Proof of Health Insurance",
     subtitle:
       "Upload a letter from your health insurer stating the following:\n\n - The insurance policy has been taken out in your name\n\n - Your insurance is valid throughout the Schengen area and for the duration of your stay\n\n - At least € 30.000 of medical costs are reimbursed, including hospital care, emergency treatment and repatriation (including in the event of death)\n\nNote: If your insurer will not provide an official document of this nature, you should take out travel insurance with appropriate medical coverage for this trip with one that does.",
-    upload: "Plane Ticket",
+    upload: "Proof of Health Insurance",
   },
   {
     completed: false,
