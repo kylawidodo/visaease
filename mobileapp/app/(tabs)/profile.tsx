@@ -355,9 +355,6 @@ export default function ProfileScreen() {
         <Text style={styles.buttonText}>My Documents ▶</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.button} onPress={() => router.replace("/visa-applications")}>
-        <Text style={styles.buttonText}>Past Visa Applications ▶</Text>
-      </TouchableOpacity>
     </View>
   );
 }
