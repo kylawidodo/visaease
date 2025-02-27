@@ -1,4 +1,3 @@
-// checklist_steps_indo_neth.tsx
 import { StepCardProps } from "@/types/StepCardProps";
 
 export const checklist_steps_indo_neth: StepCardProps[] = [
@@ -71,7 +70,7 @@ export const checklist_steps_indo_neth: StepCardProps[] = [
       "Group-Organised Trip",
       "Self-Organised Trip",
     ],
-    upload: "Proof of Financial Means",
+    upload: "Proof of Travel",
   },
   {
     completed: false,
@@ -86,14 +85,13 @@ export const checklist_steps_indo_neth: StepCardProps[] = [
     subtitle:
       "Payment of consular fees with the visa application: the counter value of EUR 60 in IDR at the consular rate of the diplomatic mission. Infants under 6 years of age free, from 6 to 12 years: 35 euros. Diplomats and holders of Service Passports who provide a Note Verbale specifying the purpose of their trip are free of charge.",
   },
-  // need to check this step (#8) with Kyla
-  //   {
-  //     completed: false,
-  //     title: "Visa*",
-  //     subtitle:
-  //       "A visa, residence permit or passport which gives entry to your final destination after your visit to to the Schengen area.",
-  //   upload: "Visa",
-  //     },
+  {
+    completed: false,
+    title: "Visa for Final Destination",
+    subtitle:
+      "A visa, residence permit or passport which gives entry to your final destination after your visit to to the Schengen area.",
+    upload: "Visa",
+  },
   {
     completed: false,
     title: "Additional Requirements for Minors",

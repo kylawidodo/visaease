@@ -1,82 +1,185 @@
 // app/(tabs)/checklist.tsx
-import React, { useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
+import { ScrollView, View, Text, StyleSheet } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+
+// Firstore imports
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-} from "react-native";
-import StepCard from "@/components/StepCard";
+  doc,
+  getDoc,
+  collection,
+  onSnapshot,
+  updateDoc,
+  setDoc,
+} from "firebase/firestore";
+import { db } from "@/services/firebaseConfig";
+import { getCurrentUser } from "@/services/authService";
+
+// Local step definitions
 import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth";
+
+// UI components
+import StepCard from "@/components/StepCard";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
 
-const Checklist = () => {
-  const toggleStep = (index: number) => {
-    setSteps((prevSteps) =>
-      prevSteps.map((step, stepIndex) =>
-        stepIndex === index ? { ...step, completed: !step.completed } : step
-      )
-    );
-  };
-
-  const [steps, setSteps] = useState(checklist_steps_indo_neth);
-
+export default function Checklist() {
+  const { applicationId } = useLocalSearchParams<{ applicationId?: string }>();
   const [lineX, setLineX] = useState(0);
+
+  // We’ll store the final steps (merged from local + Firestore) in state
+  const [steps, setSteps] = useState<any[]>([]);
+
+  // Keep track of templateKey if we have multiple possible templates
+  const [templateKey, setTemplateKey] = useState<string | null>(null);
+
+  // 1) On mount (or focus), fetch the application doc -> get templateKey
+  useEffect(() => {
+    const loadApplicationData = async () => {
+      const user = getCurrentUser();
+      if (!user || !applicationId) return;
+
+      // fetch doc at /users/{uid}/applications/{applicationId}
+      const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+      const appSnap = await getDoc(appDocRef);
+      if (!appSnap.exists()) return;
+
+      const appData = appSnap.data();
+      if (appData.templateKey) {
+        setTemplateKey(appData.templateKey);
+      } else {
+        console.warn("No templateKey found on application doc.");
+      }
+    };
+
+    loadApplicationData();
+  }, [applicationId]);
+
+  // 2) Once we know the templateKey, fetch local steps & set up Firestore listener
+  useEffect(() => {
+    if (!templateKey) return; // Wait until we have a templateKey
+    const user = getCurrentUser();
+    if (!user || !applicationId) return;
+
+    // Choose local steps array. If multiple templates:
+    // let localSteps;
+    // switch(templateKey) {
+    //   case 'indo_neth': localSteps = checklist_steps_indo_neth; break;
+    //   // etc...
+    // }
+    const localSteps = checklist_steps_indo_neth;
+
+    // Listen to subcollection /applications/{applicationId}/steps
+    const stepsCollectionRef = collection(
+      db,
+      "users",
+      user.uid,
+      "applications",
+      applicationId,
+      "steps"
+    );
+
+    const unsubscribe = onSnapshot(stepsCollectionRef, (snapshot) => {
+      // Convert snapshot to a map: { stepIndex: docData }
+      let progressMap: Record<string, any> = {};
+      snapshot.forEach((docSnap) => {
+        progressMap[docSnap.id] = docSnap.data();
+      });
+
+      // Merge localSteps with Firestore progress
+      const merged = localSteps.map((step, idx) => {
+        const firestoreStep = progressMap[idx]; // doc ID is the string of the index
+        return {
+          ...step,
+          completed: firestoreStep?.completed ?? false,
+          // if you have other fields like uploadedDocs, store them here too
+          // uploadedDocs: firestoreStep?.uploadedDocs || []
+        };
+      });
+      setSteps(merged);
+    });
+
+    // Cleanup on unmount
+    return () => unsubscribe();
+  }, [templateKey, applicationId]);
+
+  // 3) Toggling a step -> update the subcollection doc
+  //    We map “index” to the doc ID, so doc ID = index
+  const toggleStep = async (index: number) => {
+    const user = getCurrentUser();
+    if (!user || !applicationId) return;
+
+    try {
+      const stepRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationId,
+        "steps",
+        String(index)
+      );
+
+      const newCompletedValue = !steps[index].completed;
+      // We can do updateDoc or setDoc
+      await setDoc(
+        stepRef,
+        { completed: newCompletedValue },
+        { merge: true } // Don’t overwrite other fields
+      );
+    } catch (error) {
+      console.error("Error toggling step:", error);
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.scrollView}>
+      {/* Vertical line */}
       <View style={[styles.fullLine, { left: lineX }]} />
       <View style={styles.container}>
         <View style={styles.checklistWrapper}>
-          {steps.map((step, index) => {
-            return (
-              <View key={index} style={styles.stepRow}>
-                {/* Step Circle */}
-
-                <View
-                  style={[
-                    styles.stepCircle,
-                    step.completed && styles.stepCircleCompleted,
-                  ]}
-                  onLayout={(e) => {
-                    if (index === 0) {
-                      // Calculate the center position of the circle
-                      const circleCenterX =
-                        e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
-                      // Set left position for the line
-                      setLineX(circleCenterX - LINE_WIDTH / 2);
-                    }
-                  }}
+          {steps.map((step, index) => (
+            <View key={index} style={styles.stepRow}>
+              {/* Step Circle */}
+              <View
+                style={[
+                  styles.stepCircle,
+                  step.completed && styles.stepCircleCompleted,
+                ]}
+                onLayout={(e) => {
+                  if (index === 0) {
+                    const circleCenterX =
+                      e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
+                    setLineX(circleCenterX - LINE_WIDTH / 2);
+                  }
+                }}
+              />
+              {/* Step Card */}
+              <View
+                style={[
+                  styles.stepCard,
+                  step.completed && styles.stepCardCompleted,
+                ]}
+              >
+                <StepCard
+                  completed={step.completed}
+                  title={step.title}
+                  subtitle={step.subtitle}
+                  downloadLink={step.downloadLink}
+                  visitLink={step.visitLink}
+                  upload={step.upload}
+                  dropdown={step.dropdown}
+                  onContinue={() => toggleStep(index)}
                 />
-                {/* Step Card */}
-                <View
-                  style={[
-                    styles.stepCard,
-                    step.completed && styles.stepCardCompleted,
-                  ]}
-                >
-                  <StepCard
-                    completed={step.completed}
-                    title={step.title}
-                    subtitle={step.subtitle}
-                    downloadLink={step.downloadLink}
-                    visitLink={step.visitLink}
-                    upload={step.upload}
-                    dropdown={step.dropdown}
-                    onContinue={() => toggleStep(index)} // Pass the toggle function for marking as complete
-                  />
-                </View>
               </View>
-            );
-          })}
+            </View>
+          ))}
         </View>
       </View>
     </ScrollView>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -150,4 +253,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default Checklist;
+//export default Checklist;
