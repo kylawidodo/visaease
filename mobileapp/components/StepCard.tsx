@@ -1,3 +1,4 @@
+// components/StepCard.tsx
 import {
   View,
   Text,
@@ -7,7 +8,9 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { StepCardProps } from "@/types/StepCardProps";
-import { useState } from "react";
+import React, { useState, useRef } from "react";
+import { useRouter } from "expo-router";
+import DocumentUploader from "./DocumentUploader";
 
 export default function StepCard({
   completed,
@@ -18,9 +21,33 @@ export default function StepCard({
   upload,
   dropdown,
   onContinue,
+  onDownload,
+  onLink,
+  onUpload,
+  applicationId,
+  stepIndex,
+  uploadedDocs = [],
 }: StepCardProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedDropdown, setSelectedDropdown] = useState<string>("");
+  const docUploaderRef = useRef<any>(null);
+  const router = useRouter();
+
+  // helper function to open doc viewer if doc exists
+  const handleViewPress = () => {
+    // If you have multiple docs, you could decide which to view here
+    // For now, assume first doc is the relevant one
+    const docUrl = uploadedDocs[0];
+    router.push({
+      pathname: "/document-viewer",
+      params: {
+        applicationId,
+        stepIndex,
+        docKey: upload,
+        documentName: upload,
+      },
+    });
+  };
 
   return (
     <View style={[styles.container, completed && styles.containerCompleted]}>
@@ -119,17 +146,45 @@ export default function StepCard({
         </View>
       )}
 
-      {/* Upload Link (Disabled when completed) */}
+      {/* Upload or View button */}
       {upload && (
-        <TouchableOpacity
-          style={[styles.uploadButton, completed && styles.disabledButton]}
-          onPress={() => (completed ? null : console.log("Upload completed form to server"))}
-          disabled={completed}
-        >
-          <Text style={[styles.uploadText, completed && styles.disabledText]}>
-            Upload {upload}
-          </Text>
-        </TouchableOpacity>
+        <>
+          {uploadedDocs.length > 0 ? (
+            // "View" if a document has already been uploaded
+            <TouchableOpacity style={styles.viewButton} onPress={handleViewPress}>
+              <Text style={styles.statusText}>View {upload}</Text>
+            </TouchableOpacity>
+          ) : (
+            // "Upload" if no doc yet
+            <TouchableOpacity
+              style={styles.uploadButton}
+              onPress={() => docUploaderRef.current?.selectDocument()}
+            >
+              <Text style={styles.uploadText}>Upload {upload}</Text>
+            </TouchableOpacity>
+          )}
+        </>
+      )}
+
+      {/* Render the DocumentUploader but hide its own button */}
+      <DocumentUploader
+        ref={docUploaderRef}
+        applicationId={applicationId}
+        stepIndex={stepIndex}
+        docName={upload}
+        documentType={upload || ""}
+        hideDefaultButton
+      />
+
+      {/* continue button, if no upload */}
+      {onContinue && (
+        <Button
+          title={completed ? "Mark as Incomplete" : "Mark as Completed"}
+          onPress={() => {
+            //console.log("Step completed!"); // Additional logic (optional)
+            onContinue!(); // Ensure the onContinue function is called
+          }}
+        />
       )}
     </View>
   );
@@ -172,6 +227,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
+    marginBottom: 14,
     marginTop: 5,
     color: "#444",
   },
@@ -249,6 +305,31 @@ const styles = StyleSheet.create({
   },
   disabledText: {
     color: "#888", // Reduce contrast for completed steps
+  },
+  /* "View" button style from documents.tsx => backgroundColor: #32CD32 */
+  viewButton: {
+    backgroundColor: "#32CD32",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginBottom: 5,
+  },
+  statusText: {
+    color: "#fff",
+    fontSize: 16,
+  },
+
+  /* "Upload" button style from DocumentUploader => backgroundColor: #D3D3D3 */
+  uploadButton: {
+    backgroundColor: "#D3D3D3",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginBottom: 5,
+  },
+  uploadText: {
+    color: "#000",
+    fontSize: 16,
   },
 });
 

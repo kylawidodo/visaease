@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { ScrollView, View, Text, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import { getDocs, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
+
 
 // Firestore imports
 import {
@@ -20,6 +22,7 @@ import { checklist_steps_indo_china } from "@/data/checklist_steps_indo_china";
 
 // UI components
 import StepCard from "@/components/StepCard";
+import { StepCardProps } from "@/types/StepCardProps";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
@@ -30,7 +33,12 @@ export default function Checklist() {
   const [steps, setSteps] = useState<any[]>([]); // Final steps merged from local + Firestore
   const [templateKey, setTemplateKey] = useState<string | null>(null); // Track which checklist to use
 
-  // 1️⃣ **Fetch `templateKey` from Firestore on mount**
+  // We’ll store the final steps (merged from local + Firestore) in state
+  const [steps, setSteps] = useState<StepCardProps[]>([]);
+
+  // Keep track of templateKey if we have multiple possible templates
+  const [templateKey, setTemplateKey] = useState<string | null>(null);
+
   useEffect(() => {
     const loadApplicationData = async () => {
       const user = getCurrentUser();
@@ -80,15 +88,39 @@ export default function Checklist() {
         progressMap[docSnap.id] = docSnap.data();
       });
 
-      // **Merge local steps with Firestore progress**
-      const mergedSteps = localSteps.map((step, idx) => ({
-        ...step,
-        completed: progressMap[idx]?.completed ?? false,
-      }));
+      // Merge localSteps with Firestore progress
+      const merged: StepCardProps[] = localSteps.map((step, idx) => {
+        const firestoreStep = progressMap[idx];
+        return {
+          ...step,
+          completed: firestoreStep?.completed ?? false,
+          uploadedDocs: [],
+        };
+      });
 
-      setSteps(mergedSteps);
+      setSteps(merged);
 
-      // ✅ **Check if all steps are completed → Update Application Status**
+      // fetch docs subcollection for each step
+      (async function () {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const stepsCopy = [...merged];
+        for (let i = 0; i < stepsCopy.length; i++) {
+          if (stepsCopy[i].upload) {
+            const docsRef = collection(
+              db,
+              `users/${user.uid}/applications/${applicationId}/steps/${i}/documents`
+            );
+            const docsSnap = await getDocs(docsRef);
+            stepsCopy[i].uploadedDocs = docsSnap.docs.map(
+              (ds) => ds.data().url as string
+            );
+          }
+        }
+        setSteps(stepsCopy);
+      })();
+
       (async () => {
         const allStepsDone = mergedSteps.every((step) => step.completed === true);
         if (allStepsDone) {
@@ -148,7 +180,10 @@ export default function Checklist() {
                   visitLink={step.visitLink}
                   upload={step.upload}
                   dropdown={step.dropdown}
+                  uploadedDocs={step.uploadedDocs} // pass new doc array
                   onContinue={() => toggleStep(index)}
+                  applicationId={applicationId}
+                  stepIndex={index}
                 />
               </View>
             </View>
@@ -218,5 +253,5 @@ const styles = StyleSheet.create({
   scrollView: {
     flexGrow: 1,
   },
-});
 
+});

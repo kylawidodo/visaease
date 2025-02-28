@@ -10,4 +10,7 @@ export interface StepCardProps {
   onDownload?: () => void;
   onLink?: () => void;
   onUpload?: () => void;
+  applicationId?: string;
+  stepIndex?: number;
+  uploadedDocs?: string[];
 }

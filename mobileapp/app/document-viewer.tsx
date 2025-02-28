@@ -1,3 +1,4 @@
+// app/document-viewer.tsx
 import React, { useState, useEffect } from "react";
 import { View, Image, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -8,7 +9,7 @@ import { getCurrentUser } from "../services/authService";
 
 export default function DocumentViewerScreen() {
   const router = useRouter();
-  const { documentName, docKey } = useLocalSearchParams();
+  const { documentName, docKey, applicationId, stepIndex } = useLocalSearchParams();
 
   // Ensure parameters are strings
   const documentNameStr = Array.isArray(documentName) ? documentName[0] : documentName;
@@ -22,9 +23,26 @@ export default function DocumentViewerScreen() {
     const user = getCurrentUser();
     if (!user) return;
 
-    console.log(`📄 Setting up Firestore listener for document: ${docKeyStr}`);
+    let docRef;
+    
+    if (!docKeyStr) {
+      console.error("No docKeyStr! Cannot build a Firestore document reference.");
+      return; // or handle it gracefully
+    }
 
-    const docRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
+    if (applicationId && typeof stepIndex !== "undefined") {
+      // Document is stored in the steps subcollection path
+      docRef = doc(
+        db,
+        `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`,
+        docKeyStr
+      );
+    } else {
+      // Document is stored in the global path
+      docRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
+    }
+
+    console.log(`📄 Setting up Firestore listener for document: ${docKeyStr}`);
 
     // Firestore real-time listener
     const unsubscribe = onSnapshot(
