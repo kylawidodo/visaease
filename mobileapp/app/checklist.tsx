@@ -30,8 +30,6 @@ const LINE_WIDTH = 2; // Line width
 export default function Checklist() {
   const { applicationId } = useLocalSearchParams<{ applicationId?: string }>();
   const [lineX, setLineX] = useState(0);
-  const [steps, setSteps] = useState<any[]>([]); // Final steps merged from local + Firestore
-  const [templateKey, setTemplateKey] = useState<string | null>(null); // Track which checklist to use
 
   // We’ll store the final steps (merged from local + Firestore) in state
   const [steps, setSteps] = useState<StepCardProps[]>([]);
@@ -122,7 +120,7 @@ export default function Checklist() {
       })();
 
       (async () => {
-        const allStepsDone = mergedSteps.every((step) => step.completed === true);
+        const allStepsDone = merged.every((step) => step.completed === true);
         if (allStepsDone) {
           const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
           try {

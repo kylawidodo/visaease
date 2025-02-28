@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Linking,
   ScrollView,
+  Button,
   TouchableOpacity,
 } from "react-native";
 import { StepCardProps } from "@/types/StepCardProps";
@@ -290,16 +291,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#E0E0E0",
   },
-  uploadButton: {
-    marginTop: 10,
-    padding: 10,
-    backgroundColor: "#28A745",
-    borderRadius: 5,
-  },
-  uploadText: {
-    color: "#fff",
-    textAlign: "center",
-  },
   disabledButton: {
     backgroundColor: "#BDBDBD", // Gray out buttons when completed
   },
@@ -308,23 +299,22 @@ const styles = StyleSheet.create({
   },
   /* "View" button style from documents.tsx => backgroundColor: #32CD32 */
   viewButton: {
-    backgroundColor: "#32CD32",
+    backgroundColor: "#28A745",
     paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: 8,
+    borderRadius: 5,
     marginBottom: 5,
   },
   statusText: {
     color: "#fff",
     fontSize: 16,
   },
-
   /* "Upload" button style from DocumentUploader => backgroundColor: #D3D3D3 */
   uploadButton: {
     backgroundColor: "#D3D3D3",
     paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: 8,
+    borderRadius: 5,
     marginBottom: 5,
   },
   uploadText: {
