@@ -98,8 +98,22 @@ export default function Checklist() {
         };
       });
       setSteps(merged);
-    });
 
+      
+      (async () => {
+        // **New logic: check if all steps are complete**
+        const allStepsDone = merged.every((step) => step.completed === true);
+        if (allStepsDone) {
+          // Update the parent "application" document's status
+          const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+          try {
+            await updateDoc(appDocRef, { status: "Approved" });
+          } catch (err) {
+            console.error("Error updating application status:", err);
+          }
+        }
+      })();
+    });
     // Cleanup on unmount
     return () => unsubscribe();
   }, [templateKey, applicationId]);
