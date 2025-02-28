@@ -6,8 +6,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { visaData } from "@/data/visaData"; // ✅ Import visa data
 
 export default function VisaSelectionScreen() {
-  const { country } = useLocalSearchParams(); // Get selected country name
-  const router = useRouter();
+  const { country: countryParam } = useLocalSearchParams();
+  const country = Array.isArray(countryParam) ? countryParam[0] : countryParam;
+    const router = useRouter();
 
   // Get visa options for the selected country, or set an empty array if not found
   const visas = visaData[country as string] || [];
@@ -15,6 +16,10 @@ export default function VisaSelectionScreen() {
   const [selectedVisa, setSelectedVisa] = useState<string>(
     visas.length > 0 ? visas[0].name : "No Visa Data Available"
   );
+
+  console.log("Country Param:", countryParam);
+console.log("Parsed Country:", country);
+console.log("Visa Data for Country:", visaData[country]);
 
   return (
     <View style={styles.container}>

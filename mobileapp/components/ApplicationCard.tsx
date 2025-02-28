@@ -8,7 +8,7 @@ const statusColors: Record<Application["status"], string> = {
   Pending: "#FFA500", // Orange
   "In Progress": "#1E90FF", // Blue
   Approved: "#008000", // Green
-  Completed: "#008000", // Green -- update colors at some point
+  Completed: "#009000", // Green -- update colors at some point
   Denied: "#FF0000", // Red
 };
 
