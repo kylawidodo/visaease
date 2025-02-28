@@ -1,3 +1,4 @@
+// components/StepCard.tsx
 import {
   View,
   Text,
@@ -9,19 +10,9 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { StepCardProps } from "@/types/StepCardProps";
-import { useState } from "react";
-
-// const step = {
-//   title_text: "Take a deep breath",
-//   subtitle_text:
-//     "This step doesn't require you to do anything, unless in fact you have some kind of reservation against taking a deep breath",
-//   download: false,
-//   download_link: "@/README.md",
-//   link: true,
-//   link_site: "https://docs.expo.dev/",
-//   upload: false,
-//   continue: true,
-// };
+import React, { useState, useRef } from "react";
+import { useRouter } from "expo-router";
+import DocumentUploader from "./DocumentUploader";
 
 export default function StepCard({
   completed,
@@ -35,9 +26,30 @@ export default function StepCard({
   onDownload,
   onLink,
   onUpload,
+  applicationId,
+  stepIndex,
+  uploadedDocs = [],
 }: StepCardProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedDropdown, setSelectedDropdown] = useState<string>("");
+  const docUploaderRef = useRef<any>(null);
+  const router = useRouter();
+
+  // helper function to open doc viewer if doc exists
+  const handleViewPress = () => {
+    // If you have multiple docs, you could decide which to view here
+    // For now, assume first doc is the relevant one
+    const docUrl = uploadedDocs[0];
+    router.push({
+      pathname: "/document-viewer",
+      params: {
+        applicationId,
+        stepIndex,
+        docKey: upload,
+        documentName: upload,
+      },
+    });
+  };
 
   //console.log({ title, subtitle, download, downloadLink, continueStep });
   return (
@@ -108,13 +120,35 @@ export default function StepCard({
         </View>
       )}
 
-      {/* upload link */}
+      {/* Upload or View button */}
       {upload && (
-        <Button
-          title={"Upload " + upload}
-          onPress={() => console.log("Upload completed form to server")}
-        />
+        <>
+          {uploadedDocs.length > 0 ? (
+            // "View" if a document has already been uploaded
+            <TouchableOpacity style={styles.viewButton} onPress={handleViewPress}>
+              <Text style={styles.statusText}>View {upload}</Text>
+            </TouchableOpacity>
+          ) : (
+            // "Upload" if no doc yet
+            <TouchableOpacity
+              style={styles.uploadButton}
+              onPress={() => docUploaderRef.current?.selectDocument()}
+            >
+              <Text style={styles.uploadText}>Upload {upload}</Text>
+            </TouchableOpacity>
+          )}
+        </>
       )}
+
+      {/* Render the DocumentUploader but hide its own button */}
+      <DocumentUploader
+        ref={docUploaderRef}
+        applicationId={applicationId}
+        stepIndex={stepIndex}
+        docName={upload}
+        documentType={upload || ""}
+        hideDefaultButton
+      />
 
       {/* continue button, if no upload */}
       {onContinue && (
@@ -143,6 +177,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
+    marginBottom: 14,
   },
   dropdownButton: {
     backgroundColor: "#F0F0F0",
@@ -185,5 +220,30 @@ const styles = StyleSheet.create({
     padding: 8, // Add some padding for touch targets
     flexDirection: "row",
     alignItems: "center",
+  },
+  /* "View" button style from documents.tsx => backgroundColor: #32CD32 */
+  viewButton: {
+    backgroundColor: "#32CD32",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginBottom: 5,
+  },
+  statusText: {
+    color: "#fff",
+    fontSize: 16,
+  },
+
+  /* "Upload" button style from DocumentUploader => backgroundColor: #D3D3D3 */
+  uploadButton: {
+    backgroundColor: "#D3D3D3",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginBottom: 5,
+  },
+  uploadText: {
+    color: "#000",
+    fontSize: 16,
   },
 });

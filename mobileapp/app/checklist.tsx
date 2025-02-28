@@ -2,6 +2,8 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { ScrollView, View, Text, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import { getDocs, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
+
 
 // Firstore imports
 import {
@@ -20,6 +22,7 @@ import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth";
 
 // UI components
 import StepCard from "@/components/StepCard";
+import { StepCardProps } from "@/types/StepCardProps";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
@@ -29,7 +32,7 @@ export default function Checklist() {
   const [lineX, setLineX] = useState(0);
 
   // We’ll store the final steps (merged from local + Firestore) in state
-  const [steps, setSteps] = useState<any[]>([]);
+  const [steps, setSteps] = useState<StepCardProps[]>([]);
 
   // Keep track of templateKey if we have multiple possible templates
   const [templateKey, setTemplateKey] = useState<string | null>(null);
@@ -88,18 +91,38 @@ export default function Checklist() {
       });
 
       // Merge localSteps with Firestore progress
-      const merged = localSteps.map((step, idx) => {
-        const firestoreStep = progressMap[idx]; // doc ID is the string of the index
+      const merged: StepCardProps[] = localSteps.map((step, idx) => {
+        const firestoreStep = progressMap[idx];
         return {
           ...step,
           completed: firestoreStep?.completed ?? false,
-          // if you have other fields like uploadedDocs, store them here too
-          // uploadedDocs: firestoreStep?.uploadedDocs || []
+          uploadedDocs: [],
         };
       });
+
       setSteps(merged);
 
-      
+      // fetch docs subcollection for each step
+      (async function () {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const stepsCopy = [...merged];
+        for (let i = 0; i < stepsCopy.length; i++) {
+          if (stepsCopy[i].upload) {
+            const docsRef = collection(
+              db,
+              `users/${user.uid}/applications/${applicationId}/steps/${i}/documents`
+            );
+            const docsSnap = await getDocs(docsRef);
+            stepsCopy[i].uploadedDocs = docsSnap.docs.map(
+              (ds) => ds.data().url as string
+            );
+          }
+        }
+        setSteps(stepsCopy);
+      })();
+
       (async () => {
         // **New logic: check if all steps are complete**
         const allStepsDone = merged.every((step) => step.completed === true);
@@ -184,7 +207,10 @@ export default function Checklist() {
                   visitLink={step.visitLink}
                   upload={step.upload}
                   dropdown={step.dropdown}
+                  uploadedDocs={step.uploadedDocs} // pass new doc array
                   onContinue={() => toggleStep(index)}
+                  applicationId={applicationId}
+                  stepIndex={index}
                 />
               </View>
             </View>
@@ -266,5 +292,3 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
 });
-
-//export default Checklist;

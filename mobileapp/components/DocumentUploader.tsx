@@ -1,37 +1,61 @@
 // components/DocumentUploader.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from "react";
 import { View, TouchableOpacity, Text, Image, Alert, StyleSheet } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { getStorage, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref as storageRefFn } from "firebase/storage";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db, storage } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService"; // “dummy user” provider
 
 interface DocumentUploaderProps {
-  documentType: string;
+  documentType: string;        // existing
+  applicationId?: string;      // new, optional
+  stepIndex?: number;          // new, optional
+  docName?: string;            // new, optional (for display or storage)
   onUpload?: (url: string) => void;
+  hideDefaultButton?: boolean; // new, optional
 }
 
-export default function DocumentUploader({ documentType, onUpload }: DocumentUploaderProps) {
+
+function DocumentUploaderBase(
+  {
+    hideDefaultButton,
+    documentType,
+    applicationId,
+    stepIndex,
+    docName,
+    onUpload,
+  }: DocumentUploaderProps,
+  ref: React.Ref<any>
+) {  
+  
   const [fileUri, setFileUri] = useState<string | null>(null);
 
   useEffect(() => {
-    // Instead of loading from AsyncStorage, now load from Firestore
     const loadStoredFile = async () => {
       const user = getCurrentUser();
       if (!user) return;
 
-      const docRef = doc(db, `users/${user.uid}/documents`, documentType);
-      const docSnap = await getDoc(docRef);
+      let firestorePath = `users/${user.uid}/documents/${documentType}`;
 
+      if (applicationId) {
+        if (typeof stepIndex === "number") {
+          firestorePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents/${documentType}`;
+        } else {
+          firestorePath = `users/${user.uid}/applications/${applicationId}/documents/${documentType}`;
+        }
+      }
+
+      const docRef = doc(db, firestorePath);
+      const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
-        // docSnap.data().url should be the download URL
         setFileUri(docSnap.data().url);
       }
     };
     loadStoredFile();
-  }, [documentType]);
+  }, [documentType, applicationId, stepIndex]);
 
   // Provide a menu to pick different upload methods
   const selectDocument = async () => {
@@ -87,6 +111,11 @@ export default function DocumentUploader({ documentType, onUpload }: DocumentUpl
     ]);
   };
 
+  // useImperativeHandle to expose a method to the parent component
+  useImperativeHandle(ref, () => ({
+    selectDocument,
+  }));
+
   const handleUpload = async (localUri: string) => {
     try {
       const user = getCurrentUser();
@@ -96,26 +125,50 @@ export default function DocumentUploader({ documentType, onUpload }: DocumentUpl
       const response = await fetch(localUri);
       const blob = await response.blob();
 
-      // Create a reference in Firebase Storage
-      const storageRef = ref(storage, `users/${user.uid}/documents/${documentType}`);
+      // Decide doc ID: use docName if available, otherwise fall back to documentType
+      const docId = docName || documentType || "untitled";
 
-      // Upload the blob
+      // Default to global user docs path
+      let firestorePath = `users/${user.uid}/documents`;
+      let storagePath = `users/${user.uid}/documents`;
+
+      // If we have an applicationId, store inside that application’s path
+      if (applicationId) {
+        // If we also have stepIndex, store under steps/{stepIndex}/documents
+        if (typeof stepIndex === "number") {
+          firestorePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
+          storagePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
+        } else {
+          // Just store it under applications/{applicationId}/documents
+          firestorePath = `users/${user.uid}/applications/${applicationId}/documents`;
+          storagePath = `users/${user.uid}/applications/${applicationId}/documents`;
+        }
+      }
+
+      // Compose the full reference paths
+      const docRef = doc(db, firestorePath, docId);
+      const storageRef = storageRefFn(storage, `${storagePath}/${docId}`);
+
+      // Upload the file to Firebase Storage
       await uploadBytes(storageRef, blob);
-
       // Get the public download URL
       const downloadURL = await getDownloadURL(storageRef);
 
-      // Save that URL in Firestore under users/{uid}/documents/{documentType}
-      const docRef = doc(db, `users/${user.uid}/documents`, documentType);
+      // Save metadata to Firestore
       await setDoc(docRef, {
         url: downloadURL,
+        name: docName,           // store the name (if any)
+        type: documentType,      // store the type too
         updatedAt: Date.now(),
       });
 
-      // Update local state
+      // Update local state with the newly uploaded URL
       setFileUri(downloadURL);
-      if (onUpload) onUpload(downloadURL);
 
+      // If the parent passed an onUpload callback, call it now
+      if (onUpload) {
+        onUpload(downloadURL);
+      }
     } catch (err) {
       console.error("Failed to upload document:", err);
     }
@@ -123,9 +176,11 @@ export default function DocumentUploader({ documentType, onUpload }: DocumentUpl
 
   return (
     <View style={{ marginVertical: 10, alignItems: "center" }}>
-      <TouchableOpacity onPress={selectDocument} style={styles.uploadButton}>
-        <Text>{fileUri ? "Change Document" : "Upload Document"}</Text>
-      </TouchableOpacity>
+      {!hideDefaultButton && (
+        <TouchableOpacity onPress={selectDocument}>
+          <Text>{fileUri ? "Change Document" : "Upload Document"}</Text>
+        </TouchableOpacity>
+      )}
 
       {fileUri && fileUri.endsWith(".pdf") && (
         <Text style={{ marginTop: 10 }}>PDF Uploaded</Text>
@@ -141,3 +196,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
 });
+
+// 3) Use `forwardRef(DocumentUploaderBase)`
+export default forwardRef(DocumentUploaderBase);
