@@ -21,7 +21,7 @@ export default function ExploreScreen() {
     const matchesFilter = selectedFilter === "All" || country.visaType === selectedFilter;
     return matchesSearch && matchesFilter;
   })
-  .sort((a, b) => a.name.localeCompare(b.name)); // ✅ Sort alphabetically by country name
+  .sort((a, b) => a.name.localeCompare(b.name)); // Sort alphabetically by country name
 
 
   // Toggle dropdown visibility
@@ -74,15 +74,13 @@ export default function ExploreScreen() {
 
       {/* Country List */}
       <FlatList
-        data={filteredCountries}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-<CountryCard country={{ 
-  ...item, 
-  stayDuration: item.stayDuration ? item.stayDuration : undefined 
-}} />       
- )}
-      />
+  data={filteredCountries}
+  keyExtractor={(item) => item.id}
+  renderItem={({ item }) => (
+    <CountryCard country={item} />
+  )}
+/>
+
     </View>
   );
 }

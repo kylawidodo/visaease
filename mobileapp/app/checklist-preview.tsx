@@ -1,4 +1,3 @@
-// // app/checklist-preview.tsx
 import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -6,7 +5,7 @@ import { collection, query, where, getDocs, doc, setDoc, serverTimestamp } from 
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import uuid from "react-native-uuid";
-import { visaChecklists } from "@/data/visaChecklists";
+import { visaChecklists } from "@/data/visaChecklists"; // Ensure this includes both Indonesia-Netherlands & China
 
 export default function ChecklistPreview() {
   const { country: countryParam, visaType: visaTypeParam } = useLocalSearchParams();
@@ -18,7 +17,7 @@ export default function ChecklistPreview() {
 
   const router = useRouter();
 
-  // check if an application already exists for this (user, country, visaType)
+  // Check if an application already exists for this (user, country, visaType)
   useEffect(() => {
     const checkExistingApplication = async () => {
       setLoading(true);
@@ -29,23 +28,12 @@ export default function ChecklistPreview() {
       }
 
       try {
-        // Query /users/{uid}/applications for doc(s) with same country + visaType
         const appsRef = collection(db, "users", user.uid, "applications");
         const qExisting = query(appsRef, where("country", "==", country), where("visaType", "==", visaType));
-        console.log("Current user UID:", user.uid);
-        console.log("Querying for country=", country, "visaType=", visaType);
 
-        //const snapshot = await getDocs(qExisting);
         const snapshot = await getDocs(qExisting);
-        console.log("snapshot.empty =", snapshot.empty, "docs found:", snapshot.size);
-        snapshot.forEach(d => console.log("Found doc id:", d.id, d.data()));
-
-
         if (!snapshot.empty) {
-          // We found at least one existing doc
-          // If you only expect one doc for a given (country, visaType) pair, just pick the first
-          const existingDoc = snapshot.docs[0];
-          setExistingAppId(existingDoc.id);
+          setExistingAppId(snapshot.docs[0].id);
         }
       } catch (err) {
         console.error("Error checking existing applications:", err);
@@ -57,7 +45,18 @@ export default function ChecklistPreview() {
     checkExistingApplication();
   }, [country, visaType]);
 
-  // 2. If no existing doc, user can start a new application
+  // Determine which template to use based on the country
+  const getTemplateKey = () => {
+    if (country === "Netherlands" && visaType === "Short-stay Schengen Visa") {
+      return "indo_neth";
+    } else if (country === "China" && visaType.includes("Tourist Visa")) { // ✅ Fix China Template
+      return "china";
+    }
+    return null;
+  };
+  
+
+  // Start a new application if no existing application is found
   const startApplicationProcess = async () => {
     try {
       const user = getCurrentUser();
@@ -65,31 +64,43 @@ export default function ChecklistPreview() {
         Alert.alert("Error", "You must be logged in to start an application.");
         return;
       }
-
+  
       const applicationId = uuid.v4() as string;
+      const templateKey = getTemplateKey();
+  
+      console.log("Starting Application..."); // ✅ Debug Log
+      console.log("Country:", country);
+      console.log("Visa Type:", visaType);
+      console.log("Template Key:", templateKey);
+      
+      if (!templateKey) {
+        Alert.alert("Error", "Invalid visa type or country.");
+        return;
+      }
+  
       await setDoc(doc(db, "users", user.uid, "applications", applicationId), {
         visaType,
         country,
         startedAt: serverTimestamp(),
         isActive: true,
-        templateKey: "indo_neth", // or whichever template
+        templateKey,
       });
-
+  
+      console.log("Application Created with ID:", applicationId); // ✅ Debug Log
       router.push(`/checklist?applicationId=${applicationId}`);
     } catch (error) {
       console.error("🔥 Error creating application:", error);
       Alert.alert("Error", "Failed to start application.");
     }
   };
+  
 
-  // prepare local checklist data
+  // Retrieve the correct checklist based on the selected country and visa type
   const checklist = visaChecklists?.[country]?.[visaType] || [];
 
-  // Separate general steps from documents to upload
-  const generalSteps = checklist
-    .filter((step) => !step.upload) // Only general steps (no file uploads)
-    .filter((_, index) => index < 6); // Limit to first 6 steps
-  const uploadSteps = checklist.filter((step) => step.upload); // Only upload steps
+  // Separate general steps from document uploads
+  const generalSteps = checklist.filter((step) => !step.upload).slice(0, 6);
+  const uploadSteps = checklist.filter((step) => step.upload);
 
   if (loading) {
     return (
@@ -129,7 +140,7 @@ export default function ChecklistPreview() {
         </View>
       )}
 
-      {/* Start Application Button */}
+      {/* Start or Continue Application Button */}
       {existingAppId ? (
         <TouchableOpacity
           style={[styles.saveButton, { backgroundColor: "green" }]}
@@ -195,4 +206,3 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
-

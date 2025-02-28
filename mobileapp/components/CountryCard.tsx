@@ -22,7 +22,10 @@ const CountryCard = ({ country }: { country: Country }) => {
   return (
     <TouchableOpacity 
       style={styles.card}
-      onPress={() => router.push({ pathname: "/visa-selection", params: { country: country.name } })}
+      onPress={() => {
+        console.log("Navigating to Visa Selection for:", country.name);
+        router.push({ pathname: "/visa-selection", params: { country: country.name } });
+      }}
     >
       {/* Flag and Country Name */}
       <View style={styles.mainTitle}>

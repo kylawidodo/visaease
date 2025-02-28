@@ -1,8 +1,6 @@
 import {
   View,
   Text,
-  Image,
-  Button,
   StyleSheet,
   Linking,
   ScrollView,
@@ -10,18 +8,6 @@ import {
 } from "react-native";
 import { StepCardProps } from "@/types/StepCardProps";
 import { useState } from "react";
-
-// const step = {
-//   title_text: "Take a deep breath",
-//   subtitle_text:
-//     "This step doesn't require you to do anything, unless in fact you have some kind of reservation against taking a deep breath",
-//   download: false,
-//   download_link: "@/README.md",
-//   link: true,
-//   link_site: "https://docs.expo.dev/",
-//   upload: false,
-//   continue: true,
-// };
 
 export default function StepCard({
   completed,
@@ -32,52 +18,77 @@ export default function StepCard({
   upload,
   dropdown,
   onContinue,
-  onDownload,
-  onLink,
-  onUpload,
 }: StepCardProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedDropdown, setSelectedDropdown] = useState<string>("");
 
-  //console.log({ title, subtitle, download, downloadLink, continueStep });
   return (
-    <View
-      style={[
-        styles.container,
-        { minHeight: isDropdownOpen ? "auto" : undefined },
-      ]}
-    >
-      {/* title */}
-      <Text style={styles.title}>{title}</Text>
+    <View style={[styles.container, completed && styles.containerCompleted]}>
+      <View style={styles.header}>
+        {/* Title */}
+        <Text style={[styles.title, completed && styles.textCompleted]}>
+          {title}
+        </Text>
 
-      {/* subtitle */}
-      {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        {/* Checkmark Button */}
+        <TouchableOpacity onPress={onContinue} style={styles.checkmarkContainer}>
+          <Text
+            style={[
+              styles.checkmark,
+              completed ? styles.checkmarkCompleted : styles.checkmarkIncomplete,
+            ]}
+          >
+            {completed ? "✔️" : "○"}
+          </Text>
+        </TouchableOpacity>
+      </View>
 
-      {/* download link */}
+      {/* Subtitle */}
+      {subtitle && (
+        <Text style={[styles.subtitle, completed && styles.textCompleted]}>
+          {subtitle}
+        </Text>
+      )}
+
+      {/* Download Link (Disabled when completed) */}
       {downloadLink && (
-        <Button
-          title="Download"
+        <TouchableOpacity
+          style={[styles.linkButton, completed && styles.disabledButton]}
           onPress={() =>
-            Linking.openURL(downloadLink!).catch((err) =>
-              console.error("Failed to open the link:", err)
-            )
+            completed
+              ? null
+              : Linking.openURL(downloadLink!).catch((err) =>
+                  console.error("Failed to open the link:", err)
+                )
           }
-        />
+          disabled={completed}
+        >
+          <Text style={[styles.linkText, completed && styles.disabledText]}>
+            Download
+          </Text>
+        </TouchableOpacity>
       )}
 
-      {/* web link */}
+      {/* Web Link (Disabled when completed) */}
       {visitLink && (
-        <Button
-          title="Link to site"
+        <TouchableOpacity
+          style={[styles.linkButton, completed && styles.disabledButton]}
           onPress={() =>
-            Linking.openURL(visitLink!).catch((err) =>
-              console.error("Failed to open the link:", err)
-            )
+            completed
+              ? null
+              : Linking.openURL(visitLink!).catch((err) =>
+                  console.error("Failed to open the link:", err)
+                )
           }
-        />
+          disabled={completed}
+        >
+          <Text style={[styles.linkText, completed && styles.disabledText]}>
+            Visit Site
+          </Text>
+        </TouchableOpacity>
       )}
 
-      {/* dropdown button*/}
+      {/* Dropdown */}
       {dropdown && (
         <TouchableOpacity
           style={styles.dropdownButton}
@@ -90,7 +101,7 @@ export default function StepCard({
       )}
 
       {isDropdownOpen && (
-        <View style={[styles.dropdownList]}>
+        <View style={styles.dropdownList}>
           <ScrollView style={styles.scrollView}>
             {dropdown!.map((item, index) => (
               <TouchableOpacity
@@ -108,45 +119,90 @@ export default function StepCard({
         </View>
       )}
 
-      {/* upload link */}
+      {/* Upload Link (Disabled when completed) */}
       {upload && (
-        <Button
-          title={"Upload " + upload}
-          onPress={() => console.log("Upload completed form to server")}
-        />
-      )}
-
-      {/* continue button, if no upload */}
-      {onContinue && (
-        <Button
-          title={completed ? "Mark as Incomplete" : "Mark as Completed"}
-          onPress={() => {
-            //console.log("Step completed!"); // Additional logic (optional)
-            onContinue!(); // Ensure the onContinue function is called
-          }}
-        />
+        <TouchableOpacity
+          style={[styles.uploadButton, completed && styles.disabledButton]}
+          onPress={() => (completed ? null : console.log("Upload completed form to server"))}
+          disabled={completed}
+        >
+          <Text style={[styles.uploadText, completed && styles.disabledText]}>
+            Upload {upload}
+          </Text>
+        </TouchableOpacity>
       )}
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "flex-start",
     justifyContent: "flex-start",
-
     position: "relative",
+    backgroundColor: "#fff",
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 10,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    borderWidth: 1,
+    borderColor: "#ddd",
+  },
+  containerCompleted: {
+    backgroundColor: "#E0E0E0", // Light gray when completed
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    width: "100%",
   },
   title: {
     fontSize: 18,
     fontWeight: "bold",
+    flex: 1, // Ensures title takes available space
+    color: "#000",
+  },
+  textCompleted: {
+    color: "#888", // Gray out text when completed
   },
   subtitle: {
     fontSize: 14,
+    marginTop: 5,
+    color: "#444",
+  },
+  checkmarkContainer: {
+    width: 30,
+    height: 30,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  checkmark: {
+    fontSize: 24,
+  },
+  checkmarkIncomplete: {
+    color: "#ccc",
+  },
+  checkmarkCompleted: {
+    color: "#555", // Dark gray checkmark for completed state
+  },
+  linkButton: {
+    marginTop: 10,
+    padding: 10,
+    backgroundColor: "#007BFF",
+    borderRadius: 5,
+  },
+  linkText: {
+    color: "#fff",
+    textAlign: "center",
   },
   dropdownButton: {
     backgroundColor: "#F0F0F0",
-    width: "100%", // Width should occupy the full width
+    width: "100%",
     padding: 15,
     borderRadius: 8,
     borderWidth: 1,
@@ -160,30 +216,39 @@ const styles = StyleSheet.create({
   },
   dropdownList: {
     position: "absolute",
-    width: "100%", // Make the dropdown fill the width of the container
+    width: "100%",
     backgroundColor: "#FFFFFF",
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#E0E0E0",
     maxHeight: 100,
     zIndex: 1000,
-    elevation: 5, // Add elevation for Android to enhance visibility
-    marginTop: 95, // Add some margin to separate the dropdown from the button
+    elevation: 5,
+    marginTop: 95,
   },
   scrollView: {
     maxHeight: 100,
-    // Limit the height of the dropdown list to ensure scrolling
   },
   dropdownItem: {
-    padding: 8,
+    padding: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#E0E0E0",
   },
-  dropdownItemText: {
-    fontSize: 17,
-    color: "#333",
-    padding: 8, // Add some padding for touch targets
-    flexDirection: "row",
-    alignItems: "center",
+  uploadButton: {
+    marginTop: 10,
+    padding: 10,
+    backgroundColor: "#28A745",
+    borderRadius: 5,
+  },
+  uploadText: {
+    color: "#fff",
+    textAlign: "center",
+  },
+  disabledButton: {
+    backgroundColor: "#BDBDBD", // Gray out buttons when completed
+  },
+  disabledText: {
+    color: "#888", // Reduce contrast for completed steps
   },
 });
+

@@ -1,5 +1,6 @@
 import { StepCardProps } from "@/types/StepCardProps";
-import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth"; // ✅ Import additional checklist steps
+import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth"; // Import Indonesia-Netherlands checklist
+import { checklist_steps_indo_china } from "../data/checklist_steps_indo_china"; //  Import China checklist
 
 export type VisaChecklist = {
   [country: string]: {
@@ -56,6 +57,43 @@ export const visaChecklists: VisaChecklist = {
         subtitle: "Visit the Dutch consulate or embassy to submit the application.",
         completed: false,
       },
+    ],
+  },
+
+  China: {
+    "L: Tourist Visa": [
+      {
+        title: "Download & Fill COVA Visa Form",
+        subtitle: "Fill out the COVA form online and print it.",
+        visitLink: "https://cova.mfa.gov.cn",
+        completed: false,
+      },
+      {
+        title: "Book Visa Appointment",
+        subtitle: "Schedule an appointment at the visa office.",
+        completed: false,
+      },
+      {
+        title: "Prepare Passport & Photocopies",
+        subtitle: "Ensure your passport has at least 6 months validity with 2 blank pages.",
+        completed: false,
+      },
+      {
+        title: "Upload Required Documents",
+        subtitle: "Prepare and upload necessary visa documents such as proof of residence, previous Chinese visa (if applicable), and name change documents.",
+        completed: false,
+      },
+      {
+        title: "Submit Physical Application",
+        subtitle: "Bring all required documents to the visa office in person.",
+        completed: false,
+      },
+      {
+        title: "Payment",
+        subtitle: "Pay the visa fee during document submission at the visa office.",
+        completed: false,
+      },
+      ...checklist_steps_indo_china,
     ],
   },
 };
