@@ -12,6 +12,7 @@ import { StepCardProps } from "@/types/StepCardProps";
 import React, { useState, useRef } from "react";
 import { useRouter } from "expo-router";
 import DocumentUploader from "./DocumentUploader";
+import { Ionicons } from "@expo/vector-icons"; 
 
 export default function StepCard({
   completed,
@@ -66,7 +67,7 @@ export default function StepCard({
               completed ? styles.checkmarkCompleted : styles.checkmarkIncomplete,
             ]}
           >
-            {completed ? "✔️" : "○"}
+            {completed ? "✓" : "○"}
           </Text>
         </TouchableOpacity>
       </View>
@@ -92,7 +93,7 @@ export default function StepCard({
           disabled={completed}
         >
           <Text style={[styles.linkText, completed && styles.disabledText]}>
-            Download
+            Download ↓
           </Text>
         </TouchableOpacity>
       )}
@@ -111,7 +112,7 @@ export default function StepCard({
           disabled={completed}
         >
           <Text style={[styles.linkText, completed && styles.disabledText]}>
-            Visit Site
+            Visit Site ↗
           </Text>
         </TouchableOpacity>
       )}
@@ -178,7 +179,7 @@ export default function StepCard({
       />
 
       {/* continue button, if no upload */}
-      {onContinue && (
+      {/* {onContinue && (
         <Button
           title={completed ? "Mark as Incomplete" : "Mark as Completed"}
           onPress={() => {
@@ -186,7 +187,7 @@ export default function StepCard({
             onContinue!(); // Ensure the onContinue function is called
           }}
         />
-      )}
+      )} */}
     </View>
   );
 }
@@ -216,9 +217,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     width: "100%",
+    marginBottom: 5,
   },
   title: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "bold",
     flex: 1, // Ensures title takes available space
     color: "#000",
@@ -227,9 +229,9 @@ const styles = StyleSheet.create({
     color: "#888", // Gray out text when completed
   },
   subtitle: {
-    fontSize: 14,
-    marginBottom: 14,
-    marginTop: 5,
+    fontSize: 15,
+    marginBottom: 10,
+    //marginTop: 5,
     color: "#444",
   },
   checkmarkContainer: {
@@ -248,31 +250,35 @@ const styles = StyleSheet.create({
     color: "#555", // Dark gray checkmark for completed state
   },
   linkButton: {
-    marginTop: 10,
-    padding: 10,
-    backgroundColor: "#007BFF",
+    marginTop: 0,
+    paddingVertical: 2,
+    paddingHorizontal: 3,
+    // backgroundColor: "#007BFF",
     borderRadius: 5,
+    marginBottom: 5,
   },
   linkText: {
-    color: "#fff",
+    color: "#007BFF", // standard blue for links
+    textDecorationLine: "underline",
+    fontSize: 18,
     textAlign: "center",
   },
   dropdownButton: {
     backgroundColor: "#F0F0F0",
     width: "100%",
-    padding: 15,
+    padding: 10,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#E0E0E0",
     marginBottom: 10,
-    marginTop: 10,
+    // marginTop: 10,
   },
   dropdownButtonText: {
     fontSize: 16,
     color: "#333",
   },
   dropdownList: {
-    position: "absolute",
+   // position: "absolute",
     width: "100%",
     backgroundColor: "#FFFFFF",
     borderRadius: 8,
@@ -281,7 +287,8 @@ const styles = StyleSheet.create({
     maxHeight: 100,
     zIndex: 1000,
     elevation: 5,
-    marginTop: 95,
+    //marginTop: 95,
+    marginBottom: 10,
   },
   scrollView: {
     maxHeight: 100,
@@ -292,34 +299,34 @@ const styles = StyleSheet.create({
     borderBottomColor: "#E0E0E0",
   },
   disabledButton: {
-    backgroundColor: "#BDBDBD", // Gray out buttons when completed
+    // backgroundColor: "#BDBDBD", // Gray out buttons when completed
   },
   disabledText: {
-    color: "#888", // Reduce contrast for completed steps
+    color: "#6D9EEB", // Reduce contrast for completed steps
   },
   /* "View" button style from documents.tsx => backgroundColor: #32CD32 */
   viewButton: {
     backgroundColor: "#28A745",
-    paddingVertical: 5,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 5,
     marginBottom: 5,
   },
   statusText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: 18,
   },
   /* "Upload" button style from DocumentUploader => backgroundColor: #D3D3D3 */
   uploadButton: {
     backgroundColor: "#D3D3D3",
-    paddingVertical: 5,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 5,
     marginBottom: 5,
   },
   uploadText: {
     color: "#000",
-    fontSize: 16,
+    fontSize: 18,
   },
 });
 

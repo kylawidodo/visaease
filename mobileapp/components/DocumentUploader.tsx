@@ -178,7 +178,7 @@ function DocumentUploaderBase(
   };
 
   return (
-    <View style={{ marginVertical: 10, alignItems: "center" }}>
+    <View style={{ alignItems: "center" }}>
       {!hideDefaultButton && (
         <TouchableOpacity onPress={selectDocument}>
           <Text>{fileUri ? "Change Document" : "Upload Document"}</Text>
