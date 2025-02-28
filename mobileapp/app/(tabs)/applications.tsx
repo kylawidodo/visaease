@@ -1,28 +1,60 @@
+// app/(tabs)/applications.tsx
 import React, { useState, useEffect } from "react";
-import { View, Text, FlatList, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, FlatList, StyleSheet, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import FakeApplicationCard from "../../components/FakeApplicationCard";
+import { collection, onSnapshot, query } from "firebase/firestore"; // or getDocs if you only want a one-time load
+import { db } from "../../services/firebaseConfig";
+import { getCurrentUser } from "../../services/authService";
+import { Application } from "@/types/Application";
+import ApplicationCard from "../../components/ApplicationCard";
 
 export default function ApplicationsScreen() {
   const router = useRouter();
-  const [applications, setApplications] = useState<
-    { id: string; country: string; visaType: string; status: string; submittedAt: string }[]
-  >([]);
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Load applications from local storage (replace this with Firebase calls if needed)
-    const loadApplications = async () => {
-      const storedApps = await AsyncStorage.getItem("visaApplications");
-      if (storedApps) {
-        setApplications(JSON.parse(storedApps));
-      }
-    };
+    const user = getCurrentUser();
+    if (!user) {
+      setLoading(false);
+      return;
+    }
 
-    loadApplications();
+    // Reference the user's applications subcollection
+    const appsRef = collection(db, "users", user.uid, "applications");
+    const q = query(appsRef);
+
+    // Listen in real time:
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const fetchedApps: Application[] = [];
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        fetchedApps.push({
+          id: doc.id,
+          country: data.country,
+          visaType: data.visaType,
+          submittedAt: data.submittedAt?.toDate() ?? new Date(), // only call toDate() if submittedAt exists
+          status: data.status || "Pending", // default to "Pending" if status is missing
+        });
+      });
+      setApplications(fetchedApps);
+      setLoading(false);
+    });
+
+    // Cleanup the listener when unmounting
+    return () => unsubscribe();
   }, []);
 
-  // Separate active and past applications
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator color="#fff" size="large" />
+        <Text style={styles.loadingText}>Loading applications...</Text>
+      </View>
+    );
+  }
+
+  // Separate active and past apps by status if desired:
   const activeApps = applications.filter(
     (app) => app.status === "Pending" || app.status === "In Progress"
   );
@@ -33,23 +65,12 @@ export default function ApplicationsScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.header}>Active Applications</Text>
-
-      {/* ✅ Fake Application Card for Visualization */}
-      <FakeApplicationCard />
-
       {activeApps.length > 0 ? (
         <FlatList
           data={activeApps}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.card}
-              onPress={() => router.push(`/checklist?applicationId=${item.id}`)}
-            >
-              <Text style={styles.cardTitle}>{item.country} - {item.visaType}</Text>
-              <Text style={styles.cardStatus}>Status: {item.status}</Text>
-              <Text style={styles.cardDate}>Submitted: {item.submittedAt}</Text>
-            </TouchableOpacity>
+            <ApplicationCard application={item} />
           )}
         />
       ) : (
@@ -62,14 +83,7 @@ export default function ApplicationsScreen() {
           data={pastApps}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.card}
-              onPress={() => router.push(`/checklist?applicationId=${item.id}`)}
-            >
-              <Text style={styles.cardTitle}>{item.country} - {item.visaType}</Text>
-              <Text style={styles.cardStatus}>Status: {item.status}</Text>
-              <Text style={styles.cardDate}>Submitted: {item.submittedAt}</Text>
-            </TouchableOpacity>
+            <ApplicationCard application={item} />
           )}
         />
       ) : (
@@ -90,25 +104,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#fff",
     marginBottom: 10,
-  },
-  card: {
-    backgroundColor: "#3a3f47",
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 10,
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#ffd33d",
-  },
-  cardStatus: {
-    fontSize: 16,
-    color: "#ddd",
-  },
-  cardDate: {
-    fontSize: 14,
-    color: "#bbb",
+    marginTop: 10,
   },
   noData: {
     fontSize: 16,
@@ -116,5 +112,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginVertical: 10,
   },
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: "#25292e",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    color: "#fff",
+    marginTop: 10,
+  },
 });
-

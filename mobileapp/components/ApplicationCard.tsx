@@ -1,18 +1,14 @@
+// components/ApplicationCard.tsx
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
+import { Application } from "@/types/Application";
 
-interface Application {
-  id: string;
-  country: string;
-  visaType: string;
-  status: "Pending" | "In Progress" | "Approved" | "Denied";
-  submittedAt: string;
-}
 
 const statusColors: Record<Application["status"], string> = {
   Pending: "#FFA500", // Orange
   "In Progress": "#1E90FF", // Blue
   Approved: "#008000", // Green
+  Completed: "#008000", // Green -- update colors at some point
   Denied: "#FF0000", // Red
 };
 
@@ -35,7 +31,7 @@ const ApplicationCard = ({ application }: { application: Application }) => {
           <Text style={styles.statusText}>{application.status}</Text>
         </View>
         <Text style={styles.visaType}>{application.visaType}</Text>
-        <Text style={styles.submittedAt}>Submitted: {application.submittedAt}</Text>
+        <Text style={styles.submittedAt}>Created: {application.submittedAt.toLocaleString()}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -66,7 +62,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold", 
     marginLeft: 10,
     flexWrap: "wrap",
-    maxWidth: "75%", 
+    maxWidth: "95%", 
   },
   detailsContainer: {
     alignItems: "center",  
