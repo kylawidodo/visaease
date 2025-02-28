@@ -148,7 +148,10 @@ function DocumentUploaderBase(
       // Compose the full reference paths
       const docRef = doc(db, firestorePath, docId);
       const storageRef = storageRefFn(storage, `${storagePath}/${docId}`);
-
+      
+      // printing docRef and storageRef as strings
+      console.log("docRef as a string:", docRef.path);
+    
       // Upload the file to Firebase Storage
       await uploadBytes(storageRef, blob);
       // Get the public download URL
@@ -157,10 +160,10 @@ function DocumentUploaderBase(
       // Save metadata to Firestore
       await setDoc(docRef, {
         url: downloadURL,
-        name: docName,           // store the name (if any)
+        name: docName || "",           // store the name (if any)
         type: documentType,      // store the type too
         updatedAt: Date.now(),
-      });
+      }, { merge: true });
 
       // Update local state with the newly uploaded URL
       setFileUri(downloadURL);

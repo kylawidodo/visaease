@@ -11,9 +11,11 @@ export default function DocumentViewerScreen() {
   const router = useRouter();
   const { documentName, docKey, applicationId, stepIndex } = useLocalSearchParams();
 
-  // Ensure parameters are strings
+  // Ensure parameters are correct type to pass to DocumentUploader later
   const documentNameStr = Array.isArray(documentName) ? documentName[0] : documentName;
   const docKeyStr = Array.isArray(docKey) ? docKey[0] : docKey;
+  const applicationIdStr = Array.isArray(applicationId) ? applicationId[0] : applicationId;
+  const stepIndexNum = stepIndex ? Number(stepIndex) : undefined;
 
   const [documentUrl, setDocumentUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,8 +88,14 @@ export default function DocumentViewerScreen() {
         <Text style={styles.noDocumentText}>No document uploaded.</Text>
       )}
 
-      {/* Document Upload Component */}
-      <DocumentUploader documentType={docKeyStr} onUpload={handleReplace} />
+      {/* CHANGE DOC/RE-UPLOAD with Document Upload Component */}
+      <DocumentUploader
+        documentType={docKeyStr}
+        docName={docKeyStr}            // or documentNameStr if you prefer
+        applicationId={applicationIdStr}  // pass these so it knows to use the subcollection
+        stepIndex={stepIndexNum}  
+        onUpload={handleReplace}
+      />
 
       <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
         <Text style={styles.backButtonText}>◀ Back</Text>
