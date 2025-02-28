@@ -145,9 +145,11 @@ const styles = StyleSheet.create({
   },
   viewButton: {
     backgroundColor: "#32CD32",
-    paddingVertical: 5,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,
+    minWidth: 80,
+    alignItems: "center",
   },
   statusText: {
     color: "#fff",
