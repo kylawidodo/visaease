@@ -34,7 +34,7 @@ export default function ApplicationsScreen() {
           country: data.country,
           visaType: data.visaType,
           submittedAt: data.submittedAt?.toDate() ?? new Date(), // only call toDate() if submittedAt exists
-          status: data.status || "Pending", // default to "Pending" if status is missing
+          status: data.status || "In Progress", // default to "Pending" if status is missing
         });
       });
       setApplications(fetchedApps);

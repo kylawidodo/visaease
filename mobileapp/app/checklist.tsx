@@ -1,9 +1,8 @@
-// app/(tabs)/checklist.tsx
 import React, { useEffect, useState, useCallback } from "react";
 import { ScrollView, View, Text, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 
-// Firstore imports
+// Firestore imports
 import {
   doc,
   getDoc,
@@ -17,6 +16,7 @@ import { getCurrentUser } from "@/services/authService";
 
 // Local step definitions
 import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth";
+import { checklist_steps_indo_china } from "@/data/checklist_steps_indo_china";
 
 // UI components
 import StepCard from "@/components/StepCard";
@@ -27,26 +27,22 @@ const LINE_WIDTH = 2; // Line width
 export default function Checklist() {
   const { applicationId } = useLocalSearchParams<{ applicationId?: string }>();
   const [lineX, setLineX] = useState(0);
+  const [steps, setSteps] = useState<any[]>([]); // Final steps merged from local + Firestore
+  const [templateKey, setTemplateKey] = useState<string | null>(null); // Track which checklist to use
 
-  // We’ll store the final steps (merged from local + Firestore) in state
-  const [steps, setSteps] = useState<any[]>([]);
-
-  // Keep track of templateKey if we have multiple possible templates
-  const [templateKey, setTemplateKey] = useState<string | null>(null);
-
-  // 1) On mount (or focus), fetch the application doc -> get templateKey
+  // 1️⃣ **Fetch `templateKey` from Firestore on mount**
   useEffect(() => {
     const loadApplicationData = async () => {
       const user = getCurrentUser();
       if (!user || !applicationId) return;
 
-      // fetch doc at /users/{uid}/applications/{applicationId}
       const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
       const appSnap = await getDoc(appDocRef);
       if (!appSnap.exists()) return;
 
       const appData = appSnap.data();
       if (appData.templateKey) {
+        console.log("Loaded Template Key:", appData.templateKey);
         setTemplateKey(appData.templateKey);
       } else {
         console.warn("No templateKey found on application doc.");
@@ -56,55 +52,46 @@ export default function Checklist() {
     loadApplicationData();
   }, [applicationId]);
 
-  // 2) Once we know the templateKey, fetch local steps & set up Firestore listener
+  // 2️⃣ **Once we have `templateKey`, fetch local steps & Firestore data**
   useEffect(() => {
-    if (!templateKey) return; // Wait until we have a templateKey
+    if (!templateKey) return;
     const user = getCurrentUser();
     if (!user || !applicationId) return;
 
-    // Choose local steps array. If multiple templates:
-    // let localSteps;
-    // switch(templateKey) {
-    //   case 'indo_neth': localSteps = checklist_steps_indo_neth; break;
-    //   // etc...
-    // }
-    const localSteps = checklist_steps_indo_neth;
+    // ✅ **Choose the correct checklist based on `templateKey`**
+    let localSteps;
+    switch (templateKey) {
+      case "indo_neth":
+        localSteps = checklist_steps_indo_neth;
+        break;
+      case "china":
+        localSteps = checklist_steps_indo_china;
+        break;
+      default:
+        console.warn("Unknown templateKey:", templateKey);
+        return;
+    }
 
-    // Listen to subcollection /applications/{applicationId}/steps
-    const stepsCollectionRef = collection(
-      db,
-      "users",
-      user.uid,
-      "applications",
-      applicationId,
-      "steps"
-    );
-
+    // **Set up Firestore listener for step progress**
+    const stepsCollectionRef = collection(db, "users", user.uid, "applications", applicationId, "steps");
     const unsubscribe = onSnapshot(stepsCollectionRef, (snapshot) => {
-      // Convert snapshot to a map: { stepIndex: docData }
       let progressMap: Record<string, any> = {};
       snapshot.forEach((docSnap) => {
         progressMap[docSnap.id] = docSnap.data();
       });
 
-      // Merge localSteps with Firestore progress
-      const merged = localSteps.map((step, idx) => {
-        const firestoreStep = progressMap[idx]; // doc ID is the string of the index
-        return {
-          ...step,
-          completed: firestoreStep?.completed ?? false,
-          // if you have other fields like uploadedDocs, store them here too
-          // uploadedDocs: firestoreStep?.uploadedDocs || []
-        };
-      });
-      setSteps(merged);
+      // **Merge local steps with Firestore progress**
+      const mergedSteps = localSteps.map((step, idx) => ({
+        ...step,
+        completed: progressMap[idx]?.completed ?? false,
+      }));
 
-      
+      setSteps(mergedSteps);
+
+      // ✅ **Check if all steps are completed → Update Application Status**
       (async () => {
-        // **New logic: check if all steps are complete**
-        const allStepsDone = merged.every((step) => step.completed === true);
+        const allStepsDone = mergedSteps.every((step) => step.completed === true);
         if (allStepsDone) {
-          // Update the parent "application" document's status
           const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
           try {
             await updateDoc(appDocRef, { status: "Approved" });
@@ -114,34 +101,20 @@ export default function Checklist() {
         }
       })();
     });
-    // Cleanup on unmount
-    return () => unsubscribe();
+
+    return () => unsubscribe(); // **Cleanup Firestore listener on unmount**
   }, [templateKey, applicationId]);
 
-  // 3) Toggling a step -> update the subcollection doc
-  //    We map “index” to the doc ID, so doc ID = index
+  // 3️⃣ **Toggle Step Completion → Sync with Firestore**
   const toggleStep = async (index: number) => {
     const user = getCurrentUser();
     if (!user || !applicationId) return;
 
     try {
-      const stepRef = doc(
-        db,
-        "users",
-        user.uid,
-        "applications",
-        applicationId,
-        "steps",
-        String(index)
-      );
-
+      const stepRef = doc(db, "users", user.uid, "applications", applicationId, "steps", String(index));
       const newCompletedValue = !steps[index].completed;
-      // We can do updateDoc or setDoc
-      await setDoc(
-        stepRef,
-        { completed: newCompletedValue },
-        { merge: true } // Don’t overwrite other fields
-      );
+
+      await setDoc(stepRef, { completed: newCompletedValue }, { merge: true }); // ✅ Sync to Firestore
     } catch (error) {
       console.error("Error toggling step:", error);
     }
@@ -149,33 +122,24 @@ export default function Checklist() {
 
   return (
     <ScrollView contentContainerStyle={styles.scrollView}>
-      {/* Vertical line */}
+      {/* Vertical line connecting steps */}
       <View style={[styles.fullLine, { left: lineX }]} />
       <View style={styles.container}>
         <View style={styles.checklistWrapper}>
           {steps.map((step, index) => (
             <View key={index} style={styles.stepRow}>
-              {/* Step Circle */}
+              {/* Step Circle Indicator */}
               <View
-                style={[
-                  styles.stepCircle,
-                  step.completed && styles.stepCircleCompleted,
-                ]}
+                style={[styles.stepCircle, step.completed && styles.stepCircleCompleted]}
                 onLayout={(e) => {
                   if (index === 0) {
-                    const circleCenterX =
-                      e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
+                    const circleCenterX = e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
                     setLineX(circleCenterX - LINE_WIDTH / 2);
                   }
                 }}
               />
               {/* Step Card */}
-              <View
-                style={[
-                  styles.stepCard,
-                  step.completed && styles.stepCardCompleted,
-                ]}
-              >
+              <View style={[styles.stepCard, step.completed && styles.stepCardCompleted]}>
                 <StepCard
                   completed={step.completed}
                   title={step.title}
@@ -195,6 +159,7 @@ export default function Checklist() {
   );
 }
 
+// ✅ **Styles**
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -221,10 +186,6 @@ const styles = StyleSheet.create({
     height: "100%",
     zIndex: 1,
   },
-  circleWrapper: {
-    width: 30,
-    alignItems: "center",
-  },
   stepCircle: {
     width: CIRCLE_SIZE,
     height: CIRCLE_SIZE,
@@ -240,7 +201,6 @@ const styles = StyleSheet.create({
   stepCard: {
     flex: 1,
     marginLeft: 10,
-    position: "relative",
     borderWidth: 1,
     borderColor: "#ddd",
     padding: 14,
@@ -255,16 +215,8 @@ const styles = StyleSheet.create({
   stepCardCompleted: {
     backgroundColor: "#aaa",
   },
-  stepText: {
-    fontSize: 16,
-    color: "#333",
-  },
-  stepTextCompleted: {
-    color: "#999",
-  },
   scrollView: {
     flexGrow: 1,
   },
 });
 
-//export default Checklist;
