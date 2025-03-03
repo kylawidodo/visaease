@@ -7,6 +7,9 @@ import DocumentUploader from "../components/DocumentUploader";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { Modal } from "react-native";
 
 // List of supported documents
 const documents = [
@@ -20,6 +23,8 @@ const documents = [
 
 export default function DocumentsScreen() {
   const [documentImages, setDocumentImages] = useState<{ [key: string]: string | null }>({});
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const navigation = useNavigation();
 
@@ -87,40 +92,230 @@ export default function DocumentsScreen() {
     setDocumentImages((prev) => ({ ...prev, [docKey]: uri }));
   };
 
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 50 }}>
-      {documents.map((doc, index) => {
-        const isUploaded = documentImages[doc.key] !== null;
-        return (
-          <View key={index} style={styles.documentRow}>
-            <Text style={styles.documentText}>{doc.name}</Text>
+  // Generate HTML for print preview and printing
+  const generatePrintContent = () => {
+    const uploadedDocs = documents.filter(doc => documentImages[doc.key]);
+    
+    if (uploadedDocs.length === 0) {
+      Alert.alert("No Documents", "Please upload at least one document before printing.");
+      return null;
+    }
 
-            {!isUploaded ? (
-              <DocumentUploader
-                documentType={doc.key}
-                onUpload={(uri) => handleUpload(doc.key, uri)}
-              />
-            ) : (
-              <TouchableOpacity
-                style={styles.viewButton}
-                onPress={() =>
-                  router.push({
-                    pathname: "/document-viewer",
-                    params: { imageUri: documentImages[doc.key], documentName: doc.name, docKey: doc.key },
-                  })
-                }
-              >
-                <Text style={styles.statusText}>View</Text>
-              </TouchableOpacity>
-            )}
+    let htmlContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+          <style>
+            body { font-family: Helvetica, Arial, sans-serif; margin: 0; padding: 20px; }
+            .page-break { page-break-after: always; }
+            .document-container { margin-bottom: 30px; }
+            .document-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+            .document-image { max-width: 100%; border: 1px solid #ccc; }
+          </style>
+        </head>
+        <body>
+          <h1>Document Summary</h1>
+    `;
+
+    uploadedDocs.forEach((doc, index) => {
+      const isLastItem = index === uploadedDocs.length - 1;
+      htmlContent += `
+        <div class="document-container">
+          <div class="document-title">${doc.name}</div>
+          <img src="${documentImages[doc.key]}" class="document-image" />
+          ${!isLastItem ? '<div class="page-break"></div>' : ''}
+        </div>
+      `;
+    });
+
+    htmlContent += `
+        </body>
+      </html>
+    `;
+
+    return htmlContent;
+  };
+
+  // Handle print preview
+  const handlePrintPreview = () => {
+    const htmlContent = generatePrintContent();
+    if (htmlContent) {
+      setPreviewVisible(true);
+    }
+  };
+
+  // Handle actual printing
+  const handlePrint = async () => {
+    setIsLoading(true);
+    try {
+      const htmlContent = generatePrintContent();
+      if (htmlContent) {
+        // Create a PDF file
+        const { uri } = await Print.printToFileAsync({ 
+          html: htmlContent,
+          base64: false
+        });
+        console.log('PDF file created at:', uri);
+        
+        // Check if sharing is available
+        const canShare = await Sharing.isAvailableAsync();
+        
+        if (canShare) {
+          // Open the share dialog
+          await Sharing.shareAsync(uri, {
+            UTI: '.pdf',
+            mimeType: 'application/pdf',
+          });
+        } else {
+          // If sharing is not available, use printAsync instead
+          await Print.printAsync({
+            html: htmlContent,
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Print error:', error);
+      Alert.alert('Print Error', 'An error occurred while trying to print the documents.');
+    } finally {
+      setIsLoading(false);
+      setPreviewVisible(false);
+    }
+  };
+
+  // Count uploaded documents
+  const uploadedDocumentsCount = Object.values(documentImages).filter(url => url !== null).length;
+
+  return (
+    <View style={styles.mainContainer}>
+      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
+        {documents.map((doc, index) => {
+          const isUploaded = documentImages[doc.key] !== null && documentImages[doc.key] !== undefined;
+          return (
+            <View key={index} style={styles.documentRow}>
+              <Text style={styles.documentText}>{doc.name}</Text>
+
+              {!isUploaded ? (
+                <DocumentUploader
+                  documentType={doc.key}
+                  onUpload={(uri) => handleUpload(doc.key, uri)}
+                />
+              ) : (
+                <TouchableOpacity
+                  style={styles.viewButton}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/document-viewer",
+                      params: { imageUri: documentImages[doc.key], documentName: doc.name, docKey: doc.key },
+                    })
+                  }
+                >
+                  <Text style={styles.statusText}>View</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          );
+        })}
+      </ScrollView>
+
+      {/* Print button at the bottom */}
+      <View style={styles.printButtonContainer}>
+        <TouchableOpacity 
+          style={[
+            styles.printButton,
+            uploadedDocumentsCount === 0 ? styles.printButtonDisabled : null
+          ]}
+          onPress={handlePrintPreview}
+          disabled={uploadedDocumentsCount === 0 || isLoading}
+        >
+          <Text style={styles.printButtonText}>
+            {isLoading ? 'Processing...' : `Print Documents (${uploadedDocumentsCount})`}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Print Preview Modal */}
+      <Modal
+        visible={previewVisible}
+        animationType="slide"
+        transparent={false}
+        onRequestClose={() => setPreviewVisible(false)}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Print Preview</Text>
+            <TouchableOpacity onPress={() => setPreviewVisible(false)}>
+              <Text style={styles.closeButton}>Close</Text>
+            </TouchableOpacity>
           </View>
-        );
-      })}
-    </ScrollView>
+          
+          <ScrollView style={styles.previewContainer}>
+            {documents.map((doc, index) => {
+              if (!documentImages[doc.key]) return null;
+              return (
+                <View key={index} style={styles.previewItem}>
+                  <Text style={styles.previewTitle}>{doc.name}</Text>
+                  {documentImages[doc.key] && (
+                    <View style={styles.previewImageContainer}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          router.push({
+                            pathname: "/document-viewer",
+                            params: { 
+                              imageUri: documentImages[doc.key], 
+                              documentName: doc.name,
+                              docKey: doc.key 
+                            },
+                          });
+                        }}
+                      >
+                        <View style={styles.previewImageWrapper}>
+                          <Text style={styles.previewImagePlaceholder}>
+                            Tap to view full image
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </ScrollView>
+          
+          <View style={styles.modalFooter}>
+            <View style={styles.modalButtonsRow}>
+            <TouchableOpacity 
+              style={[styles.modalButton, styles.shareButton]}
+              onPress={handlePrint}
+              disabled={isLoading}
+            >
+              <Text style={styles.modalButtonText}>
+                {isLoading ? 'Processing...' : 'Share PDF'}
+              </Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={[styles.modalButton, styles.printButton]}
+              onPress={handlePrint}
+              disabled={isLoading}
+            >
+              <Text style={styles.modalButtonText}>
+                {isLoading ? 'Processing...' : 'Print Documents'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  mainContainer: {
+    flex: 1,
+    backgroundColor: "#25292e",
+  },
   container: {
     flex: 1,
     backgroundColor: "#25292e",
@@ -154,6 +349,112 @@ const styles = StyleSheet.create({
   statusText: {
     color: "#fff",
     fontSize: 14,
+  },
+  printButtonContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#25292e",
+    padding: 15,
+    borderTopWidth: 1,
+    borderTopColor: "#444",
+  },
+  printButton: {
+    backgroundColor: "#3498db",
+    padding: 15,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  printButtonDisabled: {
+    backgroundColor: "#95a5a6",
+    opacity: 0.7,
+  },
+  printButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  // Modal styles
+  modalContainer: {
+    flex: 1,
+    backgroundColor: "#25292e",
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: "#444",
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: "#fff",
+  },
+  closeButton: {
+    fontSize: 16,
+    color: "#3498db",
+  },
+  previewContainer: {
+    flex: 1,
+    padding: 15,
+  },
+  previewItem: {
+    marginBottom: 20,
+    backgroundColor: "#333",
+    borderRadius: 8,
+    padding: 15,
+  },
+  previewTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 10,
+    color: "#fff",
+  },
+  previewImageContainer: {
+    borderWidth: 1,
+    borderColor: "#444",
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  previewImageWrapper: {
+    height: 200,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: "#444",
+  },
+  previewImagePlaceholder: {
+    color: "#fff",
+    fontSize: 14,
+  },
+  modalFooter: {
+    padding: 15,
+    borderTopWidth: 1,
+    borderTopColor: "#444",
+  },
+  modalButtonsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  modalButton: {
+    padding: 15,
+    borderRadius: 8,
+    alignItems: "center",
+    flex: 1,
+    marginHorizontal: 5,
+  },
+  shareButton: {
+    backgroundColor: "#3498db",
+  },
+  printButton: {
+    backgroundColor: "#2ecc71",
+  },
+  modalButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
   },
 });
 
