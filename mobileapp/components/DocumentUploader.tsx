@@ -29,8 +29,8 @@ function DocumentUploaderBase(
     onUpload,
   }: DocumentUploaderProps,
   ref: React.Ref<any>
-) {  
-  
+) {
+
   const [fileUri, setFileUri] = useState<string | null>(null);
 
   useEffect(() => {
@@ -148,10 +148,10 @@ function DocumentUploaderBase(
       // Compose the full reference paths
       const docRef = doc(db, firestorePath, docId);
       const storageRef = storageRefFn(storage, `${storagePath}/${docId}`);
-      
+
       // printing docRef and storageRef as strings
       console.log("docRef as a string:", docRef.path);
-    
+
       // Upload the file to Firebase Storage
       await uploadBytes(storageRef, blob);
       // Get the public download URL
@@ -178,10 +178,12 @@ function DocumentUploaderBase(
   };
 
   return (
-    <View style={{ alignItems: "center" }}>
+    <View style={styles.wrapper}>
       {!hideDefaultButton && (
-        <TouchableOpacity onPress={selectDocument}>
-          <Text>{fileUri ? "Change Document" : "Upload Document"}</Text>
+        <TouchableOpacity style={styles.uploadButton} onPress={selectDocument}>
+          <Text style={styles.uploadButtonText}>
+            {fileUri ? "Change Document" : "Upload"}
+          </Text>
         </TouchableOpacity>
       )}
 
@@ -190,13 +192,25 @@ function DocumentUploaderBase(
       )}
     </View>
   );
+
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    alignItems: "center",
+    padding: 0,
+  },
   uploadButton: {
     backgroundColor: "#D3D3D3",
-    padding: 10,
-    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 5,
+    minWidth: 80,
+    alignItems: "center",
+  },
+  uploadButtonText: {
+    color: "#000",
+    fontSize: 14,
   },
 });
 
