@@ -448,9 +448,6 @@ const styles = StyleSheet.create({
   shareButton: {
     backgroundColor: "#3498db",
   },
-  printButton: {
-    backgroundColor: "#2ecc71",
-  },
   modalButtonText: {
     color: "#fff",
     fontSize: 16,

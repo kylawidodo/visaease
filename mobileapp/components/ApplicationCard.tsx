@@ -1,39 +1,70 @@
-// components/ApplicationCard.tsx
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Button } from "react-native";
 import { useRouter } from "expo-router";
 import { Application } from "@/types/Application";
-
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "@/services/firebaseConfig";
+import { getCurrentUser } from "@/services/authService";
 
 const statusColors: Record<Application["status"], string> = {
   Pending: "#FFA500", // Orange
   "In Progress": "#1E90FF", // Blue
   Approved: "#008000", // Green
-  Completed: "#009000", // Green -- update colors at some point
   Denied: "#FF0000", // Red
 };
 
 const ApplicationCard = ({ application }: { application: Application }) => {
   const router = useRouter(); 
 
+  const handleStatusUpdate = async (newStatus: "Approved" | "Denied") => {
+    const user = getCurrentUser();
+    if (!user) return;
+
+    try {
+      const appDocRef = doc(db, "users", user.uid, "applications", application.id);
+      await updateDoc(appDocRef, { status: newStatus });
+    } catch (error) {
+      console.error("Error updating application status:", error);
+    }
+  };
+
   return (
-    <TouchableOpacity 
-      style={styles.card}
-      onPress={() => router.push({ pathname: "/checklist", params: { applicationId: application.id } })}
-    >
-      {/* Application Info */}
-      <View style={styles.mainTitle}>
-        <Text style={styles.countryName}>{application.country}</Text>
-      </View>
-      
-      {/* Visa Type & Status */}
-      <View style={styles.detailsContainer}>
-        <View style={[styles.statusTag, { backgroundColor: statusColors[application.status] }]}>
-          <Text style={styles.statusText}>{application.status}</Text>
+    <View>
+      <TouchableOpacity 
+        style={styles.card}
+        onPress={() => router.push({ pathname: "/checklist", params: { applicationId: application.id } })}
+      >
+        {/* Application Info */}
+        <View style={styles.mainTitle}>
+          <Text style={styles.countryName}>{application.country}</Text>
         </View>
-        <Text style={styles.visaType}>{application.visaType}</Text>
-        <Text style={styles.submittedAt}>Created: {application.submittedAt.toLocaleString()}</Text>
-      </View>
-    </TouchableOpacity>
+        
+        {/* Visa Type & Status */}
+        <View style={styles.detailsContainer}>
+          <View style={[styles.statusTag, { backgroundColor: statusColors[application.status] }]}>
+            <Text style={styles.statusText}>{application.status}</Text>
+          </View>
+          <Text style={styles.visaType}>{application.visaType}</Text>
+          <Text style={styles.submittedAt}>
+              Started on: {application.submittedAt ? application.submittedAt.toLocaleString() : "Unknown"}
+          </Text> 
+        </View>
+      </TouchableOpacity>
+
+      {/* Approve/Deny Section with Different Background */}
+      {application.status === "Pending" && (
+        <View style={styles.actionContainer}>
+          <View style={styles.buttonRow}>
+            <Text style={styles.markText}>Mark your application as:</Text>
+            <TouchableOpacity style={styles.approveButton} onPress={() => handleStatusUpdate("Approved")}>
+              <Text style={styles.buttonText}>Approved</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.denyButton} onPress={() => handleStatusUpdate("Denied")}>
+              <Text style={styles.buttonText}>Denied</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+    </View>
   );
 };
 
@@ -94,6 +125,43 @@ const styles = StyleSheet.create({
     color: "#777",
     marginTop: 3,
     textAlign: "center",
+  },
+  actionContainer: {
+    backgroundColor: "#ccc",
+    padding: 10,
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
+    marginTop: -15,
+    alignItems: "center",
+  },
+  markText: {
+    fontSize: 14,
+    fontWeight: "bold",
+    marginRight: 10,
+  },
+  buttonRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  approveButton: {
+    backgroundColor: "green",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 5,
+    marginLeft: 10,
+  },
+  denyButton: {
+    backgroundColor: "red",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 5,
+    marginLeft: 10,
+  },
+  buttonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 12,
   },
 });
 
