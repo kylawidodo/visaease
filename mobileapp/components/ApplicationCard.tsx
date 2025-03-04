@@ -9,7 +9,6 @@ const statusColors: Record<Application["status"], string> = {
   Pending: "#FFA500", // Orange
   "In Progress": "#1E90FF", // Blue
   Approved: "#008000", // Green
-  Completed: "#009000", // Green -- update colors at some point
   Denied: "#FF0000", // Red
 };
 
@@ -45,7 +44,9 @@ const ApplicationCard = ({ application }: { application: Application }) => {
             <Text style={styles.statusText}>{application.status}</Text>
           </View>
           <Text style={styles.visaType}>{application.visaType}</Text>
-          <Text style={styles.submittedAt}>Created: {application.submittedAt.toLocaleString()}</Text>
+          <Text style={styles.submittedAt}>
+              Started on: {application.submittedAt ? application.submittedAt.toLocaleString() : "Unknown"}
+          </Text> 
         </View>
       </TouchableOpacity>
 
