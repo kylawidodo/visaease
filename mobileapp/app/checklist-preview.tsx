@@ -1,16 +1,35 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { collection, query, where, getDocs, doc, setDoc, serverTimestamp } from "firebase/firestore";
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
+  setDoc,
+  serverTimestamp,
+} from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import uuid from "react-native-uuid";
 import { visaChecklists } from "@/data/visaChecklists"; // Ensure this includes both Indonesia-Netherlands & China
 
 export default function ChecklistPreview() {
-  const { country: countryParam, visaType: visaTypeParam } = useLocalSearchParams();
+  const { country: countryParam, visaType: visaTypeParam } =
+    useLocalSearchParams();
   const country = Array.isArray(countryParam) ? countryParam[0] : countryParam;
-  const visaType = Array.isArray(visaTypeParam) ? visaTypeParam[0] : visaTypeParam;
+  const visaType = Array.isArray(visaTypeParam)
+    ? visaTypeParam[0]
+    : visaTypeParam;
 
   const [loading, setLoading] = useState(false);
   const [existingAppId, setExistingAppId] = useState<string | null>(null);
@@ -29,7 +48,11 @@ export default function ChecklistPreview() {
 
       try {
         const appsRef = collection(db, "users", user.uid, "applications");
-        const qExisting = query(appsRef, where("country", "==", country), where("visaType", "==", visaType));
+        const qExisting = query(
+          appsRef,
+          where("country", "==", country),
+          where("visaType", "==", visaType)
+        );
 
         const snapshot = await getDocs(qExisting);
         if (!snapshot.empty) {
@@ -49,12 +72,12 @@ export default function ChecklistPreview() {
   const getTemplateKey = () => {
     if (country === "Netherlands" && visaType === "Short-stay Schengen Visa") {
       return "indo_neth";
-    } else if (country === "China" && visaType.includes("Tourist Visa")) { // ✅ Fix China Template
+    } else if (country === "China" && visaType.includes("Tourist Visa")) {
+      // ✅ Fix China Template
       return "china";
     }
     return null;
   };
-  
 
   // Start a new application if no existing application is found
   const startApplicationProcess = async () => {
@@ -64,20 +87,20 @@ export default function ChecklistPreview() {
         Alert.alert("Error", "You must be logged in to start an application.");
         return;
       }
-  
+
       const applicationId = uuid.v4() as string;
       const templateKey = getTemplateKey();
-  
+
       console.log("Starting Application..."); // ✅ Debug Log
       console.log("Country:", country);
       console.log("Visa Type:", visaType);
       console.log("Template Key:", templateKey);
-      
+
       if (!templateKey) {
         Alert.alert("Error", "Invalid visa type or country.");
         return;
       }
-  
+
       await setDoc(doc(db, "users", user.uid, "applications", applicationId), {
         visaType,
         country,
@@ -85,7 +108,7 @@ export default function ChecklistPreview() {
         isActive: true,
         templateKey,
       });
-  
+
       console.log("Application Created with ID:", applicationId); // ✅ Debug Log
       router.push(`/checklist?applicationId=${applicationId}`);
     } catch (error) {
@@ -93,7 +116,6 @@ export default function ChecklistPreview() {
       Alert.alert("Error", "Failed to start application.");
     }
   };
-  
 
   // Retrieve the correct checklist based on the selected country and visa type
   const checklist = visaChecklists?.[country]?.[visaType] || [];
@@ -106,14 +128,18 @@ export default function ChecklistPreview() {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#007AFF" />
-        <Text style={styles.loadingText}>Checking existing applications...</Text>
+        <Text style={styles.loadingText}>
+          Checking existing applications...
+        </Text>
       </View>
     );
   }
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{visaType} Checklist for {country}</Text>
+      <Text style={styles.title}>
+        {visaType} Checklist for {country}
+      </Text>
 
       {/* General Steps Section */}
       {generalSteps.length > 0 && (
@@ -144,14 +170,25 @@ export default function ChecklistPreview() {
       {existingAppId ? (
         <TouchableOpacity
           style={[styles.saveButton, { backgroundColor: "green" }]}
-          onPress={() => router.push(`/checklist?applicationId=${existingAppId}`)}
+          onPress={() =>
+            router.push(`/checklist?applicationId=${existingAppId}`)
+          }
         >
-          <Text style={styles.saveButtonText}>Continue Existing Application</Text>
+          <Text style={styles.saveButtonText}>
+            Continue Existing Application
+          </Text>
         </TouchableOpacity>
-      ) : (
-        <TouchableOpacity style={styles.saveButton} onPress={startApplicationProcess}>
+      ) : uploadSteps.length > 0 || generalSteps.length > 0 ? (
+        <TouchableOpacity
+          style={styles.saveButton}
+          onPress={startApplicationProcess}
+        >
           <Text style={styles.saveButtonText}>Start Application</Text>
         </TouchableOpacity>
+      ) : (
+        <Text style={styles.noDataText}>
+          No checklist available for this Visa type.
+        </Text>
       )}
     </ScrollView>
   );
@@ -159,7 +196,13 @@ export default function ChecklistPreview() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 20, backgroundColor: "#25292e" },
-  title: { fontSize: 22, fontWeight: "bold", textAlign: "center", marginBottom: 15, color: "#fff" },
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 15,
+    color: "#fff",
+  },
 
   section: {
     backgroundColor: "#fff",
@@ -177,7 +220,12 @@ const styles = StyleSheet.create({
   stepText: { fontSize: 16, marginBottom: 5 },
 
   uploadItem: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
-  uploadNumber: { fontSize: 16, fontWeight: "bold", color: "#007AFF", marginRight: 8 },
+  uploadNumber: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#007AFF",
+    marginRight: 8,
+  },
   uploadText: { fontSize: 16 },
 
   saveButton: {
@@ -186,6 +234,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 20,
     alignItems: "center",
+  },
+  noDataText: {
+    fontSize: 16,
+    color: "#fff",
+    textAlign: "center",
+    marginTop: 20,
   },
   saveButtonText: {
     color: "#fff",
