@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, View, Text, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { getDocs, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
@@ -99,37 +99,39 @@ export default function Checklist() {
       setSteps(merged);
 
       // fetch docs subcollection for each step
-      (async function () {
+      (async () => {
         const user = getCurrentUser();
         if (!user) return;
-
-        const stepsCopy = [...merged];
-        for (let i = 0; i < stepsCopy.length; i++) {
-          if (stepsCopy[i].upload) {
-            const docsRef = collection(
-              db,
-              `users/${user.uid}/applications/${applicationId}/steps/${i}/documents`
-            );
-            const docsSnap = await getDocs(docsRef);
-            stepsCopy[i].uploadedDocs = docsSnap.docs.map(
-              (ds) => ds.data().url as string
-            );
-          }
+    
+        const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+        const appSnap = await getDoc(appDocRef);
+        
+        if (!appSnap.exists()) return;
+        
+        const appData = appSnap.data();
+        if (appData.status === "Approved" || appData.status === "Denied") {
+            console.log(`🔒 Application is already ${appData.status}. Status update locked.`);
+            return; // **Exit early if already marked as Approved or Denied**
         }
-        setSteps(stepsCopy);
-      })();
-
-      (async () => {
+    
         const allStepsDone = merged.every((step) => step.completed === true);
-        if (allStepsDone) {
-          const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
-          try {
-            await updateDoc(appDocRef, { status: "Approved" });
-          } catch (err) {
-            console.error("Error updating application status:", err);
-          }
+        
+        console.log("🔄 Checking application status update...");
+        console.log("✅ All steps done:", allStepsDone);
+        console.log("🔄 Expected status:", allStepsDone ? "Pending" : "In Progress");
+    
+        try {
+            if (allStepsDone) {
+                console.log("🚀 Updating status to Pending...");
+                await updateDoc(appDocRef, { status: "Pending" }); 
+            } else {
+                console.log("🚀 Updating status to In Progress...");
+                await updateDoc(appDocRef, { status: "In Progress" });
+            }
+        } catch (err) {
+            console.error("❌ Error updating application status:", err);
         }
-      })();
+    })();
     });
 
     return () => unsubscribe(); // **Cleanup Firestore listener on unmount**
@@ -140,15 +142,44 @@ export default function Checklist() {
     const user = getCurrentUser();
     if (!user || !applicationId) return;
 
-    try {
-      const stepRef = doc(db, "users", user.uid, "applications", applicationId, "steps", String(index));
-      const newCompletedValue = !steps[index].completed;
+    const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+    const appSnap = await getDoc(appDocRef);
 
-      await setDoc(stepRef, { completed: newCompletedValue }, { merge: true }); // ✅ Sync to Firestore
-    } catch (error) {
-      console.error("Error toggling step:", error);
+    if (!appSnap.exists()) return;
+
+    const appData = appSnap.data();
+    if (appData.status === "Approved" || appData.status === "Denied") {
+        console.log(`🔒 Application is already ${appData.status}. Step toggling locked.`);
+        return; // **Exit early if already marked as Approved or Denied**
     }
-  };
+
+    try {
+        const stepRef = doc(db, "users", user.uid, "applications", applicationId, "steps", String(index));
+        const newCompletedValue = !steps[index].completed;
+
+        console.log(`🔄 Toggling step ${index}, new value: ${newCompletedValue}`);
+        await setDoc(stepRef, { completed: newCompletedValue }, { merge: true });
+
+        // Recheck application status after updating step
+        const updatedSteps = [...steps];
+        updatedSteps[index].completed = newCompletedValue;
+        const allStepsDone = updatedSteps.every((step) => step.completed === true);
+
+        console.log("✅ Checking steps after toggle...");
+        console.log("✅ All steps completed:", allStepsDone);
+
+        if (allStepsDone) {
+            console.log("🚀 Updating status to Pending...");
+            await updateDoc(appDocRef, { status: "Pending" });
+        } else {
+            console.log("🚀 Updating status to In Progress...");
+            await updateDoc(appDocRef, { status: "In Progress" });
+        }
+    } catch (error) {
+        console.error("❌ Error toggling step:", error);
+    }
+};
+
 
   return (
     <ScrollView contentContainerStyle={styles.scrollView}>
