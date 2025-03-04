@@ -16,3 +16,28 @@ export const testLogin = async () => {
 export function getCurrentUser() {
   return auth.currentUser; // Should return the current user after login
 }
+
+// check if user is onboarded
+export async function isUserOnboarded() {
+  const currentUser = getCurrentUser();
+  if (!currentUser) {
+    // Not logged in
+    return false;
+  }
+
+  const userDocRef = doc(db, "users", currentUser.uid);
+  const userDocSnap = await getDoc(userDocRef);
+
+  if (!userDocSnap.exists()) {
+    // No doc => definitely not onboarded
+    return false;
+  }
+
+  const data = userDocSnap.data();
+  // Check if both fields are populated
+  if (data.passportCountry && data.currentLocation) {
+    return true;
+  }
+  return false;
+}
+
