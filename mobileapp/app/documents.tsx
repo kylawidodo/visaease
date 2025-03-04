@@ -1,7 +1,7 @@
 // app/documents.tsx
 import React, { useState, useEffect, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, SafeAreaView, Platform } from "react-native";
 import { useRouter, useNavigation, usePathname } from "expo-router";
 import DocumentUploader from "../components/DocumentUploader";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
@@ -188,7 +188,7 @@ export default function DocumentsScreen() {
 
   return (
     <View style={styles.mainContainer}>
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
+      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 120 }}>
         {documents.map((doc, index) => {
           const isUploaded = documentImages[doc.key] !== null && documentImages[doc.key] !== undefined;
           return (
@@ -222,7 +222,7 @@ export default function DocumentsScreen() {
       <View style={styles.printButtonContainer}>
         <TouchableOpacity 
           style={[
-            styles.printButton,
+            styles.printMainButton,
             uploadedDocumentsCount === 0 ? styles.printButtonDisabled : null
           ]}
           onPress={handlePrintPreview}
@@ -241,10 +241,13 @@ export default function DocumentsScreen() {
         transparent={false}
         onRequestClose={() => setPreviewVisible(false)}
       >
-        <View style={styles.modalContainer}>
+        <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Print Preview</Text>
-            <TouchableOpacity onPress={() => setPreviewVisible(false)}>
+            <TouchableOpacity 
+              style={styles.closeButtonContainer}
+              onPress={() => setPreviewVisible(false)}
+            >
               <Text style={styles.closeButton}>Close</Text>
             </TouchableOpacity>
           </View>
@@ -259,6 +262,7 @@ export default function DocumentsScreen() {
                     <View style={styles.previewImageContainer}>
                       <TouchableOpacity
                         onPress={() => {
+                          setPreviewVisible(false);
                           router.push({
                             pathname: "/document-viewer",
                             params: { 
@@ -284,28 +288,28 @@ export default function DocumentsScreen() {
           
           <View style={styles.modalFooter}>
             <View style={styles.modalButtonsRow}>
-            <TouchableOpacity 
-              style={[styles.modalButton, styles.shareButton]}
-              onPress={handlePrint}
-              disabled={isLoading}
-            >
-              <Text style={styles.modalButtonText}>
-                {isLoading ? 'Processing...' : 'Share PDF'}
-              </Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-              style={[styles.modalButton, styles.printButton]}
-              onPress={handlePrint}
-              disabled={isLoading}
-            >
-              <Text style={styles.modalButtonText}>
-                {isLoading ? 'Processing...' : 'Print Documents'}
-              </Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.modalButton, styles.shareButton]}
+                onPress={handlePrint}
+                disabled={isLoading}
+              >
+                <Text style={styles.modalButtonText}>
+                  {isLoading ? 'Processing...' : 'Share PDF'}
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.modalButton, styles.printActionButton]}
+                onPress={handlePrint}
+                disabled={isLoading}
+              >
+                <Text style={styles.modalButtonText}>
+                  {isLoading ? 'Processing...' : 'Print Documents'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
-          </View>
-        </View>
+        </SafeAreaView>
       </Modal>
     </View>
   );
@@ -352,19 +356,22 @@ const styles = StyleSheet.create({
   },
   printButtonContainer: {
     position: 'absolute',
-    bottom: 0,
+    bottom: 20,
     left: 0,
     right: 0,
-    backgroundColor: "#25292e",
-    padding: 15,
-    borderTopWidth: 1,
-    borderTopColor: "#444",
+    backgroundColor: "transparent",
+    paddingHorizontal: 20,
   },
-  printButton: {
+  printMainButton: {
     backgroundColor: "#3498db",
-    padding: 15,
-    borderRadius: 8,
+    padding: 18,
+    borderRadius: 10,
     alignItems: "center",
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
   },
   printButtonDisabled: {
     backgroundColor: "#95a5a6",
@@ -372,7 +379,7 @@ const styles = StyleSheet.create({
   },
   printButtonText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "bold",
   },
   // Modal styles
@@ -384,18 +391,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 15,
+    padding: 20,
+    paddingTop: Platform.OS === 'ios' ? 10 : 20,
+    marginTop: Platform.OS === 'android' ? 30 : 10,
     borderBottomWidth: 1,
     borderBottomColor: "#444",
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
     color: "#fff",
+  },
+  closeButtonContainer: {
+    padding: 10,
   },
   closeButton: {
     fontSize: 16,
     color: "#3498db",
+    padding: 5,
   },
   previewContainer: {
     flex: 1,
@@ -430,7 +443,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   modalFooter: {
-    padding: 15,
+    padding: 20,
+    paddingBottom: Platform.OS === 'ios' ? 35 : 20,
     borderTopWidth: 1,
     borderTopColor: "#444",
   },
@@ -448,7 +462,7 @@ const styles = StyleSheet.create({
   shareButton: {
     backgroundColor: "#3498db",
   },
-  printButton: {
+  printActionButton: {
     backgroundColor: "#2ecc71",
   },
   modalButtonText: {
@@ -457,5 +471,8 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
 });
+
+
+
 
 
