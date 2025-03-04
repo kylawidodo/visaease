@@ -110,7 +110,7 @@ export default function OnboardingPage() {
   return (
     <View style={styles.container}>
       <View style={styles.main}>
-        <Text style={styles.questionText}>What Country{'\n'}are You From?</Text>
+        <Text style={styles.questionText}>What Country{'\n'}is Your Passport From?</Text>
         
         <TouchableOpacity 
           style={styles.dropdownButton}
