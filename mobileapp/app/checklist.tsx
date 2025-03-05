@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, View, Text, StyleSheet } from "react-native";
+import { ScrollView, View, Text, TouchableOpacity, Alert, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { getDocs, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
 
@@ -169,6 +169,20 @@ export default function Checklist() {
         console.log("✅ All steps completed:", allStepsDone);
 
         if (allStepsDone) {
+            Alert.alert(
+              "Application Completed",
+              "You have completed this application.",
+              [
+                {
+                  text: "Print documents",
+                  onPress: () => {
+                    // Here, you would add the function to handle printing documents
+                    console.log("Print documents pressed");
+                    // Call your print function or navigate to the print screen
+                  }
+                }
+              ]
+            )
             console.log("🚀 Updating status to Pending...");
             await updateDoc(appDocRef, { status: "Pending" });
         } else {
@@ -178,6 +192,24 @@ export default function Checklist() {
     } catch (error) {
         console.error("❌ Error toggling step:", error);
     }
+};
+
+const handleFinishApplication = () => {
+  Alert.alert(
+    "Application Completed",
+    "You have completed this application.",
+    [
+      {
+        text: "Print documents",
+        onPress: () => {
+          // Here, you would add the function to handle printing documents
+          console.log("Print documents pressed");
+          // Call your print function or navigate to the print screen
+        },
+      },
+    ],
+    { cancelable: true }
+  );
 };
 
 
@@ -219,6 +251,11 @@ export default function Checklist() {
           ))}
         </View>
       </View>
+      <TouchableOpacity style={styles.finishButton} onPress={handleFinishApplication}>
+        <Text style={styles.finishButtonText}>
+          Finish Application
+        </Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -247,7 +284,7 @@ const styles = StyleSheet.create({
     width: LINE_WIDTH,
     backgroundColor: "#ddd",
     top: 0,
-    height: "100%",
+    height: "99%",
     zIndex: 1,
   },
   stepCircle: {
@@ -278,6 +315,12 @@ const styles = StyleSheet.create({
   },
   stepCardCompleted: {
     backgroundColor: "#aaa",
+  },
+  finishButton: {
+     backgroundColor: "#007AFF", padding: 15, borderRadius: 18, marginTop: 0, alignItems: "center" 
+  },
+  finishButtonText: { 
+    color: "#fff", fontSize: 16, fontWeight: "bold" 
   },
   scrollView: {
     flexGrow: 1,
