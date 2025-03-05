@@ -1,12 +1,17 @@
-import { auth } from "./firebaseConfig";
+import { auth, db } from "./firebaseConfig";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import { getDoc, doc } from "firebase/firestore"; // Import Firestore methods
 
 const MY_TEST_USER_EMAIL = process.env.EXPO_PUBLIC_MY_TEST_USER_EMAIL;
 const MY_TEST_USER_PASSWORD = process.env.EXPO_PUBLIC_MY_TEST_USER_PASSWORD;
 
 export const testLogin = async () => {
   try {
-    const userCredential = await signInWithEmailAndPassword(auth, MY_TEST_USER_EMAIL, MY_TEST_USER_PASSWORD);
+    const userCredential = await signInWithEmailAndPassword(
+      auth,
+      MY_TEST_USER_EMAIL,
+      MY_TEST_USER_PASSWORD
+    );
     console.log("🔥 Signed in as:", userCredential.user.uid);
   } catch (error) {
     console.error("❌ Error signing in:", error.message);
@@ -19,8 +24,9 @@ export function getCurrentUser() {
 
 // check if user is onboarded
 export async function isUserOnboarded() {
-  const currentUser = getCurrentUser();
+  const currentUser = await getCurrentUser();
   if (!currentUser) {
+    console.log("❌ Not logged in");
     // Not logged in
     return false;
   }
@@ -40,4 +46,3 @@ export async function isUserOnboarded() {
   }
   return false;
 }
-
