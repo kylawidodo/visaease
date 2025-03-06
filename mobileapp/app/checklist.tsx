@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, Alert, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { getDocs, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
+import { getDocs, QueryDocumentSnapshot, DocumentData, writeBatch } from "firebase/firestore";
 
 
 // Firestore imports
@@ -194,22 +194,60 @@ export default function Checklist() {
     }
 };
 
-const handleFinishApplication = () => {
-  Alert.alert(
-    "Application Completed",
-    "You have completed this application.",
-    [
-      {
-        text: "Print documents",
-        onPress: () => {
-          // Here, you would add the function to handle printing documents
-          console.log("Print documents pressed");
-          // Call your print function or navigate to the print screen
+const handleFinishApplication = async () => {
+  const user = getCurrentUser();
+  if (!user || !applicationId) return;
+
+  const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+
+  try {
+    // Fetch the existing application data
+    const appSnap = await getDoc(appDocRef);
+    if (!appSnap.exists()) return;
+
+    const appData = appSnap.data();
+
+    if (appData.status === "Approved" || appData.status === "Denied") {
+      console.log(`🔒 Application is already ${appData.status}. Marking step completion locked.`);
+      return; // Exit early if the status is already locked
+    }
+
+    // Mark each step as completed in Firestore
+    const stepsCollectionRef = collection(db, "users", user.uid, "applications", applicationId, "steps");
+    const allSteps = await getDocs(stepsCollectionRef);
+
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      console.log(`Step ${i}:`, step);
+      // You can perform any operations you need with `step` here
+      if (!steps[i].completed){
+        toggleStep(i)
+      }
+    }
+
+    //await batch.commit(); // Commit all updates
+    console.log("✅ All steps marked as completed.");
+
+
+    Alert.alert(
+      "Application Completed",
+      "Print out your documents and bring them to your local consulate.",
+      [
+        {
+          text: "Print documents",
+          onPress: () => {
+            // Here, you would add the function to handle printing documents
+            console.log("Print documents pressed");
+            // Call your print function or navigate to the print screen
+          },
         },
-      },
-    ],
-    { cancelable: true }
-  );
+      ],
+      { cancelable: true }
+    );
+
+  } catch (error) {
+    console.error("❌ Error completing application:", error);
+  }
 };
 
 
@@ -253,7 +291,7 @@ const handleFinishApplication = () => {
       </View>
       <TouchableOpacity style={styles.finishButton} onPress={handleFinishApplication}>
         <Text style={styles.finishButtonText}>
-          Finish Application
+          Mark all as Complete
         </Text>
       </TouchableOpacity>
     </ScrollView>
