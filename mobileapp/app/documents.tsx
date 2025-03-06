@@ -357,8 +357,8 @@ export default function DocumentsScreen() {
                       <Text style={styles.previewTitle}>{doc.name}</Text>
                       {documentImages[doc.key] && (
                         <View style={styles.previewImageContainer}>
-                          <Image
-                            source={{ uri: documentImages[doc.key] }}
+                          <Image 
+                            source={{ uri: documentImages[doc.key] || undefined }}
                             style={styles.previewImage}
                             resizeMode="contain"
                           />

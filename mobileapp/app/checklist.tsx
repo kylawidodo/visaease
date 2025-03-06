@@ -43,6 +43,8 @@ export default function Checklist() {
 
   // We’ll store the final steps (merged from local + Firestore) in state
   const [steps, setSteps] = useState<StepCardProps[]>([]);
+  const [subListeners, setSubListeners] = useState<Array<() => void>>([]);
+
 
   // Keep track of templateKey if we have multiple possible templates
   const [templateKey, setTemplateKey] = useState<string | null>(null);
@@ -77,11 +79,8 @@ export default function Checklist() {
   // 2️⃣ **Once we have `templateKey`, fetch local steps & Firestore data**
   useEffect(() => {
     if (!templateKey) return;
-    const user = getCurrentUser();
-    if (!user || !applicationId) return;
 
-    // ✅ **Choose the correct checklist based on `templateKey`**
-    let localSteps;
+    let localSteps: StepCardProps[];
     switch (templateKey) {
       case "indo_neth":
         localSteps = checklist_steps_indo_neth;
@@ -93,82 +92,107 @@ export default function Checklist() {
         console.warn("Unknown templateKey:", templateKey);
         return;
     }
+    setSteps(localSteps);
+
+    const user = getCurrentUser();
+    if (!user || !applicationId) return;
 
     // **Set up Firestore listener for step progress**
-    const stepsCollectionRef = collection(
-      db,
-      "users",
-      user.uid,
-      "applications",
-      applicationId,
-      "steps"
-    );
-    const unsubscribe = onSnapshot(stepsCollectionRef, (snapshot) => {
-      let progressMap: Record<string, any> = {};
-      snapshot.forEach((docSnap) => {
-        progressMap[docSnap.id] = docSnap.data();
-      });
+    const stepsCollectionRef = collection(db, "users", user.uid, "applications", applicationId, "steps");
+    
+    const mainUnsubscribe = onSnapshot(stepsCollectionRef, async (stepsSnap) => {
+      const updated = [...localSteps];
+      // For each doc in stepsSnap, e.g. doc.id === "0" or "1"
+      stepsSnap.forEach((stepDoc) => {
+        const stepIndex = parseInt(stepDoc.id, 10);
+        if (isNaN(stepIndex)) return; // skip weird doc IDs
 
-      // Merge localSteps with Firestore progress
-      const merged: StepCardProps[] = localSteps.map((step, idx) => {
-        const firestoreStep = progressMap[idx];
-        return {
-          ...step,
-          completed: firestoreStep?.completed ?? false,
-          uploadedDocs: [],
+        const stepData = stepDoc.data();
+        updated[stepIndex] = {
+          ...updated[stepIndex],
+          completed: stepData.completed ?? false,
         };
       });
 
-      setSteps(merged);
-
-      // fetch docs subcollection for each step
-      (async () => {
-        const user = getCurrentUser();
-        if (!user) return;
-
-        const appDocRef = doc(
+      // Now set up sub-listeners on each step’s /documents
+      const newSubs: Array<() => void> = [];
+      for (let idx = 0; idx < updated.length; idx++) {
+        const docsCollectionRef = collection(
           db,
           "users",
           user.uid,
           "applications",
-          applicationId
+          applicationId,
+          "steps",
+          String(idx),
+          "documents"
         );
-        const appSnap = await getDoc(appDocRef);
 
+        const unsubDocs = onSnapshot(docsCollectionRef, (docsSnap) => {
+          const docsArr: any[] = [];
+          docsSnap.forEach((docSnap) => {
+            const d = docSnap.data();
+            docsArr.push({
+              docId: docSnap.id,
+              name: d.name,
+              url: d.url,
+              type: d.type,
+              updatedAt: d.updatedAt,
+            });
+          });
+
+          updated[idx] = {
+            ...updated[idx],
+            uploadedDocs: docsArr,
+          };
+
+          setSteps([...updated]);
+        });
+
+        newSubs.push(unsubDocs);
+      }
+      
+      // Unsubscribe old subcollection listeners, store new ones
+      subListeners.forEach((fn) => fn());
+      setSubListeners([mainUnsubscribe, ...newSubs]);
+
+      // Check if all steps are completed => update status
+      try {
+        const appRef = doc(db, "users", user.uid, "applications", applicationId);
+        const appSnap = await getDoc(appRef);
         if (!appSnap.exists()) return;
 
         const appData = appSnap.data();
         if (appData.status === "Approved" || appData.status === "Denied") {
-          console.log(
-            `🔒 Application is already ${appData.status}. Status update locked.`
-          );
-          return; // **Exit early if already marked as Approved or Denied**
+          console.log(`🔒 App is already ${appData.status}. Skipping status update.`);
+          setSteps(updated);
+          return;
         }
 
-        const allStepsDone = merged.every((step) => step.completed === true);
-
-        console.log("🔄 Checking application status update...");
-        console.log("✅ All steps done:", allStepsDone);
-        console.log(
-          "🔄 Expected status:",
-          allStepsDone ? "Pending" : "In Progress"
-        );
-
-        try {
-          if (allStepsDone) {
-            console.log("🚀 Updating status to Pending...");
-            await updateDoc(appDocRef, { status: "Pending" });
-          } else {
-            console.log("🚀 Updating status to In Progress...");
-            await updateDoc(appDocRef, { status: "In Progress" });
-          }
-        } catch (err) {
-          console.error("❌ Error updating application status:", err);
+        const allDone = updated.every((step) => step.completed);
+        if (allDone) {
+          console.log("🚀 Updating status to Pending...");
+          await updateDoc(appRef, { status: "Pending" });
+        } else {
+          console.log("🚀 Updating status to In Progress...");
+          await updateDoc(appRef, { status: "In Progress" });
         }
-      })();
+      } catch (err) {
+        console.error("❌ Error updating application status:", err);
+      }
+
+      // Finally, push the updated steps to state (covers the initial pass)
+      setSteps(updated);
     });
 
-    return () => unsubscribe(); // **Cleanup Firestore listener on unmount**
+    // Keep track of the main unsub in subListeners
+    setSubListeners([mainUnsubscribe]);
+
+    // Cleanup function on unmount
+    return () => {
+      mainUnsubscribe(); // unsub top-level steps
+      subListeners.forEach((fn) => fn()); // unsub sub-collections
+    };
   }, [templateKey, applicationId]);
 
   // 3️⃣ **Toggle Step Completion → Sync with Firestore**
