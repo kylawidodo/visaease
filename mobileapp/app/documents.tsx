@@ -1,8 +1,9 @@
 // app/documents.tsx
 import React, { useState, useEffect, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, SafeAreaView, Platform } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, SafeAreaView, Platform, Image, ActivityIndicator } from "react-native";
 import { useRouter, useNavigation, usePathname } from "expo-router";
+import { WebView } from 'react-native-webview';
 import DocumentUploader from "../components/DocumentUploader";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
@@ -25,6 +26,8 @@ export default function DocumentsScreen() {
   const [documentImages, setDocumentImages] = useState<{ [key: string]: string | null }>({});
   const [previewVisible, setPreviewVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [pdfUri, setPdfUri] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'pdf'>('list');
   const router = useRouter();
   const navigation = useNavigation();
 
@@ -138,10 +141,26 @@ export default function DocumentsScreen() {
   };
 
   // Handle print preview
-  const handlePrintPreview = () => {
-    const htmlContent = generatePrintContent();
-    if (htmlContent) {
-      setPreviewVisible(true);
+  const handlePrintPreview = async () => {
+    setIsLoading(true);
+    try {
+      const htmlContent = generatePrintContent();
+      if (htmlContent) {
+        // Generate a preview PDF
+        const { uri } = await Print.printToFileAsync({ 
+          html: htmlContent,
+          base64: false
+        });
+        console.log('Preview PDF file created at:', uri);
+        setPdfUri(uri);
+        setViewMode('list');
+        setPreviewVisible(true);
+      }
+    } catch (error) {
+      console.error('Preview generation error:', error);
+      Alert.alert('Error', 'Could not generate preview');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -244,15 +263,34 @@ export default function DocumentsScreen() {
         <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Print Preview</Text>
-            <TouchableOpacity 
-              style={styles.closeButtonContainer}
-              onPress={() => setPreviewVisible(false)}
-            >
-              <Text style={styles.closeButton}>Close</Text>
-            </TouchableOpacity>
+            <View style={styles.headerButtons}>
+              <TouchableOpacity 
+                style={[styles.viewToggleButton, viewMode === 'list' ? styles.activeToggle : {}]}
+                onPress={() => setViewMode('list')}
+              >
+                <Text style={styles.viewToggleText}>List View</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.viewToggleButton, viewMode === 'pdf' ? styles.activeToggle : {}]}
+                onPress={() => setViewMode('pdf')}
+              >
+                <Text style={styles.viewToggleText}>PDF View</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.closeButtonContainer}
+                onPress={() => {
+                  setPreviewVisible(false);
+                  setPdfUri(null);
+                }}
+              >
+                <Text style={styles.closeButton}>Close</Text>
+              </TouchableOpacity>
+            </View>
           </View>
           
-          <ScrollView style={styles.previewContainer}>
+          <View style={{flex: 1}}>
+            {viewMode === 'list' ? (
+              <ScrollView style={styles.previewContainer}>
             {documents.map((doc, index) => {
               if (!documentImages[doc.key]) return null;
               return (
@@ -260,31 +298,33 @@ export default function DocumentsScreen() {
                   <Text style={styles.previewTitle}>{doc.name}</Text>
                   {documentImages[doc.key] && (
                     <View style={styles.previewImageContainer}>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setPreviewVisible(false);
-                          router.push({
-                            pathname: "/document-viewer",
-                            params: { 
-                              imageUri: documentImages[doc.key], 
-                              documentName: doc.name,
-                              docKey: doc.key 
-                            },
-                          });
-                        }}
-                      >
-                        <View style={styles.previewImageWrapper}>
-                          <Text style={styles.previewImagePlaceholder}>
-                            Tap to view full image
-                          </Text>
-                        </View>
-                      </TouchableOpacity>
+                      <Image 
+                        source={{ uri: documentImages[doc.key] }}
+                        style={styles.previewImage}
+                        resizeMode="contain"
+                      />
                     </View>
                   )}
                 </View>
               );
             })}
-          </ScrollView>
+              </ScrollView>
+            ) : pdfUri ? (
+              <View style={styles.pdfContainer}>
+                <WebView
+                  source={{ uri: pdfUri }}
+                  style={styles.pdfView}
+                  renderLoading={() => <ActivityIndicator size="large" color="#3498db" />}
+                  startInLoadingState={true}
+                />
+              </View>
+            ) : (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color="#3498db" />
+                <Text style={styles.loadingText}>Generating PDF preview...</Text>
+              </View>
+            )}
+          </View>
           
           <View style={styles.modalFooter}>
             <View style={styles.modalButtonsRow}>
@@ -439,6 +479,46 @@ const styles = StyleSheet.create({
     backgroundColor: "#444",
   },
   previewImagePlaceholder: {
+    color: "#fff",
+    fontSize: 14,
+  },
+  previewImage: {
+    width: '100%',
+    height: 200,
+    backgroundColor: "#444",
+  },
+  pdfContainer: {
+    flex: 1,
+    backgroundColor: "#333",
+  },
+  pdfView: {
+    flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    color: "#fff",
+    marginTop: 10,
+    fontSize: 16,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  viewToggleButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 5,
+    marginRight: 10,
+    backgroundColor: "#444",
+  },
+  activeToggle: {
+    backgroundColor: "#3498db",
+  },
+  viewToggleText: {
     color: "#fff",
     fontSize: 14,
   },
