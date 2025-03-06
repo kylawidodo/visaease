@@ -27,7 +27,7 @@ export const checklist_steps_indo_china: StepCardProps[] = [
     title: "Upload Latest Chinese Visa or Residence Permit (if applicable)",
     subtitle:
       "If you have a previous Chinese visa or a Chinese residence permit, upload a photocopy.",
-    upload: "Previous Chinese Visa / Residence Permit",
+    upload: "Previous Chinese Visa or Residence Permit",
   },
   {
     completed: false,

@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#555",
     marginTop: 5,
-    textAlign: "center",
+    textAlign: "right",
   },
   submittedAt: {
     fontSize: 12,

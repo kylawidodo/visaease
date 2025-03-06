@@ -1,5 +1,6 @@
 // /types/Application.ts 
   export type Application = {
+    countryCode: string;
     createdAt: string | number | Date;
     id: string;
     country: string;
