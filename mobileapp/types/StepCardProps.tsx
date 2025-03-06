@@ -1,3 +1,11 @@
+export interface UploadedDoc {
+  docId: string;
+  name: string;
+  type: string;
+  url: string;
+  updatedAt: any;
+}
+
 export interface StepCardProps {
   completed: boolean;
   title: string;
@@ -12,5 +20,5 @@ export interface StepCardProps {
   onUpload?: () => void;
   applicationId?: string;
   stepIndex?: number;
-  uploadedDocs?: string[];
+  uploadedDocs?: UploadedDoc[];
 }
