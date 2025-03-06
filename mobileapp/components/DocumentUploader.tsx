@@ -1,6 +1,19 @@
 // components/DocumentUploader.tsx
-import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from "react";
-import { View, TouchableOpacity, Text, Image, Alert, StyleSheet } from "react-native";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  forwardRef,
+  useImperativeHandle,
+} from "react";
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  Image,
+  Alert,
+  StyleSheet,
+} from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { getStorage, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -10,14 +23,14 @@ import { db, storage } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService"; // “dummy user” provider
 
 interface DocumentUploaderProps {
-  documentType: string;        // existing
-  applicationId?: string;      // new, optional
-  stepIndex?: number;          // new, optional
-  docName?: string;            // new, optional (for display or storage)
+  documentType: string; // existing
+  applicationId?: string; // new, optional
+  stepIndex?: number; // new, optional
+  docName?: string; // new, optional (for display or storage)
   onUpload?: (url: string) => void;
+  onUploadComplete?: () => void;
   hideDefaultButton?: boolean; // new, optional
 }
-
 
 function DocumentUploaderBase(
   {
@@ -27,10 +40,10 @@ function DocumentUploaderBase(
     stepIndex,
     docName,
     onUpload,
+    onUploadComplete,
   }: DocumentUploaderProps,
   ref: React.Ref<any>
 ) {
-
   const [fileUri, setFileUri] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,56 +72,60 @@ function DocumentUploaderBase(
 
   // Provide a menu to pick different upload methods
   const selectDocument = async () => {
-    Alert.alert("Upload Document", "Choose how you want to upload your document:", [
-      {
-        text: "Take Photo",
-        onPress: async () => {
-          const result = await ImagePicker.launchCameraAsync({
-            mediaTypes: ['images'],
-            allowsEditing: true,
-            quality: 1,
-          });
-          if (!result.canceled && result.assets.length > 0) {
-            handleUpload(result.assets[0].uri);
-          }
+    Alert.alert(
+      "Upload Document",
+      "Choose how you want to upload your document:",
+      [
+        {
+          text: "Take Photo",
+          onPress: async () => {
+            const result = await ImagePicker.launchCameraAsync({
+              mediaTypes: ["images"],
+              allowsEditing: true,
+              quality: 1,
+            });
+            if (!result.canceled && result.assets.length > 0) {
+              handleUpload(result.assets[0].uri);
+            }
+          },
         },
-      },
-      {
-        text: "Choose from Gallery",
-        onPress: async () => {
-          const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],
-            allowsEditing: true,
-            quality: 1,
-          });
-          if (!result.canceled && result.assets.length > 0) {
-            handleUpload(result.assets[0].uri);
-          }
+        {
+          text: "Choose from Gallery",
+          onPress: async () => {
+            const result = await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ["images"],
+              allowsEditing: true,
+              quality: 1,
+            });
+            if (!result.canceled && result.assets.length > 0) {
+              handleUpload(result.assets[0].uri);
+            }
+          },
         },
-      },
-      {
-        text: "Choose File (PDF, DOC, etc.)",
-        onPress: async () => {
-          const result = await DocumentPicker.getDocumentAsync({
-            // You can restrict to PDF or docs only:
-            // e.g., type: "application/pdf"
-            // or allow all file types:
-            type: "*/*",
-            copyToCacheDirectory: true,
-          });
-          // ✅ Check if the user actually selected a file
-          if (result.assets && result.assets.length > 0) {
-            handleUpload(result.assets[0].uri); // ✅ Use assets[0].uri instead of result.uri
-          } else {
-            console.log("User cancelled document picking");
-          }
+        {
+          text: "Choose File (PDF, DOC, etc.)",
+          onPress: async () => {
+            const result = await DocumentPicker.getDocumentAsync({
+              // You can restrict to PDF or docs only:
+              // e.g., type: "application/pdf"
+              // or allow all file types:
+              type: "*/*",
+              copyToCacheDirectory: true,
+            });
+            // ✅ Check if the user actually selected a file
+            if (result.assets && result.assets.length > 0) {
+              handleUpload(result.assets[0].uri); // ✅ Use assets[0].uri instead of result.uri
+            } else {
+              console.log("User cancelled document picking");
+            }
+          },
         },
-      },
-      {
-        text: "Cancel",
-        style: "cancel",
-      },
-    ]);
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+      ]
+    );
   };
 
   // useImperativeHandle to expose a method to the parent component
@@ -158,12 +175,16 @@ function DocumentUploaderBase(
       const downloadURL = await getDownloadURL(storageRef);
 
       // Save metadata to Firestore
-      await setDoc(docRef, {
-        url: downloadURL,
-        name: docName || "",           // store the name (if any)
-        type: documentType,      // store the type too
-        updatedAt: Date.now(),
-      }, { merge: true });
+      await setDoc(
+        docRef,
+        {
+          url: downloadURL,
+          name: docName || "", // store the name (if any)
+          type: documentType, // store the type too
+          updatedAt: Date.now(),
+        },
+        { merge: true }
+      );
 
       // Update local state with the newly uploaded URL
       setFileUri(downloadURL);
@@ -171,6 +192,9 @@ function DocumentUploaderBase(
       // If the parent passed an onUpload callback, call it now
       if (onUpload) {
         onUpload(downloadURL);
+      }
+      if (onUploadComplete) {
+        onUploadComplete();
       }
     } catch (err) {
       console.error("Failed to upload document:", err);
@@ -192,7 +216,6 @@ function DocumentUploaderBase(
       )}
     </View>
   );
-
 }
 
 const styles = StyleSheet.create({
