@@ -32,9 +32,10 @@ export default function ApplicationsScreen() {
           id: doc.id,
           country: data.country,
           visaType: data.visaType,
-          submittedAt: data.submittedAt ? data.submittedAt.toDate() : null, 
+          submittedAt: data.submittedAt ? data.submittedAt.toDate() : null,
           status: data.status || "In Progress",
-          createdAt: ""
+          createdAt: "",
+          countryCode: ""
         });
       });
       setApplications(fetchedApps);

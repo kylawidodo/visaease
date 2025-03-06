@@ -516,7 +516,7 @@ export default function Checklist() {
               disabled={uploadedDocs.length === 0 || isLoading}
             >
               <Text style={styles.finishButtonText}>
-                {isLoading ? "Processing..." : `Print Documents (${uploadedDocs.length})`}
+                {isLoading ? "Processing..." : ` Print Documents(${uploadedDocs.length})`}
               </Text>
             </TouchableOpacity>
           </View>
@@ -787,11 +787,11 @@ const styles = StyleSheet.create({
   },
   closeButtonContainer: {
     padding: 10,
+    borderRadius: 8,
   },
   closeButton: {
     fontSize: 16,
     color: "#3498db",
-    padding: 5,
   },
   previewContainer: {
     flex: 1,
@@ -845,7 +845,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 5,
-    marginRight: 10,
     backgroundColor: "#444",
   },
   activeToggle: {
@@ -854,6 +853,7 @@ const styles = StyleSheet.create({
   viewToggleText: {
     color: "#fff",
     fontSize: 14,
+    
   },
   modalFooter: {
     padding: 20,
