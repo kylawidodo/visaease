@@ -68,6 +68,7 @@ export default function Layout() {
             headerShadowVisible: false,
             gestureEnabled: false,
             headerBackTitle: "Back",
+            headerBackButtonMenuEnabled: false,
           }}
         >
           {/* Define the welcome page (index.tsx) and onboarding screen */}
