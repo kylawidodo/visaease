@@ -32,7 +32,6 @@ export default function Layout() {
         console.log("🚦 Redirected to home");
       } else {
         console.log("🚦 User not onboarded, staying on index...");
-        //router.replace("/onboarding"); // Ensure user lands on the right page
       }
 
       setIsCheckingAuth(false); // Stop showing loading screen after navigation
@@ -44,20 +43,6 @@ export default function Layout() {
 
     return () => unsubscribe(); // Cleanup listener on unmount
   }, []);
-
-  // 🔄 Show a loading screen while checking auth
-  // if (isCheckingAuth) {
-  //   return (
-  //     <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-  //       <ActivityIndicator size="large" color="#0000ff" />
-  //     </View>
-  //   );
-  // }
-
-  // export default function Layout() {
-  //   useEffect(() => {
-  //     testLogin(); // Runs when app starts
-  //   }, []);
 
   return (
     <NavigationContainer>
@@ -95,7 +80,9 @@ export default function Layout() {
           {/* Move documents inside tabs to associate it with profile */}
           <Stack.Screen
             name="documents"
-            options={{ headerTitle: "My Documents" }}
+            options={{
+              title: "My Documents",
+            }}
           />
           <Stack.Screen
             name="document-viewer"
@@ -105,6 +92,7 @@ export default function Layout() {
             name="visa-selection"
             options={{ title: "Choose Your Visa Type" }}
           />
+          <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
           <Stack.Screen
             name="checklist-preview"
             options={{ title: "Checklist Preview" }}
