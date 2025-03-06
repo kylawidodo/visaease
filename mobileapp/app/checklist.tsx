@@ -884,10 +884,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   shareButton: {
-    backgroundColor: "#3498db",
+    backgroundColor: "#1E90FF",
   },
   printActionButton: {
-    backgroundColor: "#2ecc71",
+    backgroundColor: "#00a86b",
   },
   modalButtonText: {
     color: "#fff",
