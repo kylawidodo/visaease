@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  View, Text, Image, TouchableOpacity, TextInput,
-  StyleSheet, Alert
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  TextInput,
+  StyleSheet,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -24,7 +29,9 @@ export default function ProfileScreen() {
   });
 
   const [isEditing, setIsEditing] = useState(false); // Toggle edit mode
-  const [profileImage, setProfileImage] = useState("https://via.placeholder.com/100");
+  const [profileImage, setProfileImage] = useState(
+    "https://via.placeholder.com/100"
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
@@ -62,7 +69,11 @@ export default function ProfileScreen() {
             if (userData.hasProfileImage) {
               try {
                 // Try to load the profile image from the separate document
-                const profileImageRef = doc(db, `users/${currentUser.uid}/profileImages`, "current");
+                const profileImageRef = doc(
+                  db,
+                  `users/${currentUser.uid}/profileImages`,
+                  "current"
+                );
                 const profileImageSnap = await getDoc(profileImageRef);
 
                 if (profileImageSnap.exists()) {
@@ -73,7 +84,9 @@ export default function ProfileScreen() {
                     console.log("✅ Profile image loaded from Firebase");
                   } else if (imageData.localUri) {
                     // We have a local URI reference
-                    const savedImage = await AsyncStorage.getItem("profileImage");
+                    const savedImage = await AsyncStorage.getItem(
+                      "profileImage"
+                    );
                     if (savedImage) {
                       setProfileImage(savedImage);
                       console.log("✅ Profile image loaded from AsyncStorage");
@@ -167,14 +180,15 @@ export default function ProfileScreen() {
 
   // Handle image selection and store base64 in Firestore
   const handleImageSelection = async () => {
-    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (permissionResult.granted === false) {
       Alert.alert("Permission Required", "Please allow access to your photos.");
       return;
     }
 
     let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.2, // Very low quality to reduce size
@@ -210,24 +224,29 @@ export default function ProfileScreen() {
           Alert.alert("Error", "You must be logged in to save profile data");
           return;
         }
-        const userProfileImageRef = doc(db, `users/${currentUser.uid}/profileImages`, "current");
+        const userProfileImageRef = doc(
+          db,
+          `users/${currentUser.uid}/profileImages`,
+          "current"
+        );
 
         // Check the size of the base64 string
         const base64Size = base64Image.length;
         console.log(`Base64 image size: ${base64Size} bytes`);
 
-        if (base64Size > 900000) { // Leave some margin below the 1MB limit
+        if (base64Size > 900000) {
+          // Leave some margin below the 1MB limit
           console.log("Image too large, storing URI reference instead");
           // Store only the local URI and update timestamp
           await setDoc(userProfileImageRef, {
             localUri: imageUri,
-            updatedAt: new Date()
+            updatedAt: new Date(),
           });
         } else {
           // Store the base64 data
           await setDoc(userProfileImageRef, {
             data: `data:image/jpeg;base64,${base64Image}`,
-            updatedAt: new Date()
+            updatedAt: new Date(),
           });
         }
 
@@ -235,7 +254,7 @@ export default function ProfileScreen() {
         const userDocRef = doc(db, "users", currentUser.uid);
         await updateDoc(userDocRef, {
           hasProfileImage: true,
-          profileImageUpdatedAt: new Date()
+          profileImageUpdatedAt: new Date(),
         });
 
         console.log("✅ Profile image reference saved to Firestore");
@@ -261,8 +280,8 @@ export default function ProfileScreen() {
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center' }]}>
-        <Text style={{ color: 'white' }}>Loading profile data...</Text>
+      <View style={[styles.container, { justifyContent: "center" }]}>
+        <Text style={{ color: "white" }}>Loading profile data...</Text>
       </View>
     );
   }
@@ -271,7 +290,10 @@ export default function ProfileScreen() {
     <View style={styles.container}>
       {/* Profile Picture */}
       <View style={styles.imageContainer}>
-        <TouchableOpacity onPress={handleImageSelection} disabled={isUploadingImage}>
+        <TouchableOpacity
+          onPress={handleImageSelection}
+          disabled={isUploadingImage}
+        >
           <Image source={{ uri: profileImage }} style={styles.profileImage} />
           <View style={styles.cameraIcon}>
             {isUploadingImage ? (
@@ -282,7 +304,9 @@ export default function ProfileScreen() {
           </View>
         </TouchableOpacity>
         {isUploadingImage && (
-          <Text style={{ color: 'white', marginTop: 10 }}>Uploading image...</Text>
+          <Text style={{ color: "white", marginTop: 10 }}>
+            Uploading image...
+          </Text>
         )}
       </View>
 
@@ -335,7 +359,6 @@ export default function ProfileScreen() {
           )}
         </View>
 
-
         <View style={styles.infoField}>
           <Text style={styles.boldText}>Current Location:</Text>
           {isEditing ? (
@@ -351,10 +374,12 @@ export default function ProfileScreen() {
       </View>
 
       {/* Navigation Buttons */}
-      <TouchableOpacity style={styles.button} onPress={() => router.replace("/documents")}>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => router.push("/documents")}
+      >
         <Text style={styles.buttonText}>My Documents ▶</Text>
       </TouchableOpacity>
-
     </View>
   );
 }
@@ -369,8 +394,8 @@ const styles = StyleSheet.create({
   imageContainer: {
     position: "relative",
     alignItems: "center",
-    marginBottom: 30,  // Increased spacing below profile picture
-    marginTop: 50,  // 🟢 Moves the profile picture further down
+    marginBottom: 30, // Increased spacing below profile picture
+    marginTop: 50, // 🟢 Moves the profile picture further down
   },
   profileImage: {
     width: 100,
