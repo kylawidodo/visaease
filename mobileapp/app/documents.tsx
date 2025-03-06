@@ -1,8 +1,9 @@
 // app/documents.tsx
 import React, { useState, useEffect, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, SafeAreaView, Platform, Image, ActivityIndicator } from "react-native";
 import { useRouter, useNavigation, usePathname } from "expo-router";
+import { WebView } from 'react-native-webview';
 import DocumentUploader from "../components/DocumentUploader";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
@@ -25,6 +26,9 @@ export default function DocumentsScreen() {
   const [documentImages, setDocumentImages] = useState<{ [key: string]: string | null }>({});
   const [previewVisible, setPreviewVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [pdfUri, setPdfUri] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'pdf'>('list');
+  const [isPrintActionModalVisible, setIsPrintActionModalVisible] = useState(false);
   const router = useRouter();
   const navigation = useNavigation();
 
@@ -138,15 +142,37 @@ export default function DocumentsScreen() {
   };
 
   // Handle print preview
-  const handlePrintPreview = () => {
-    const htmlContent = generatePrintContent();
-    if (htmlContent) {
-      setPreviewVisible(true);
+  const handlePrintPreview = async () => {
+    setIsLoading(true);
+    try {
+      const htmlContent = generatePrintContent();
+      if (htmlContent) {
+        // Generate a preview PDF
+        const { uri } = await Print.printToFileAsync({ 
+          html: htmlContent,
+          base64: false
+        });
+        console.log('Preview PDF file created at:', uri);
+        
+        // Format the PDF URI correctly for WebView
+        const formattedUri = Platform.OS === 'ios' 
+          ? uri
+          : `file://${uri}`;
+          
+        setPdfUri(formattedUri);
+        setViewMode('list');
+        setPreviewVisible(true);
+      }
+    } catch (error) {
+      console.error('Preview generation error:', error);
+      Alert.alert('Error', 'Could not generate preview');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   // Handle actual printing
-  const handlePrint = async () => {
+  const handlePrint = async (shouldShare = false) => {
     setIsLoading(true);
     try {
       const htmlContent = generatePrintContent();
@@ -158,17 +184,21 @@ export default function DocumentsScreen() {
         });
         console.log('PDF file created at:', uri);
         
-        // Check if sharing is available
-        const canShare = await Sharing.isAvailableAsync();
-        
-        if (canShare) {
-          // Open the share dialog
-          await Sharing.shareAsync(uri, {
-            UTI: '.pdf',
-            mimeType: 'application/pdf',
-          });
+        if (shouldShare) {
+          // Check if sharing is available
+          const canShare = await Sharing.isAvailableAsync();
+          
+          if (canShare) {
+            // Open the share dialog
+            await Sharing.shareAsync(uri, {
+              UTI: '.pdf',
+              mimeType: 'application/pdf',
+            });
+          } else {
+            Alert.alert('Sharing not available', 'Sharing is not available on this device.');
+          }
         } else {
-          // If sharing is not available, use printAsync instead
+          // Direct print
           await Print.printAsync({
             html: htmlContent,
           });
@@ -179,16 +209,22 @@ export default function DocumentsScreen() {
       Alert.alert('Print Error', 'An error occurred while trying to print the documents.');
     } finally {
       setIsLoading(false);
-      setPreviewVisible(false);
+      setIsPrintActionModalVisible(false); // Close the print action modal
     }
   };
 
   // Count uploaded documents
   const uploadedDocumentsCount = Object.values(documentImages).filter(url => url !== null).length;
 
+  // Handle second modal close
+  const handlePrintModalClose = () => {
+    // Just close the print action modal without affecting the preview modal
+    setIsPrintActionModalVisible(false);
+  };
+
   return (
     <View style={styles.mainContainer}>
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
+      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 120 }}>
         {documents.map((doc, index) => {
           const isUploaded = documentImages[doc.key] !== null && documentImages[doc.key] !== undefined;
           return (
@@ -222,7 +258,7 @@ export default function DocumentsScreen() {
       <View style={styles.printButtonContainer}>
         <TouchableOpacity 
           style={[
-            styles.printButton,
+            styles.printMainButton,
             uploadedDocumentsCount === 0 ? styles.printButtonDisabled : null
           ]}
           onPress={handlePrintPreview}
@@ -241,69 +277,132 @@ export default function DocumentsScreen() {
         transparent={false}
         onRequestClose={() => setPreviewVisible(false)}
       >
-        <View style={styles.modalContainer}>
+        <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Print Preview</Text>
-            <TouchableOpacity onPress={() => setPreviewVisible(false)}>
-              <Text style={styles.closeButton}>Close</Text>
-            </TouchableOpacity>
+            <View style={styles.headerButtons}>
+              <TouchableOpacity 
+                style={[styles.viewToggleButton, viewMode === 'list' ? styles.activeToggle : {}]}
+                onPress={() => setViewMode('list')}
+              >
+                <Text style={styles.viewToggleText}>List View</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.viewToggleButton, viewMode === 'pdf' ? styles.activeToggle : {}]}
+                onPress={() => setViewMode('pdf')}
+              >
+                <Text style={styles.viewToggleText}>PDF View</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.closeButtonContainer}
+                onPress={() => {
+                  setPreviewVisible(false);
+                  setPdfUri(null);
+                }}
+              >
+                <Text style={styles.closeButton}>Close</Text>
+              </TouchableOpacity>
+            </View>
           </View>
           
-          <ScrollView style={styles.previewContainer}>
-            {documents.map((doc, index) => {
-              if (!documentImages[doc.key]) return null;
-              return (
-                <View key={index} style={styles.previewItem}>
-                  <Text style={styles.previewTitle}>{doc.name}</Text>
-                  {documentImages[doc.key] && (
-                    <View style={styles.previewImageContainer}>
-                      <TouchableOpacity
-                        onPress={() => {
-                          router.push({
-                            pathname: "/document-viewer",
-                            params: { 
-                              imageUri: documentImages[doc.key], 
-                              documentName: doc.name,
-                              docKey: doc.key 
-                            },
-                          });
-                        }}
-                      >
-                        <View style={styles.previewImageWrapper}>
-                          <Text style={styles.previewImagePlaceholder}>
-                            Tap to view full image
-                          </Text>
+          <View style={{flex: 1}}>
+            {viewMode === 'list' ? (
+              <ScrollView style={styles.previewContainer}>
+                {documents.map((doc, index) => {
+                  if (!documentImages[doc.key]) return null;
+                  return (
+                    <View key={index} style={styles.previewItem}>
+                      <Text style={styles.previewTitle}>{doc.name}</Text>
+                      {documentImages[doc.key] && (
+                        <View style={styles.previewImageContainer}>
+                          <Image 
+                            source={{ uri: documentImages[doc.key] }}
+                            style={styles.previewImage}
+                            resizeMode="contain"
+                          />
                         </View>
-                      </TouchableOpacity>
+                      )}
                     </View>
-                  )}
-                </View>
-              );
-            })}
-          </ScrollView>
+                  );
+                })}
+              </ScrollView>
+            ) : pdfUri ? (
+              <View style={styles.pdfContainer}>
+                <WebView
+                  source={{ uri: pdfUri }}
+                  style={styles.pdfView}
+                  renderLoading={() => <ActivityIndicator size="large" color="#3498db" />}
+                  startInLoadingState={true}
+                  originWhitelist={['*']}
+                  scalesPageToFit={true}
+                  javaScriptEnabled={true}
+                  domStorageEnabled={true}
+                />
+              </View>
+            ) : (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color="#3498db" />
+                <Text style={styles.loadingText}>Generating PDF preview...</Text>
+              </View>
+            )}
+          </View>
           
           <View style={styles.modalFooter}>
             <View style={styles.modalButtonsRow}>
-            <TouchableOpacity 
-              style={[styles.modalButton, styles.shareButton]}
-              onPress={handlePrint}
-              disabled={isLoading}
-            >
-              <Text style={styles.modalButtonText}>
-                {isLoading ? 'Processing...' : 'Share PDF'}
-              </Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-              style={[styles.modalButton, styles.printButton]}
-              onPress={handlePrint}
-              disabled={isLoading}
-            >
-              <Text style={styles.modalButtonText}>
-                {isLoading ? 'Processing...' : 'Print Documents'}
-              </Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.modalButton, styles.shareButton]}
+                onPress={() => handlePrint(true)}
+                disabled={isLoading}
+              >
+                <Text style={styles.modalButtonText}>
+                  {isLoading ? 'Processing...' : 'Share PDF'}
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.modalButton, styles.printActionButton]}
+                onPress={() => handlePrint(false)}
+                disabled={isLoading}
+              >
+                <Text style={styles.modalButtonText}>
+                  {isLoading ? 'Processing...' : 'Print Documents'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
+        </SafeAreaView>
+      </Modal>
+
+      {/* Print/Share Action Modal */}
+      <Modal
+        visible={isPrintActionModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={handlePrintModalClose}
+      >
+        <View style={styles.actionModalContainer}>
+          <View style={styles.actionModalContent}>
+            <Text style={styles.actionModalTitle}>Confirm Action</Text>
+            <Text style={styles.actionModalText}>Do you want to proceed with printing/sharing your documents?</Text>
+            
+            <View style={styles.actionModalButtons}>
+              <TouchableOpacity 
+                style={[styles.actionModalButton, styles.cancelButton]}
+                onPress={handlePrintModalClose}
+              >
+                <Text style={styles.actionModalButtonText}>Cancel</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.actionModalButton, styles.confirmButton]}
+                onPress={() => handlePrint(false)}
+                disabled={isLoading}
+              >
+                <Text style={styles.actionModalButtonText}>
+                  {isLoading ? 'Processing...' : 'Confirm'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -352,19 +451,22 @@ const styles = StyleSheet.create({
   },
   printButtonContainer: {
     position: 'absolute',
-    bottom: 0,
+    bottom: 20,
     left: 0,
     right: 0,
-    backgroundColor: "#25292e",
-    padding: 15,
-    borderTopWidth: 1,
-    borderTopColor: "#444",
+    backgroundColor: "transparent",
+    paddingHorizontal: 20,
   },
-  printButton: {
+  printMainButton: {
     backgroundColor: "#3498db",
-    padding: 15,
-    borderRadius: 8,
+    padding: 18,
+    borderRadius: 10,
     alignItems: "center",
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
   },
   printButtonDisabled: {
     backgroundColor: "#95a5a6",
@@ -372,7 +474,7 @@ const styles = StyleSheet.create({
   },
   printButtonText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "bold",
   },
   // Modal styles
@@ -384,18 +486,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 15,
+    padding: 20,
+    paddingTop: Platform.OS === 'ios' ? 10 : 20,
+    marginTop: Platform.OS === 'android' ? 30 : 10,
     borderBottomWidth: 1,
     borderBottomColor: "#444",
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
     color: "#fff",
+  },
+  closeButtonContainer: {
+    padding: 10,
   },
   closeButton: {
     fontSize: 16,
     color: "#3498db",
+    padding: 5,
   },
   previewContainer: {
     flex: 1,
@@ -429,8 +537,49 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 14,
   },
+  previewImage: {
+    width: '100%',
+    height: 200,
+    backgroundColor: "#444",
+  },
+  pdfContainer: {
+    flex: 1,
+    backgroundColor: "#333",
+  },
+  pdfView: {
+    flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    color: "#fff",
+    marginTop: 10,
+    fontSize: 16,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  viewToggleButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 5,
+    marginRight: 10,
+    backgroundColor: "#444",
+  },
+  activeToggle: {
+    backgroundColor: "#3498db",
+  },
+  viewToggleText: {
+    color: "#fff",
+    fontSize: 14,
+  },
   modalFooter: {
-    padding: 15,
+    padding: 20,
+    paddingBottom: Platform.OS === 'ios' ? 35 : 20,
     borderTopWidth: 1,
     borderTopColor: "#444",
   },
@@ -448,11 +597,79 @@ const styles = StyleSheet.create({
   shareButton: {
     backgroundColor: "#3498db",
   },
+  printActionButton: {
+    backgroundColor: "#2ecc71",
+  },
   modalButtonText: {
     color: "#fff",
     fontSize: 16,
     fontWeight: "bold",
   },
+  // Action Modal styles
+  actionModalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  actionModalContent: {
+    width: '80%',
+    backgroundColor: "#333",
+    borderRadius: 10,
+    padding: 20,
+    alignItems: 'center',
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5
+  },
+  actionModalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: "#fff",
+    marginBottom: 15,
+  },
+  actionModalText: {
+    fontSize: 16,
+    color: "#fff",
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  actionModalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  actionModalButton: {
+    padding: 12,
+    borderRadius: 5,
+    alignItems: 'center',
+    flex: 1,
+    marginHorizontal: 5,
+  },
+  cancelButton: {
+    backgroundColor: "#7f8c8d",
+  },
+  confirmButton: {
+    backgroundColor: "#2ecc71",
+  },
+  actionModalButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
 });
+
+
+
+
+
+
+
+
 
 
