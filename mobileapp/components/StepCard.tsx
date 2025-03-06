@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   },
   /* "View" button style from documents.tsx => backgroundColor: #32CD32 */
   viewButton: {
-    backgroundColor: "#28A745",
+    backgroundColor: "#00a86b",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 5,
