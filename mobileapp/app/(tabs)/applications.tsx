@@ -1,12 +1,13 @@
-// app/(tabs)/applications.tsx
 import React, { useState, useEffect } from "react";
-import { View, Text, FlatList, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, Alert } from "react-native";
 import { useRouter } from "expo-router";
-import { collection, onSnapshot, query } from "firebase/firestore"; // or getDocs if you only want a one-time load
+import { collection, onSnapshot, query, doc, deleteDoc } from "firebase/firestore"; 
 import { db } from "../../services/firebaseConfig";
 import { getCurrentUser } from "../../services/authService";
 import { Application } from "@/types/Application";
 import ApplicationCard from "../../components/ApplicationCard";
+import { Swipeable } from "react-native-gesture-handler";
+import { TouchableOpacity } from "react-native";
 
 export default function ApplicationsScreen() {
   const router = useRouter();
@@ -20,11 +21,9 @@ export default function ApplicationsScreen() {
       return;
     }
 
-    // Reference the user's applications subcollection
     const appsRef = collection(db, "users", user.uid, "applications");
     const q = query(appsRef);
 
-    // Listen in real time:
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const fetchedApps: Application[] = [];
       snapshot.forEach((doc) => {
@@ -33,7 +32,7 @@ export default function ApplicationsScreen() {
           id: doc.id,
           country: data.country,
           visaType: data.visaType,
-          submittedAt: data.submittedAt ? data.submittedAt.toDate() : null, // Keep original timestamp
+          submittedAt: data.submittedAt ? data.submittedAt.toDate() : null, 
           status: data.status || "In Progress",
           createdAt: ""
         });
@@ -42,9 +41,31 @@ export default function ApplicationsScreen() {
       setLoading(false);
     });
 
-    // Cleanup the listener when unmounting
     return () => unsubscribe();
   }, []);
+
+  const handleDeleteApplication = async (applicationId: string) => {
+    Alert.alert("Confirm Deletion", "Are you sure you want to delete this application?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Delete",
+        onPress: async () => {
+          const user = getCurrentUser();
+          if (!user) return;
+          try {
+            await deleteDoc(doc(db, "users", user.uid, "applications", applicationId));
+            setApplications(prev => prev.filter(app => app.id !== applicationId));
+          } catch (error) {
+            console.error("Error deleting application:", error);
+          }
+        },
+        style: "destructive",
+      },
+    ]);
+  };
 
   if (loading) {
     return (
@@ -55,7 +76,18 @@ export default function ApplicationsScreen() {
     );
   }
 
-  // Separate active and past apps by status if desired:
+  const renderApplication = ({ item }: { item: Application }) => (
+    <Swipeable
+      renderRightActions={() => (
+        <TouchableOpacity style={styles.deleteButton} onPress={() => handleDeleteApplication(item.id)}>
+          <Text style={styles.deleteButtonText}>Delete</Text>
+        </TouchableOpacity>
+      )}
+    >
+      <ApplicationCard application={item} />
+    </Swipeable>
+  );
+
   const activeApps = applications.filter(
     (app) => app.status === "Pending" || app.status === "In Progress"
   );
@@ -70,9 +102,7 @@ export default function ApplicationsScreen() {
         <FlatList
           data={activeApps}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <ApplicationCard application={item} />
-          )}
+          renderItem={renderApplication}
         />
       ) : (
         <Text style={styles.noData}>No active applications</Text>
@@ -83,9 +113,7 @@ export default function ApplicationsScreen() {
         <FlatList
           data={pastApps}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <ApplicationCard application={item} />
-          )}
+          renderItem={renderApplication}
         />
       ) : (
         <Text style={styles.noData}>No past applications</Text>
@@ -122,5 +150,17 @@ const styles = StyleSheet.create({
   loadingText: {
     color: "#fff",
     marginTop: 10,
+  },
+  deleteButton: {
+    backgroundColor: "red",
+    justifyContent: "center",
+    alignItems: "center",
+    width: 100,
+    height: "100%",
+    borderRadius: 10,
+  },
+  deleteButtonText: {
+    color: "white",
+    fontWeight: "bold",
   },
 });

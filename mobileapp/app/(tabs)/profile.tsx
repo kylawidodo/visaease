@@ -394,12 +394,12 @@ const styles = StyleSheet.create({
   imageContainer: {
     position: "relative",
     alignItems: "center",
-    marginBottom: 30, // Increased spacing below profile picture
-    marginTop: 50, // 🟢 Moves the profile picture further down
+    marginBottom: 30, 
+    marginTop: 50, 
   },
   profileImage: {
-    width: 100,
-    height: 100,
+    width: 150,
+    height: 150,
     borderRadius: 50,
     borderWidth: 2,
     borderColor: "#fff",
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
   },
   infoBox: {
-    backgroundColor: "#E0E0E0",
+    backgroundColor: "#fff",
     padding: 15,
     borderRadius: 8,
     width: "90%",
@@ -446,18 +446,18 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   input: {
-    backgroundColor: "#fff",
+    backgroundColor: "#ddd",
     borderRadius: 5,
     padding: 5,
     width: "50%",
   },
   button: {
-    backgroundColor: "#D3D3D3",
+    backgroundColor: "#fff",
     padding: 15,
     borderRadius: 8,
     width: "90%",
     alignItems: "center",
-    marginTop: 20, // 🟢 Moves the buttons slightly down
+    marginTop: 20, 
   },
   buttonText: {
     fontSize: 16,
