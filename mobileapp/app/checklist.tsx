@@ -1,8 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, View, Text, TouchableOpacity, Alert, StyleSheet } from "react-native";
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  Alert,
+  StyleSheet,
+} from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { getDocs, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
-
+import {
+  getDocs,
+  QueryDocumentSnapshot,
+  DocumentData,
+} from "firebase/firestore";
 
 // Firestore imports
 import {
@@ -44,7 +54,13 @@ export default function Checklist() {
       const user = getCurrentUser();
       if (!user || !applicationId) return;
 
-      const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+      const appDocRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationId
+      );
       const appSnap = await getDoc(appDocRef);
       if (!appSnap.exists()) return;
 
@@ -135,7 +151,7 @@ export default function Checklist() {
 
         newSubs.push(unsubDocs);
       }
-
+      
       // Unsubscribe old subcollection listeners, store new ones
       subListeners.forEach((fn) => fn());
       setSubListeners([mainUnsubscribe, ...newSubs]);
@@ -191,69 +207,80 @@ export default function Checklist() {
 
     const appData = appSnap.data();
     if (appData.status === "Approved" || appData.status === "Denied") {
-        console.log(`🔒 Application is already ${appData.status}. Step toggling locked.`);
-        return; // **Exit early if already marked as Approved or Denied**
+      console.log(
+        `🔒 Application is already ${appData.status}. Step toggling locked.`
+      );
+      return; // **Exit early if already marked as Approved or Denied**
     }
 
     try {
-        const stepRef = doc(db, "users", user.uid, "applications", applicationId, "steps", String(index));
-        const newCompletedValue = !steps[index].completed;
+      const stepRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationId,
+        "steps",
+        String(index)
+      );
+      const newCompletedValue = !steps[index].completed;
 
-        console.log(`🔄 Toggling step ${index}, new value: ${newCompletedValue}`);
-        await setDoc(stepRef, { completed: newCompletedValue }, { merge: true });
+      console.log(`🔄 Toggling step ${index}, new value: ${newCompletedValue}`);
+      await setDoc(stepRef, { completed: newCompletedValue }, { merge: true });
 
-        // Recheck application status after updating step
-        const updatedSteps = [...steps];
-        updatedSteps[index].completed = newCompletedValue;
-        const allStepsDone = updatedSteps.every((step) => step.completed === true);
+      // Recheck application status after updating step
+      const updatedSteps = [...steps];
+      updatedSteps[index].completed = newCompletedValue;
+      const allStepsDone = updatedSteps.every(
+        (step) => step.completed === true
+      );
 
-        console.log("✅ Checking steps after toggle...");
-        console.log("✅ All steps completed:", allStepsDone);
+      console.log("✅ Checking steps after toggle...");
+      console.log("✅ All steps completed:", allStepsDone);
 
-        if (allStepsDone) {
-            Alert.alert(
-              "Application Completed",
-              "You have completed this application.",
-              [
-                {
-                  text: "Print documents",
-                  onPress: () => {
-                    // Here, you would add the function to handle printing documents
-                    console.log("Print documents pressed");
-                    // Call your print function or navigate to the print screen
-                  }
-                }
-              ]
-            )
-            console.log("🚀 Updating status to Pending...");
-            await updateDoc(appDocRef, { status: "Pending" });
-        } else {
-            console.log("🚀 Updating status to In Progress...");
-            await updateDoc(appDocRef, { status: "In Progress" });
-        }
+      if (allStepsDone) {
+        Alert.alert(
+          "Application Completed",
+          "You have completed this application.",
+          [
+            {
+              text: "Print documents",
+              onPress: () => {
+                // Here, you would add the function to handle printing documents
+                console.log("Print documents pressed");
+                // Call your print function or navigate to the print screen
+              },
+            },
+          ]
+        );
+        console.log("🚀 Updating status to Pending...");
+        await updateDoc(appDocRef, { status: "Pending" });
+      } else {
+        console.log("🚀 Updating status to In Progress...");
+        await updateDoc(appDocRef, { status: "In Progress" });
+      }
     } catch (error) {
-        console.error("❌ Error toggling step:", error);
+      console.error("❌ Error toggling step:", error);
     }
-};
+  };
 
-const handleFinishApplication = () => {
-  Alert.alert(
-    "Application Completed",
-    "You have completed this application.",
-    [
-      {
-        text: "Print documents",
-        onPress: () => {
-          // Here, you would add the function to handle printing documents
-          console.log("Print documents pressed");
-          // Call your print function or navigate to the print screen
+  const handleFinishApplication = () => {
+    Alert.alert(
+      "Application Completed",
+      "You have completed this application.",
+      [
+        {
+          text: "Print documents",
+          onPress: () => {
+            // Here, you would add the function to handle printing documents
+            console.log("Print documents pressed");
+            // Call your print function or navigate to the print screen
+          },
         },
-      },
-    ],
-    { cancelable: true }
-  );
-};
-
+      ],
+      { cancelable: true }
+    );
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.scrollView}>
@@ -265,16 +292,25 @@ const handleFinishApplication = () => {
             <View key={index} style={styles.stepRow}>
               {/* Step Circle Indicator */}
               <View
-                style={[styles.stepCircle, step.completed && styles.stepCircleCompleted]}
+                style={[
+                  styles.stepCircle,
+                  step.completed && styles.stepCircleCompleted,
+                ]}
                 onLayout={(e) => {
                   if (index === 0) {
-                    const circleCenterX = e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
+                    const circleCenterX =
+                      e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
                     setLineX(circleCenterX - LINE_WIDTH / 2);
                   }
                 }}
               />
               {/* Step Card */}
-              <View style={[styles.stepCard, step.completed && styles.stepCardCompleted]}>
+              <View
+                style={[
+                  styles.stepCard,
+                  step.completed && styles.stepCardCompleted,
+                ]}
+              >
                 <StepCard
                   completed={step.completed}
                   title={step.title}
@@ -291,13 +327,19 @@ const handleFinishApplication = () => {
               </View>
             </View>
           ))}
+          <View style={styles.stepRow}>
+            {/* Step Circle Indicator */}
+            <View style={[styles.stepCircle, styles.stepCircleCompleted]} />
+            {/* Step Card */}
+            <TouchableOpacity
+              style={[styles.finishButton]}
+              onPress={handleFinishApplication}
+            >
+              <Text style={styles.finishButtonText}>Finish Application</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
-      <TouchableOpacity style={styles.finishButton} onPress={handleFinishApplication}>
-        <Text style={styles.finishButtonText}>
-          Finish Application
-        </Text>
-      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -326,7 +368,7 @@ const styles = StyleSheet.create({
     width: LINE_WIDTH,
     backgroundColor: "#ddd",
     top: 0,
-    height: "99%",
+    height: "100%",
     zIndex: 1,
   },
   stepCircle: {
@@ -359,13 +401,25 @@ const styles = StyleSheet.create({
     backgroundColor: "#aaa",
   },
   finishButton: {
-     backgroundColor: "#007AFF", padding: 15, borderRadius: 18, marginTop: 0, alignItems: "center" 
+    backgroundColor: "#007AFF",
+    marginTop: 0,
+    alignItems: "center",
+    flex: 1,
+    marginLeft: 10,
+    padding: 14,
+    borderRadius: 10,
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
   },
-  finishButtonText: { 
-    color: "#fff", fontSize: 16, fontWeight: "bold" 
+  finishButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
   },
   scrollView: {
     flexGrow: 1,
   },
-
 });
