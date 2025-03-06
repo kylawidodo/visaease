@@ -1,7 +1,14 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { useRouter } from 'expo-router'; // Use router for navigation
-import CountryFlag from 'react-native-country-flag';
+import React, { useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
+} from "react-native";
+import { useRouter } from "expo-router"; // Use router for navigation
+import CountryFlag from "react-native-country-flag";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
@@ -12,27 +19,27 @@ interface Country {
 }
 
 const countries: Country[] = [
-  { name: 'Australia', code: 'AU' },
-  { name: 'Brazil', code: 'BR' },
-  { name: 'Canada', code: 'CA' },
-  { name: 'Egypt', code: 'EG' },
-  { name: 'France', code: 'FR' },
-  { name: 'Indonesia', code: 'ID' },
-  { name: 'Netherlands', code: 'NL' },
-  { name: 'Panama', code: 'PA' },
-  { name: 'South Korea', code: 'KR' }, 
-  { name: 'Sweden', code: 'SE' },
-  { name: 'United Kingdom', code: 'GB' }, 
-  { name: 'United States', code: 'US' },
+  { name: "Australia", code: "AU" },
+  { name: "Brazil", code: "BR" },
+  { name: "Canada", code: "CA" },
+  { name: "Egypt", code: "EG" },
+  { name: "France", code: "FR" },
+  { name: "Indonesia", code: "ID" },
+  { name: "Netherlands", code: "NL" },
+  { name: "Panama", code: "PA" },
+  { name: "South Korea", code: "KR" },
+  { name: "Sweden", code: "SE" },
+  { name: "United Kingdom", code: "GB" },
+  { name: "United States", code: "US" },
 ];
 
 export default function OnboardingPage() {
   const [isPassportDropdownOpen, setIsPassportDropdownOpen] = useState(false);
   const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
-  const [selectedPassport, setSelectedPassport] = useState<string>('');
-  const [selectedLocation, setSelectedLocation] = useState<string>('');
+  const [selectedPassport, setSelectedPassport] = useState<string>("");
+  const [selectedLocation, setSelectedLocation] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const router = useRouter(); // Get the router for navigation
 
   const togglePassportDropdown = () => {
@@ -61,23 +68,23 @@ export default function OnboardingPage() {
   // Save user's selections to Firebase and navigate to the tabs page
   const handleContinue = async () => {
     if (isButtonDisabled) return;
-    
+
     setIsLoading(true);
     const currentUser = getCurrentUser();
-    
+
     if (!currentUser) {
       Alert.alert("Error", "You must be logged in to continue");
       setIsLoading(false);
       return;
     }
-    
+
     try {
       console.log("📝 Saving onboarding data to Firebase...");
       const userDocRef = doc(db, "users", currentUser.uid);
-      
+
       // Check if the user document already exists
       const userDocSnap = await getDoc(userDocRef);
-      
+
       if (userDocSnap.exists()) {
         // Update existing document
         await updateDoc(userDocRef, {
@@ -95,13 +102,16 @@ export default function OnboardingPage() {
           passportNumber: "", // Empty passport number
         });
       }
-      
+
       console.log("✅ Onboarding data saved successfully");
       // Navigate to the explore page
-      router.push("/(tabs)/explore");
+      router.replace("/(tabs)/explore");
     } catch (error) {
       console.error("🔥 Error saving onboarding data:", error);
-      Alert.alert("Error", "Failed to save your information. Please try again.");
+      Alert.alert(
+        "Error",
+        "Failed to save your information. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -110,14 +120,16 @@ export default function OnboardingPage() {
   return (
     <View style={styles.container}>
       <View style={styles.main}>
-        <Text style={styles.questionText}>What Country{'\n'}are You From?</Text>
-        
-        <TouchableOpacity 
+        <Text style={styles.questionText}>
+          What Country{"\n"}is Your Passport From?
+        </Text>
+
+        <TouchableOpacity
           style={styles.dropdownButton}
           onPress={togglePassportDropdown}
         >
           <Text style={styles.dropdownButtonText}>
-            {selectedPassport || 'Select Country'}
+            {selectedPassport || "Select Country"}
           </Text>
         </TouchableOpacity>
 
@@ -132,7 +144,7 @@ export default function OnboardingPage() {
                 >
                   <Text style={styles.dropdownItemText}>
                     <CountryFlag isoCode={country.code} size={13} />
-                    {' ' + country.name}
+                    {" " + country.name}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -141,15 +153,15 @@ export default function OnboardingPage() {
         )}
 
         <Text style={[styles.questionText, styles.marginTop]}>
-          Where are{'\n'}you Located?
+          Where are{"\n"}you Located?
         </Text>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.dropdownButton}
           onPress={toggleLocationDropdown}
         >
           <Text style={styles.dropdownButtonText}>
-            {selectedLocation || 'Select Country'}
+            {selectedLocation || "Select Country"}
           </Text>
         </TouchableOpacity>
 
@@ -163,8 +175,8 @@ export default function OnboardingPage() {
                   onPress={() => selectLocation(country.name)}
                 >
                   <Text style={styles.dropdownItemText}>
-                  <CountryFlag isoCode={country.code} size={13} />
-                    {' ' + country.name}
+                    <CountryFlag isoCode={country.code} size={13} />
+                    {" " + country.name}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -173,12 +185,12 @@ export default function OnboardingPage() {
         )}
 
         {/* TouchableOpacity for the continue button */}
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[
-            styles.button, 
+            styles.button,
             isButtonDisabled && styles.disabledButton,
-            isLoading && styles.loadingButton
-          ]} 
+            isLoading && styles.loadingButton,
+          ]}
           onPress={handleContinue}
           disabled={isButtonDisabled || isLoading}
         >
@@ -194,44 +206,44 @@ export default function OnboardingPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     padding: 24,
   },
   main: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 60,
   },
   questionText: {
     fontSize: 28,
-    fontWeight: 'bold',
-    textAlign: 'center',
+    fontWeight: "bold",
+    textAlign: "center",
     marginBottom: 20,
-    color: '#333',
+    color: "#333",
   },
   marginTop: {
     marginTop: 40,
   },
   dropdownButton: {
-    backgroundColor: '#F0F0F0',
-    width: '100%',
+    backgroundColor: "#F0F0F0",
+    width: "100%",
     padding: 15,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: "#E0E0E0",
     marginBottom: 10,
   },
   dropdownButtonText: {
     fontSize: 16,
-    color: '#333',
+    color: "#333",
   },
   dropdownList: {
-    position: 'absolute',
-    width: '100%',
-    backgroundColor: '#FFFFFF',
+    position: "absolute",
+    width: "100%",
+    backgroundColor: "#FFFFFF",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: "#E0E0E0",
     maxHeight: 200,
     zIndex: 1000,
   },
@@ -241,13 +253,13 @@ const styles = StyleSheet.create({
   dropdownItem: {
     padding: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+    borderBottomColor: "#E0E0E0",
   },
   dropdownItemText: {
     fontSize: 17,
-    color: '#333',
-    flexDirection: 'row', 
-    alignItems: 'center'
+    color: "#333",
+    flexDirection: "row",
+    alignItems: "center",
   },
   button: {
     backgroundColor: "#C0C0C0",
@@ -259,9 +271,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
     elevation: 5,
-    alignItems: 'center', 
-    justifyContent: 'center',
-    textDecorationLine: 'none', 
+    alignItems: "center",
+    justifyContent: "center",
+    textDecorationLine: "none",
     marginTop: 40,
   },
   buttonText: {
@@ -271,10 +283,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   disabledButton: {
-    backgroundColor: "#E0E0E0", 
+    backgroundColor: "#E0E0E0",
   },
   loadingButton: {
     backgroundColor: "#A0A0A0",
   },
 });
-
