@@ -8,11 +8,7 @@ import {
   StyleSheet,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import {
-  getDocs,
-  QueryDocumentSnapshot,
-  DocumentData,
-} from "firebase/firestore";
+import { getDocs, QueryDocumentSnapshot, DocumentData, writeBatch } from "firebase/firestore";
 
 // Firestore imports
 import {
@@ -262,12 +258,46 @@ export default function Checklist() {
     } catch (error) {
       console.error("❌ Error toggling step:", error);
     }
-  };
+};
 
-  const handleFinishApplication = () => {
+const handleFinishApplication = async () => {
+  const user = getCurrentUser();
+  if (!user || !applicationId) return;
+
+  const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+
+  try {
+    // Fetch the existing application data
+    const appSnap = await getDoc(appDocRef);
+    if (!appSnap.exists()) return;
+
+    const appData = appSnap.data();
+
+    if (appData.status === "Approved" || appData.status === "Denied") {
+      console.log(`🔒 Application is already ${appData.status}. Marking step completion locked.`);
+      return; // Exit early if the status is already locked
+    }
+
+    // Mark each step as completed in Firestore
+    const stepsCollectionRef = collection(db, "users", user.uid, "applications", applicationId, "steps");
+    const allSteps = await getDocs(stepsCollectionRef);
+
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      console.log(`Step ${i}:`, step);
+      // You can perform any operations you need with `step` here
+      if (!steps[i].completed){
+        await toggleStep(i)
+      }
+    }
+
+    //await batch.commit(); // Commit all updates
+    console.log("✅ All steps marked as completed.");
+
+
     Alert.alert(
       "Application Completed",
-      "You have completed this application.",
+      "Print out your documents and bring them to your local consulate.",
       [
         {
           text: "Print documents",
@@ -280,7 +310,11 @@ export default function Checklist() {
       ],
       { cancelable: true }
     );
-  };
+
+  } catch (error) {
+    console.error("❌ Error completing application:", error);
+  }
+};
 
   return (
     <ScrollView contentContainerStyle={styles.scrollView}>
