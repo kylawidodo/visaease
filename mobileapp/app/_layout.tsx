@@ -7,6 +7,7 @@ import { auth } from "../services/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import { testLogin, isUserOnboarded } from "../services/authService";
 import { View, ActivityIndicator } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export default function Layout() {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -20,7 +21,7 @@ export default function Layout() {
       if (!user) {
         console.log("❌ No user detected, logging in...");
         await testLogin();
-        return; // Stop execution here until login is complete
+        return;
       }
 
       console.log("✅ User logged in, checking onboarding...");
@@ -29,80 +30,48 @@ export default function Layout() {
       if (onboarded) {
         console.log("✅ User onboarded, navigating to home...");
         router.replace("/(tabs)/applications");
-        console.log("🚦 Redirected to home");
       } else {
         console.log("🚦 User not onboarded, staying on index...");
       }
 
-      setIsCheckingAuth(false); // Stop showing loading screen after navigation
-      console.log(
-        "🛑 Finished checking auth and onboarding status: ",
-        isCheckingAuth
-      );
+      setIsCheckingAuth(false);
     });
 
-    return () => unsubscribe(); // Cleanup listener on unmount
+    return () => unsubscribe();
   }, []);
 
   return (
-    <NavigationContainer>
-      {/* Wrap everything */}
-      {isCheckingAuth ? (
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            gestureEnabled: false,
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="onboarding" />
-        </Stack>
-      ) : (
-        <Stack
-          screenOptions={{
-            headerStyle: {
-              backgroundColor: "#25292E",
-            },
-            headerTintColor: "#fff",
-            headerTitleAlign: "center",
-            headerShadowVisible: false,
-            gestureEnabled: false,
-            headerBackTitle: "Back",
-            headerBackButtonMenuEnabled: false,
-          }}
-        >
-          {/* Define the welcome page (index.tsx) and onboarding screen */}
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-
-          {/* Define the tabs section, accessible only after onboarding */}
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-
-          {/* Move documents inside tabs to associate it with profile */}
-          <Stack.Screen
-            name="documents"
-            options={{
-              title: "My Documents",
+    <GestureHandlerRootView style={{ flex: 1 }}> {/* ✅ Wrap everything */}
+      <NavigationContainer>
+        {isCheckingAuth ? (
+          <Stack screenOptions={{ headerShown: false, gestureEnabled: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="onboarding" />
+          </Stack>
+        ) : (
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: "#25292E" },
+              headerTintColor: "#fff",
+              headerTitleAlign: "center",
+              headerShadowVisible: false,
+              gestureEnabled: false,
+              headerBackTitle: "Back",
+              headerBackButtonMenuEnabled: false,
             }}
-          />
-          <Stack.Screen
-            name="document-viewer"
-            options={{ headerTitle: "View Document" }}
-          />
-          <Stack.Screen
-            name="visa-selection"
-            options={{ title: "Choose Your Visa Type" }}
-          />
-          <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
-          <Stack.Screen
-            name="checklist-preview"
-            options={{ title: "Checklist Preview" }}
-          />
-
-          {/* Handle not found route */}
-          <Stack.Screen name="+not-found" />
-        </Stack>
-      )}
-    </NavigationContainer>
+          >
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="documents" options={{ title: "My Documents" }} />
+            <Stack.Screen name="document-viewer" options={{ headerTitle: "View Document" }} />
+            <Stack.Screen name="visa-selection" options={{ title: "Choose Your Visa Type" }} />
+            <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
+            <Stack.Screen name="checklist-preview" options={{ title: "Checklist Preview" }} />
+            <Stack.Screen name="+not-found" />
+          </Stack>
+        )}
+      </NavigationContainer>
+    </GestureHandlerRootView>
   );
 }

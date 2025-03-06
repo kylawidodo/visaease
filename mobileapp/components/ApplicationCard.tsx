@@ -1,9 +1,10 @@
-import { View, Text, TouchableOpacity, StyleSheet, Button } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Application } from "@/types/Application";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/services/firebaseConfig";
 import { getCurrentUser } from "@/services/authService";
+import { Swipeable } from "react-native-gesture-handler";
 
 const statusColors: Record<Application["status"], string> = {
   Pending: "#FFA500", // Orange
@@ -13,7 +14,7 @@ const statusColors: Record<Application["status"], string> = {
 };
 
 const ApplicationCard = ({ application }: { application: Application }) => {
-  const router = useRouter(); 
+  const router = useRouter();
 
   const handleStatusUpdate = async (newStatus: "Approved" | "Denied") => {
     const user = getCurrentUser();
@@ -27,44 +28,76 @@ const ApplicationCard = ({ application }: { application: Application }) => {
     }
   };
 
-  return (
-    <View>
-      <TouchableOpacity 
-        style={styles.card}
-        onPress={() => router.push({ pathname: "/checklist", params: { applicationId: application.id } })}
-      >
-        {/* Application Info */}
-        <View style={styles.mainTitle}>
-          <Text style={styles.countryName}>{application.country}</Text>
-        </View>
-        
-        {/* Visa Type & Status */}
-        <View style={styles.detailsContainer}>
-          <View style={[styles.statusTag, { backgroundColor: statusColors[application.status] }]}>
-            <Text style={styles.statusText}>{application.status}</Text>
-          </View>
-          <Text style={styles.visaType}>{application.visaType}</Text>
-          <Text style={styles.submittedAt}>
-              Started on: {application.submittedAt ? application.submittedAt.toLocaleString() : "Unknown"}
-          </Text> 
-        </View>
-      </TouchableOpacity>
+  const handleDeleteApplication = async () => {
+    Alert.alert("Confirm Deletion", "Are you sure you want to delete this application?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Delete",
+        onPress: async () => {
+          const user = getCurrentUser();
+          if (!user) return;
+          try {
+            await deleteDoc(doc(db, "users", user.uid, "applications", application.id));
+          } catch (error) {
+            console.error("Error deleting application:", error);
+          }
+        },
+        style: "destructive",
+      },
+    ]);
+  };
 
-      {/* Approve/Deny Section with Different Background */}
-      {application.status === "Pending" && (
-        <View style={styles.actionContainer}>
-          <View style={styles.buttonRow}>
-            <Text style={styles.markText}>Mark your application as:</Text>
-            <TouchableOpacity style={styles.approveButton} onPress={() => handleStatusUpdate("Approved")}>
-              <Text style={styles.buttonText}>Approved</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.denyButton} onPress={() => handleStatusUpdate("Denied")}>
-              <Text style={styles.buttonText}>Denied</Text>
-            </TouchableOpacity>
+  const renderRightActions = () => (
+    <TouchableOpacity style={styles.deleteButton} onPress={handleDeleteApplication}>
+      <Text style={styles.deleteButtonText}>Delete</Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <Swipeable renderRightActions={renderRightActions}>
+      <View>
+        <TouchableOpacity
+          style={styles.card}
+          onPress={() =>
+            router.push({ pathname: "/checklist", params: { applicationId: application.id } })
+          }
+        >
+          {/* Application Info */}
+          <View style={styles.mainTitle}>
+            <Text style={styles.countryName}>{application.country}</Text>
           </View>
-        </View>
-      )}
-    </View>
+
+          {/* Visa Type & Status */}
+          <View style={styles.detailsContainer}>
+            <View style={[styles.statusTag, { backgroundColor: statusColors[application.status] }]}>
+              <Text style={styles.statusText}>{application.status}</Text>
+            </View>
+            <Text style={styles.visaType}>{application.visaType}</Text>
+            <Text style={styles.submittedAt}>
+              Started on: {application.submittedAt ? application.submittedAt.toLocaleString() : "Unknown"}
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* Approve/Deny Section */}
+        {application.status === "Pending" && (
+          <View style={styles.actionContainer}>
+            <View style={styles.buttonRow}>
+              <Text style={styles.markText}>Mark your application as:</Text>
+              <TouchableOpacity style={styles.approveButton} onPress={() => handleStatusUpdate("Approved")}>
+                <Text style={styles.buttonText}>Approved</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.denyButton} onPress={() => handleStatusUpdate("Denied")}>
+                <Text style={styles.buttonText}>Denied</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
+    </Swipeable>
   );
 };
 
@@ -88,20 +121,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexShrink: 1,
   },
-  countryName: { 
-    fontSize: 18, 
-    fontWeight: "bold", 
+  countryName: {
+    fontSize: 18,
+    fontWeight: "bold",
     marginLeft: 10,
     flexWrap: "wrap",
-    maxWidth: "95%", 
+    maxWidth: "95%",
   },
   detailsContainer: {
-    alignItems: "center",  
+    alignItems: "center",
     justifyContent: "center",
-    flexDirection: "column",  
+    flexDirection: "column",
   },
   statusTag: {
-    minWidth: 100,  
+    minWidth: 100,
     paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 8,
@@ -162,6 +195,20 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontWeight: "bold",
     fontSize: 12,
+  },
+  deleteButton: {
+    backgroundColor: "red",
+    justifyContent: "center",
+    alignItems: "center",
+    width: 100,
+    height: "85%",
+    borderRadius: 10,
+    marginTop: 8, 
+
+  },
+  deleteButtonText: {
+    color: "white",
+    fontWeight: "bold",
   },
 });
 
