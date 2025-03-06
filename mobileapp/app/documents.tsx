@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   viewButton: {
-    backgroundColor: "#32CD32",
+    backgroundColor: "#00a86b",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,

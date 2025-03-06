@@ -267,6 +267,18 @@ export default function Checklist() {
       console.log("✅ All steps completed:", allStepsDone);
 
       if (allStepsDone) {
+
+        Alert.alert(
+          "Application Completed",
+          "Print your documents and bring them to your local consulate.",
+          [
+            {
+              text: "Okay",
+              onPress: () => {
+              }
+            }
+          ]
+        )
         console.log("🚀 Updating status to Pending...");
         await updateDoc(appDocRef, { status: "Pending" });
       } else {
@@ -302,7 +314,6 @@ export default function Checklist() {
 
       for (let i = 0; i < steps.length; i++) {
         const step = steps[i];
-        console.log(`Step ${i}:`, step);
         // `step` operation here
         if (!steps[i].completed){
           await toggleStep(i)
@@ -730,7 +741,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#aaa",
   },
   finishButton: {
-    backgroundColor: "#007AFF",
+    backgroundColor: "#00a86b",
     marginTop: 0,
     alignItems: "center",
     flex: 1,
@@ -744,7 +755,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
   },
   printButton: {
-    backgroundColor: "#3498db",
+    backgroundColor: "#00a86b",
     marginTop: 0,
     alignItems: "center",
     flex: 1,
@@ -873,10 +884,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   shareButton: {
-    backgroundColor: "#3498db",
+    backgroundColor: "#1E90FF",
   },
   printActionButton: {
-    backgroundColor: "#2ecc71",
+    backgroundColor: "#00a86b",
   },
   modalButtonText: {
     color: "#fff",
