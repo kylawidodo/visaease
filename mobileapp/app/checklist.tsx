@@ -303,7 +303,7 @@ export default function Checklist() {
       for (let i = 0; i < steps.length; i++) {
         const step = steps[i];
         console.log(`Step ${i}:`, step);
-        // You can perform any operations you need with `step` here
+        // `step` operation here
         if (!steps[i].completed){
           await toggleStep(i)
         }
@@ -441,7 +441,7 @@ export default function Checklist() {
     }
   };
 
-  // Print Documents function - modified version
+  // Print Documents function
   const printDocuments = async () => {
     handlePrintPreview();
   };
