@@ -369,7 +369,7 @@ const handleFinishApplication = async () => {
               style={[styles.finishButton]}
               onPress={handleFinishApplication}
             >
-              <Text style={styles.finishButtonText}>Finish Application</Text>
+              <Text style={styles.finishButtonText}>Mark all as Complete</Text>
             </TouchableOpacity>
           </View>
         </View>
