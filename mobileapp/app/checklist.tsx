@@ -235,20 +235,6 @@ export default function Checklist() {
       console.log("✅ All steps completed:", allStepsDone);
 
       if (allStepsDone) {
-        Alert.alert(
-          "Application Completed",
-          "You have completed this application.",
-          [
-            {
-              text: "Print documents",
-              onPress: () => {
-                // Here, you would add the function to handle printing documents
-                console.log("Print documents pressed");
-                // Call your print function or navigate to the print screen
-              },
-            },
-          ]
-        );
         console.log("🚀 Updating status to Pending...");
         await updateDoc(appDocRef, { status: "Pending" });
       } else {
@@ -295,26 +281,14 @@ const handleFinishApplication = async () => {
     console.log("✅ All steps marked as completed.");
 
 
-    Alert.alert(
-      "Application Completed",
-      "Print out your documents and bring them to your local consulate.",
-      [
-        {
-          text: "Print documents",
-          onPress: () => {
-            // Here, you would add the function to handle printing documents
-            console.log("Print documents pressed");
-            // Call your print function or navigate to the print screen
-          },
-        },
-      ],
-      { cancelable: true }
-    );
-
   } catch (error) {
     console.error("❌ Error completing application:", error);
   }
 };
+
+const printDocuments = async () => {
+  return;
+}
 
   return (
     <ScrollView contentContainerStyle={styles.scrollView}>
@@ -371,7 +345,17 @@ const handleFinishApplication = async () => {
             >
               <Text style={styles.finishButtonText}>Mark all as Complete</Text>
             </TouchableOpacity>
+            
           </View>
+          <View style={styles.stepRow}>
+          <View style={[styles.stepCircle, styles.stepCircleCompleted]} />
+            <TouchableOpacity
+              style={[styles.finishButton]}
+              onPress={printDocuments}
+            >
+              <Text style={styles.finishButtonText}>Print Documents</Text>
+            </TouchableOpacity>
+            </View>
         </View>
       </View>
     </ScrollView>
