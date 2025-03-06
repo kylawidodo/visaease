@@ -12,7 +12,7 @@ import { StepCardProps } from "@/types/StepCardProps";
 import React, { useState, useRef } from "react";
 import { useRouter } from "expo-router";
 import DocumentUploader from "./DocumentUploader";
-import { Ionicons } from "@expo/vector-icons"; 
+import { Ionicons } from "@expo/vector-icons";
 
 export default function StepCard({
   completed,
@@ -51,6 +51,13 @@ export default function StepCard({
     });
   };
 
+  const handleLinkPress = (url: string) => {
+    Linking.openURL(url).catch((err) =>
+      console.error("Failed to open the link:", err)
+    );
+    onContinue!(); // Call onContinue after attempting to open the link
+  };
+
   return (
     <View style={[styles.container, completed && styles.containerCompleted]}>
       <View style={styles.header}>
@@ -60,11 +67,16 @@ export default function StepCard({
         </Text>
 
         {/* Checkmark Button */}
-        <TouchableOpacity onPress={onContinue} style={styles.checkmarkContainer}>
+        <TouchableOpacity
+          onPress={onContinue}
+          style={styles.checkmarkContainer}
+        >
           <Text
             style={[
               styles.checkmark,
-              completed ? styles.checkmarkCompleted : styles.checkmarkIncomplete,
+              completed
+                ? styles.checkmarkCompleted
+                : styles.checkmarkIncomplete,
             ]}
           >
             {completed ? "✓" : "○"}
@@ -83,13 +95,7 @@ export default function StepCard({
       {downloadLink && (
         <TouchableOpacity
           style={[styles.linkButton, completed && styles.disabledButton]}
-          onPress={() =>
-            completed
-              ? null
-              : Linking.openURL(downloadLink!).catch((err) =>
-                  console.error("Failed to open the link:", err)
-                )
-          }
+          onPress={() => (completed ? null : handleLinkPress(downloadLink!))}
           disabled={completed}
         >
           <Text style={[styles.linkText, completed && styles.disabledText]}>
@@ -102,13 +108,7 @@ export default function StepCard({
       {visitLink && (
         <TouchableOpacity
           style={[styles.linkButton, completed && styles.disabledButton]}
-          onPress={() =>
-            completed
-              ? null
-              : Linking.openURL(visitLink!).catch((err) =>
-                  console.error("Failed to open the link:", err)
-                )
-          }
+          onPress={() => (completed ? null : handleLinkPress(visitLink!))}
           disabled={completed}
         >
           <Text style={[styles.linkText, completed && styles.disabledText]}>
@@ -153,7 +153,10 @@ export default function StepCard({
         <>
           {uploadedDocs.length > 0 ? (
             // "View" if a document has already been uploaded
-            <TouchableOpacity style={styles.viewButton} onPress={handleViewPress}>
+            <TouchableOpacity
+              style={styles.viewButton}
+              onPress={handleViewPress}
+            >
               <Text style={styles.statusText}>View {upload}</Text>
             </TouchableOpacity>
           ) : (
@@ -175,6 +178,7 @@ export default function StepCard({
         stepIndex={stepIndex}
         docName={upload}
         documentType={upload || ""}
+        onUploadComplete={!completed ? onContinue : undefined}
         hideDefaultButton
       />
 
@@ -278,7 +282,7 @@ const styles = StyleSheet.create({
     color: "#333",
   },
   dropdownList: {
-   // position: "absolute",
+    // position: "absolute",
     width: "100%",
     backgroundColor: "#FFFFFF",
     borderRadius: 8,
@@ -329,4 +333,3 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
 });
-
