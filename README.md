@@ -1,6 +1,7 @@
 # VisaEase
 
-_Team photo incoming!_
+![9fdc86e3-05f7-4370-9d7d-7b72d6cb54e0](https://github.com/user-attachments/assets/923c5897-9b76-4c28-9460-e04e203dfcb5)
+
 
 VisaEase is a mobile app that streamlines the Visa Application process! Select your passport, location, and destination, and VisaEase will guide you through a checklist of steps to complete. VisaEase will scan your personal documents, store your data to auto-complete necessary forms, and make the entire process seamless.
 
