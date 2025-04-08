@@ -1,3 +1,4 @@
+// mobileapp/app/_layout.tsx
 import { useEffect, useState } from "react";
 import { Stack, Tabs, router } from "expo-router";
 import { NavigationContainer } from "@react-navigation/native";
@@ -13,28 +14,33 @@ export default function Layout() {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   useEffect(() => {
-    console.log("🚀 Checking auth and onboarding status...");
+    console.log("🚀 Checking auth & onboarding status...");
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      console.log("🔄 Auth state changed:", user ? user.uid : "No user");
-
       if (!user) {
-        console.log("❌ No user detected, logging in...");
-        await testLogin();
-        return;
-      }
-
-      console.log("✅ User logged in, checking onboarding...");
-      const onboarded = await isUserOnboarded();
-
-      if (onboarded) {
-        console.log("✅ User onboarded, navigating to home...");
-        router.replace("/(tabs)/applications");
+        // No user logged in => go to signIn.tsx
+        console.log("❌ No user, redirecting to /signIn");
+        router.replace("/signIn");
+        setIsCheckingAuth(false);
       } else {
-        console.log("🚦 User not onboarded, staying on index...");
+        // User is logged in, check if onboarded
+        console.log("✅ User logged in:", user.uid);
+        try {
+          const onboarded = await isUserOnboarded();
+          // If user doc has passportCountry & currentLocation, etc.
+          if (!onboarded) {
+            console.log("🚦 Not onboarded => going to /onboarding");
+            router.replace("/onboarding");
+          } else {
+            console.log("✅ Already onboarded => / (tabs)/applications or wherever");
+            router.replace("/(tabs)/applications");
+          }
+        } catch (err) {
+          console.error("Error checking onboarded status:", err);
+        } finally {
+          setIsCheckingAuth(false);
+        }
       }
-
-      setIsCheckingAuth(false);
     });
 
     return () => unsubscribe();
@@ -45,8 +51,10 @@ export default function Layout() {
       <NavigationContainer>
         {isCheckingAuth ? (
           <Stack screenOptions={{ headerShown: false, gestureEnabled: false }}>
+            <Stack.Screen name="signIn" />
             <Stack.Screen name="index" />
             <Stack.Screen name="onboarding" />
+            
           </Stack>
         ) : (
           <Stack
@@ -60,6 +68,7 @@ export default function Layout() {
               headerBackButtonMenuEnabled: false,
             }}
           >
+            <Stack.Screen name="signIn" options={{ headerShown: false }} />
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="onboarding" options={{ headerShown: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
