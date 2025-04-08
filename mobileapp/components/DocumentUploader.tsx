@@ -119,12 +119,11 @@ function DocumentUploaderBase(
               console.log("User cancelled document picking");
             }
           },
-        },
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-      ]
+        }
+      ],
+      {
+        cancelable: true
+      }
     );
   };
 
