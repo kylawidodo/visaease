@@ -5,6 +5,8 @@ import { doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/services/firebaseConfig";
 import { getCurrentUser } from "@/services/authService";
 import { Swipeable } from "react-native-gesture-handler";
+import CountryFlag from "react-native-country-flag";
+import countries from "@/data/countries";
 
 const statusColors: Record<Application["status"], string> = {
   Pending: "#FFA500", // Orange
@@ -15,6 +17,10 @@ const statusColors: Record<Application["status"], string> = {
 
 const ApplicationCard = ({ application }: { application: Application }) => {
   const router = useRouter();
+  
+  // Find the country code from our countries data
+  const countryData = countries.find(c => c.name === application.country);
+  const countryCode = countryData?.isoCode || "";
 
   const handleStatusUpdate = async (newStatus: "Approved" | "Denied") => {
     const user = getCurrentUser();
@@ -67,17 +73,18 @@ const ApplicationCard = ({ application }: { application: Application }) => {
         >
           {/* Application Info */}
           <View style={styles.mainTitle}>
+            <CountryFlag isoCode={countryCode} size={25} />
             <Text style={styles.countryName}>{application.country}</Text>
-          </View>
-
-          {/* Visa Type & Status */}
-          <View style={styles.detailsContainer}>
             <View style={[styles.statusTag, { backgroundColor: statusColors[application.status] }]}>
               <Text style={styles.statusText}>{application.status}</Text>
             </View>
+          </View>
+
+          {/* Visa Type & Date */}
+          <View style={styles.detailsContainer}>
             <Text style={styles.visaType}>{application.visaType}</Text>
             <Text style={styles.submittedAt}>
-              Started on: {application.submittedAt ? application.submittedAt.toLocaleString() : "Unknown"}
+              Started on: {application.submittedAt ? application.submittedAt.toLocaleDateString() : "Unknown"}
             </Text>
           </View>
         </TouchableOpacity>
@@ -103,8 +110,7 @@ const ApplicationCard = ({ application }: { application: Application }) => {
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "column",
     backgroundColor: "#fff",
     padding: 15,
     marginVertical: 8,
@@ -114,50 +120,46 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 5,
     elevation: 3,
-    justifyContent: "space-between",
   },
   mainTitle: {
     flexDirection: "row",
     alignItems: "center",
-    flexShrink: 1,
+    marginBottom: 10,
   },
   countryName: {
     fontSize: 18,
     fontWeight: "bold",
     marginLeft: 10,
-    flexWrap: "wrap",
-    maxWidth: "95%",
-  },
-  detailsContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "column",
+    flex: 1,
   },
   statusTag: {
-    minWidth: 100,
     paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
+    marginLeft: 10,
   },
   statusText: {
     color: "#fff",
     fontWeight: "bold",
     fontSize: 14,
-    textAlign: "center",
+  },
+  detailsContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingTop: 5,
+    borderTopWidth: 1,
+    borderTopColor: "#eee",
   },
   visaType: {
     fontSize: 14,
     color: "#555",
-    marginTop: 5,
-    textAlign: "right",
   },
   submittedAt: {
     fontSize: 12,
     color: "#777",
-    marginTop: 3,
-    textAlign: "center",
   },
   actionContainer: {
     backgroundColor: "#ccc",

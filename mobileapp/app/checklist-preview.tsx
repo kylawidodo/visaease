@@ -22,6 +22,7 @@ import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import uuid from "react-native-uuid";
 import { visaChecklists } from "@/data/visaChecklists";
+import countries from "@/data/countries";
 
 export default function ChecklistPreview() {
   const { country: countryParam, visaType: visaTypeParam } =
@@ -103,9 +104,14 @@ export default function ChecklistPreview() {
         return;
       }
 
+      // Find the country code from our countries data
+      const countryData = countries.find(c => c.name === country);
+      const countryCode = countryData?.isoCode || "";
+
       await setDoc(doc(db, "users", user.uid, "applications", applicationId), {
         visaType,
         country,
+        countryCode,
         createdAt: new Date().toISOString(),
         submittedAt: serverTimestamp(), // Store fixed timestamp
         isActive: true,
