@@ -1,28 +1,74 @@
 // app/(tabs)/explore.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Text, View, StyleSheet, FlatList, TextInput, 
   TouchableOpacity, ScrollView 
 } from "react-native";
 import CountryCard from "@/components/CountryCard";
-import countries from "@/data/countries";
+import destinationCountries from "@/data/countries";
+import { Country, CountryDisplay, VisaType } from "@/types/Country";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/services/firebaseConfig";
+import { getCurrentUser } from "@/services/authService";
 
-const visaTypes = ["All", "Visa-Free", "Visa on Arrival", "eVisa", "Visa Required"];
+const visaTypes: VisaType[] = ["Visa-Free", "Visa on Arrival", "eVisa", "Visa Required"];
+const allVisaTypes = ["All", ...visaTypes];
 
 export default function ExploreScreen() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState("All");
+  const [selectedFilter, setSelectedFilter] = useState<string>("All");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [passportCountry, setPassportCountry] = useState<string>("");
+  const [filteredCountries, setFilteredCountries] = useState<CountryDisplay[]>([]);
 
-  // Filter countries based on search query and visa type
-  const filteredCountries = countries
-  .filter((country) => {
-    const matchesSearch = country.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesFilter = selectedFilter === "All" || country.visaType === selectedFilter;
-    return matchesSearch && matchesFilter;
-  })
-  .sort((a, b) => a.name.localeCompare(b.name)); // Sort alphabetically by country name
+  useEffect(() => {
+    const fetchUserPassportCountry = async () => {
+      const currentUser = getCurrentUser();
+      if (!currentUser) return;
 
+      try {
+        const userDocRef = doc(db, "users", currentUser.uid);
+        const userDoc = await getDoc(userDocRef);
+        
+        if (userDoc.exists()) {
+          const userData = userDoc.data();
+          setPassportCountry(userData.passportCountry);
+        }
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+      }
+    };
+
+    fetchUserPassportCountry();
+  }, []);
+
+  useEffect(() => {
+    if (!passportCountry) return;
+
+    // Filter and transform countries based on passport country and search query
+    const filtered = destinationCountries
+      .filter((country) => {
+        const matchesSearch = country.name.toLowerCase().includes(searchQuery.toLowerCase());
+        const hasVisaRequirement = country.visaRequirements[passportCountry];
+        return matchesSearch && hasVisaRequirement;
+      })
+      .map((country) => {
+        const requirement = country.visaRequirements[passportCountry];
+        return {
+          id: country.id,
+          name: country.name,
+          isoCode: country.isoCode,
+          visaType: requirement.visaType as VisaType,
+          stayDuration: requirement.stayDuration
+        };
+      })
+      .filter((country) => {
+        return selectedFilter === "All" || country.visaType === selectedFilter;
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    setFilteredCountries(filtered);
+  }, [searchQuery, selectedFilter, passportCountry]);
 
   // Toggle dropdown visibility
   const toggleDropdown = () => {
@@ -34,6 +80,14 @@ export default function ExploreScreen() {
     setSelectedFilter(filter);
     setIsDropdownOpen(false);
   };
+
+  if (!passportCountry) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.loadingText}>Loading...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -59,7 +113,7 @@ export default function ExploreScreen() {
       {isDropdownOpen && (
         <View style={styles.dropdownList}>
           <ScrollView style={styles.scrollView}>
-            {visaTypes.map((type, index) => (
+            {allVisaTypes.map((type, index) => (
               <TouchableOpacity
                 key={index}
                 style={styles.dropdownItem}
@@ -74,13 +128,12 @@ export default function ExploreScreen() {
 
       {/* Country List */}
       <FlatList
-  data={filteredCountries}
-  keyExtractor={(item) => item.id}
-  renderItem={({ item }) => (
-    <CountryCard country={item} />
-  )}
-/>
-
+        data={filteredCountries}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <CountryCard country={item} />
+        )}
+      />
     </View>
   );
 }
@@ -90,6 +143,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#25292e",
     padding: 20,
+  },
+  loadingText: {
+    color: "#fff",
+    fontSize: 16,
+    textAlign: "center",
+    marginTop: 20,
   },
   searchBar: {
     backgroundColor: "#fff",
@@ -114,9 +173,9 @@ const styles = StyleSheet.create({
   },
   dropdownList: {
     position: "absolute",
-    top: 105,  // Ensures dropdown appears right below the button
-    transform: [{ translateX: 20 }], // Fine-tunes the position
-    width: "100%", // Adjust width for better appearance
+    top: 105,
+    transform: [{ translateX: 20 }],
+    width: "100%",
     backgroundColor: "#FFFFFF",
     borderRadius: 8,
     borderWidth: 1,

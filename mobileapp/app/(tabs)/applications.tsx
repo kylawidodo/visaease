@@ -35,7 +35,7 @@ export default function ApplicationsScreen() {
           submittedAt: data.submittedAt ? data.submittedAt.toDate() : null,
           status: data.status || "In Progress",
           createdAt: "",
-          countryCode: ""
+          countryCode: data.countryCode || ""
         });
       });
       setApplications(fetchedApps);
