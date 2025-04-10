@@ -18,7 +18,11 @@ export interface StepCardProps {
   onDownload?: () => void;
   onLink?: () => void;
   onUpload?: () => void;
+  onDropdownSelect?: (selected: string) => void;
   applicationId?: string;
   stepIndex?: number;
+  dropdownResponse?: string;
+  visible?: boolean;
+  childSteps?: number[]
   uploadedDocs?: UploadedDoc[];
 }

@@ -57,6 +57,7 @@ export default function Checklist() {
   const [viewMode, setViewMode] = useState<"list" | "pdf">("list");
   const [isPrintActionModalVisible, setIsPrintActionModalVisible] = useState(false);
   const [uploadedDocs, setUploadedDocs] = useState<any[]>([]);
+  const [dropdownResult, setDropdownResult] = useState<string | undefined>(undefined);
 
   // Keep track of templateKey if we have multiple possible templates
   const [templateKey, setTemplateKey] = useState<string | null>(null);
@@ -123,6 +124,8 @@ export default function Checklist() {
         updated[stepIndex] = {
           ...updated[stepIndex],
           completed: stepData.completed ?? false,
+          visible: stepData.visible ?? true, 
+          dropdownResponse: stepData.dropdownResponse ?? null,
         };
       });
 
@@ -290,6 +293,56 @@ export default function Checklist() {
     }
   };
 
+  const toggleVisibility = async (index: number): Promise<boolean | null> => {
+    const user = getCurrentUser();
+    if (!user || !applicationId) return null;
+
+    const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+    const appSnap = await getDoc(appDocRef);
+
+    if (!appSnap.exists()) return null;
+
+    const appData = appSnap.data();
+    if (appData.status === "Approved" || appData.status === "Denied") {
+      console.log(
+        `🔒 Application is already ${appData.status}. Step toggling locked.`
+      );
+      return null; // **Exit early if already marked as Approved or Denied**
+    }
+
+    try {
+
+      const stepRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationId,
+        "steps",
+        String(index)
+      );
+      const newVisibleValue = !steps[index].visible;
+
+      console.log(`🔄 Toggling visibility of step ${index}, new value: ${newVisibleValue}`);
+      await setDoc(stepRef, { visible: newVisibleValue }, { merge: true });
+
+      setSteps((prevSteps) => {
+        const newSteps = [...prevSteps];
+        newSteps[index] = {
+        ...newSteps[index], 
+        visible: newVisibleValue,
+        };
+        return newSteps
+      });
+
+      return newVisibleValue
+
+    } catch (error) {
+      console.error("❌ Error toggling visibility step:", error);
+    }
+    return null
+  };
+
   const handleFinishApplication = async () => {
     const user = getCurrentUser();
     if (!user || !applicationId) return;
@@ -326,6 +379,49 @@ export default function Checklist() {
       console.error("❌ Error completing application:", error);
     }
   };
+
+  const handleDropdownSelect = async (index: number, selected: string) => {
+
+    if (!steps[index].dropdown || !steps[index].childSteps) return;
+
+    const updatedSteps = [...steps];
+    updatedSteps[index].dropdownResponse = selected;
+    setSteps(updatedSteps); 
+
+    
+    console.log("Selected dropdown option: ", selected)
+
+    // the dependents of this step. get it? it's funny
+    const stepchildren = updatedSteps[index].childSteps!
+    const targetValue = selected === 'Yes'
+
+    for (let i = 0; i < stepchildren.length; i++) {
+      
+
+      const childI = stepchildren[i]
+      const currentVisible = updatedSteps[childI].visible
+
+      console.log("index is currently: ", stepchildren[i])
+
+      if (currentVisible !== targetValue) {
+        await toggleVisibility(childI)
+      }
+    }
+
+    const user = getCurrentUser();
+    if (user && applicationId) {
+      const stepRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationId,
+        "steps",
+        String(index)
+      );
+      await setDoc(stepRef, { dropdownResponse: selected }, { merge: true });
+    }
+  }
 
   // Print Documents functionality from documents.tsx
   // Generate HTML for print preview and printing
@@ -471,6 +567,7 @@ export default function Checklist() {
           {steps.map((step, index) => (
             <View key={index} style={styles.stepRow}>
               {/* Step Circle Indicator */}
+              {step.visible ? 
               <View
                 style={[
                   styles.stepCircle,
@@ -484,7 +581,9 @@ export default function Checklist() {
                   }
                 }}
               />
+              : null}
               {/* Step Card */}
+              {step.visible ? 
               <View
                 style={[
                   styles.stepCard,
@@ -501,10 +600,13 @@ export default function Checklist() {
                   dropdown={step.dropdown}
                   uploadedDocs={step.uploadedDocs} // pass new doc array
                   onContinue={() => toggleStep(index)}
+                  dropdownResponse={dropdownResult}
+                  onDropdownSelect={(selected) => handleDropdownSelect(index, selected)}
                   applicationId={applicationId}
                   stepIndex={index}
                 />
               </View>
+              : null}
             </View>
           ))}
           <View style={styles.stepRow}>
