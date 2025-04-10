@@ -124,6 +124,8 @@ export default function Checklist() {
         updated[stepIndex] = {
           ...updated[stepIndex],
           completed: stepData.completed ?? false,
+          visible: stepData.visible ?? true, 
+          dropdownResponse: stepData.dropdownResponse ?? null,
         };
       });
 
@@ -291,21 +293,21 @@ export default function Checklist() {
     }
   };
 
-  const toggleVisibility = async (index: number) => {
+  const toggleVisibility = async (index: number): Promise<boolean | null> => {
     const user = getCurrentUser();
-    if (!user || !applicationId) return;
+    if (!user || !applicationId) return null;
 
     const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
     const appSnap = await getDoc(appDocRef);
 
-    if (!appSnap.exists()) return;
+    if (!appSnap.exists()) return null;
 
     const appData = appSnap.data();
     if (appData.status === "Approved" || appData.status === "Denied") {
       console.log(
         `🔒 Application is already ${appData.status}. Step toggling locked.`
       );
-      return; // **Exit early if already marked as Approved or Denied**
+      return null; // **Exit early if already marked as Approved or Denied**
     }
 
     try {
@@ -331,11 +333,14 @@ export default function Checklist() {
         visible: newVisibleValue,
         };
         return newSteps
-      })
+      });
+
+      return newVisibleValue
 
     } catch (error) {
       console.error("❌ Error toggling visibility step:", error);
     }
+    return null
   };
 
   const handleFinishApplication = async () => {
@@ -386,24 +391,35 @@ export default function Checklist() {
     
     console.log("Selected dropdown option: ", selected)
 
-    if (selected == 'Yes') {
-      for (let i = 0; i < updatedSteps[index].childSteps!.length; i++) {
-        console.log("step", updatedSteps[index].childSteps![i])
-        console.log("is ", updatedSteps[updatedSteps[index].childSteps![i]].visible)
-        if (updatedSteps[updatedSteps[index].childSteps![i]].visible == false) {
-          toggleVisibility(updatedSteps[index].childSteps![i])
-        }
-      }
-    } else if (selected == 'No') {
+    // the dependents of this step. get it? it's funny
+    const stepchildren = updatedSteps[index].childSteps!
+    const targetValue = selected === 'Yes'
+
+    for (let i = 0; i < stepchildren.length; i++) {
       
-      for (let i = 0; i < updatedSteps[index].childSteps!.length; i++) {
-        console.log("step", updatedSteps[index].childSteps![i])
-        console.log("is ", updatedSteps[updatedSteps[index].childSteps![i]].visible)
-        if (updatedSteps[updatedSteps[index].childSteps![i]].visible == true) {
-          console.log("made it here")
-          toggleVisibility(updatedSteps[index].childSteps![i])
-        }
+
+      const childI = stepchildren[i]
+      const currentVisible = updatedSteps[childI].visible
+
+      console.log("index is currently: ", stepchildren[i])
+
+      if (currentVisible !== targetValue) {
+        await toggleVisibility(childI)
       }
+    }
+
+    const user = getCurrentUser();
+    if (user && applicationId) {
+      const stepRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationId,
+        "steps",
+        String(index)
+      );
+      await setDoc(stepRef, { dropdownResponse: selected }, { merge: true });
     }
   }
 
