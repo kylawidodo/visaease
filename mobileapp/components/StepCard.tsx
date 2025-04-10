@@ -26,8 +26,12 @@ export default function StepCard({
   onDownload,
   onLink,
   onUpload,
+  onDropdownSelect,
   applicationId,
   stepIndex,
+  visible, 
+  childSteps,
+  dropdownResponse,
   uploadedDocs = [],
 }: StepCardProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -139,6 +143,9 @@ export default function StepCard({
                 onPress={() => {
                   setSelectedDropdown(item);
                   setIsDropdownOpen(!isDropdownOpen);
+                  if (onDropdownSelect) {
+                    onDropdownSelect(item);
+                  }
                 }}
               >
                 <Text>{item}</Text>

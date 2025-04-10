@@ -57,6 +57,7 @@ export default function Checklist() {
   const [viewMode, setViewMode] = useState<"list" | "pdf">("list");
   const [isPrintActionModalVisible, setIsPrintActionModalVisible] = useState(false);
   const [uploadedDocs, setUploadedDocs] = useState<any[]>([]);
+  const [dropdownResult, setDropdownResult] = useState<string | undefined>(undefined);
 
   // Keep track of templateKey if we have multiple possible templates
   const [templateKey, setTemplateKey] = useState<string | null>(null);
@@ -290,6 +291,53 @@ export default function Checklist() {
     }
   };
 
+  const toggleVisibility = async (index: number) => {
+    const user = getCurrentUser();
+    if (!user || !applicationId) return;
+
+    const appDocRef = doc(db, "users", user.uid, "applications", applicationId);
+    const appSnap = await getDoc(appDocRef);
+
+    if (!appSnap.exists()) return;
+
+    const appData = appSnap.data();
+    if (appData.status === "Approved" || appData.status === "Denied") {
+      console.log(
+        `🔒 Application is already ${appData.status}. Step toggling locked.`
+      );
+      return; // **Exit early if already marked as Approved or Denied**
+    }
+
+    try {
+
+      const stepRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationId,
+        "steps",
+        String(index)
+      );
+      const newVisibleValue = !steps[index].visible;
+
+      console.log(`🔄 Toggling visibility of step ${index}, new value: ${newVisibleValue}`);
+      await setDoc(stepRef, { visible: newVisibleValue }, { merge: true });
+
+      setSteps((prevSteps) => {
+        const newSteps = [...prevSteps];
+        newSteps[index] = {
+        ...newSteps[index], 
+        visible: newVisibleValue,
+        };
+        return newSteps
+      })
+
+    } catch (error) {
+      console.error("❌ Error toggling visibility step:", error);
+    }
+  };
+
   const handleFinishApplication = async () => {
     const user = getCurrentUser();
     if (!user || !applicationId) return;
@@ -326,6 +374,38 @@ export default function Checklist() {
       console.error("❌ Error completing application:", error);
     }
   };
+
+  const handleDropdownSelect = async (index: number, selected: string) => {
+
+    if (!steps[index].dropdown || !steps[index].childSteps) return;
+
+    const updatedSteps = [...steps];
+    updatedSteps[index].dropdownResponse = selected;
+    setSteps(updatedSteps); 
+
+    
+    console.log("Selected dropdown option: ", selected)
+
+    if (selected == 'Yes') {
+      for (let i = 0; i < updatedSteps[index].childSteps!.length; i++) {
+        console.log("step", updatedSteps[index].childSteps![i])
+        console.log("is ", updatedSteps[updatedSteps[index].childSteps![i]].visible)
+        if (updatedSteps[updatedSteps[index].childSteps![i]].visible == false) {
+          toggleVisibility(updatedSteps[index].childSteps![i])
+        }
+      }
+    } else if (selected == 'No') {
+      
+      for (let i = 0; i < updatedSteps[index].childSteps!.length; i++) {
+        console.log("step", updatedSteps[index].childSteps![i])
+        console.log("is ", updatedSteps[updatedSteps[index].childSteps![i]].visible)
+        if (updatedSteps[updatedSteps[index].childSteps![i]].visible == true) {
+          console.log("made it here")
+          toggleVisibility(updatedSteps[index].childSteps![i])
+        }
+      }
+    }
+  }
 
   // Print Documents functionality from documents.tsx
   // Generate HTML for print preview and printing
@@ -471,6 +551,7 @@ export default function Checklist() {
           {steps.map((step, index) => (
             <View key={index} style={styles.stepRow}>
               {/* Step Circle Indicator */}
+              {step.visible ? 
               <View
                 style={[
                   styles.stepCircle,
@@ -484,7 +565,9 @@ export default function Checklist() {
                   }
                 }}
               />
+              : null}
               {/* Step Card */}
+              {step.visible ? 
               <View
                 style={[
                   styles.stepCard,
@@ -501,10 +584,13 @@ export default function Checklist() {
                   dropdown={step.dropdown}
                   uploadedDocs={step.uploadedDocs} // pass new doc array
                   onContinue={() => toggleStep(index)}
+                  dropdownResponse={dropdownResult}
+                  onDropdownSelect={(selected) => handleDropdownSelect(index, selected)}
                   applicationId={applicationId}
                   stepIndex={index}
                 />
               </View>
+              : null}
             </View>
           ))}
           <View style={styles.stepRow}>
