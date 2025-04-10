@@ -70,12 +70,12 @@ export default function ProfileScreen() {
   };
 
   const selectPassport = (country: string) => {
-    //setSelectedPassport(country);
+    handleChange("passportCountry", country);
     setIsPassportDropdownOpen(false);
   };
 
   const selectLocation = (country: string) => {
-    //setSelectedLocation(country);
+    handleChange("currentLocation", country);
     setIsLocationDropdownOpen(false);
   };
 
@@ -393,11 +393,38 @@ export default function ProfileScreen() {
         <View style={styles.infoField}>
           <Text style={styles.boldText}>Passport Country:</Text>
           {isEditing ? (
-            <TextInput
-              style={styles.input}
-              value={user.passportCountry}
-              onChangeText={(text) => handleChange("passportCountry", text)}
-            />
+            // <TextInput
+            //   style={styles.input}
+            //   value={user.passportCountry}
+            //   onChangeText={(text) => handleChange("passportCountry", text)}
+            // />
+            <View style={styles.dropdownContainer}>
+              <TouchableOpacity
+                style={[styles.dropdownSelection]}
+                onPress={togglePassportDropdown}
+              >
+                <Text>{user.passportCountry}</Text>
+              </TouchableOpacity>
+
+              {isPassportDropdownOpen && (
+                <View style={[styles.dropdownList]}>
+                  <ScrollView style={styles.scrollView}>
+                    {countries.map((country, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.dropdownItem}
+                        onPress={() => selectPassport(country.name)}
+                      >
+                        <Text style={styles.dropdownItemText}>
+                          <CountryFlag isoCode={country.code} size={13} />
+                          {" " + country.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+            </View>
           ) : (
             <Text style={styles.infoText}>{user.passportCountry}</Text>
           )}
@@ -413,7 +440,7 @@ export default function ProfileScreen() {
             // />
             <View style={styles.dropdownContainer}>
               <TouchableOpacity
-                style={[styles.input, { width: "100%" }]}
+                style={[styles.dropdownSelection]}
                 onPress={toggleLocationDropdown}
               >
                 <Text>{user.currentLocation}</Text>
@@ -564,14 +591,17 @@ const styles = StyleSheet.create({
     borderBottomColor: "#E0E0E0",
   },
   dropdownItemText: {
-    fontSize: 17,
     color: "#333",
     flexDirection: "row",
     alignItems: "center",
   },
   dropdownContainer: {
+    width: "50%",
+  },
+  dropdownSelection: {
+    width: "100%",
+    backgroundColor: "#ddd",
     borderRadius: 5,
     padding: 5,
-    width: "50%",
   },
 });
