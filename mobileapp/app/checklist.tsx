@@ -50,7 +50,7 @@ export default function Checklist() {
   const [subListeners, setSubListeners] = useState<Array<() => void>>([]);
 
   // Print Documents related states
-  const [documentImages, setDocumentImages] = useState<{[key: string]: string | null}>({});
+  const [documentImages, setDocumentImages] = useState<{[key: string]: string[] | null}>({});
   const [previewVisible, setPreviewVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [pdfUri, setPdfUri] = useState<string | null>(null);
@@ -149,7 +149,7 @@ export default function Checklist() {
             const docData = {
               docId: docSnap.id,
               name: d.name,
-              url: d.url,
+              urls: d.urls || [], // Store array of URLs
               type: d.type,
               updatedAt: d.updatedAt,
             };
@@ -157,10 +157,10 @@ export default function Checklist() {
             docsArr.push(docData);
             
             // Add to our overall documents collection for printing
-            if (d.url) {
+            if (d.urls && d.urls.length > 0) {
               setDocumentImages(prev => ({
                 ...prev,
-                [docSnap.id]: d.url
+                [docSnap.id]: d.urls
               }));
             }
           });
@@ -330,6 +330,8 @@ export default function Checklist() {
   // Print Documents functionality from documents.tsx
   // Generate HTML for print preview and printing
   const generatePrintContent = () => {
+    const uploadedDocs = Object.entries(documentImages).filter(([_, urls]) => urls && urls.length > 0);
+
     if (uploadedDocs.length === 0) {
       Alert.alert(
         "No Documents",
@@ -348,21 +350,32 @@ export default function Checklist() {
             .page-break { page-break-after: always; }
             .document-container { margin-bottom: 30px; }
             .document-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
-            .document-image { max-width: 100%; border: 1px solid #ccc; }
+            .document-image { max-width: 100%; border: 1px solid #ccc; margin-bottom: 10px; }
           </style>
         </head>
         <body>
           <h1>Document Summary</h1>
     `;
 
-    uploadedDocs.forEach((doc, index) => {
-      if (!doc.url) return; // Skip documents without URLs
+    uploadedDocs.forEach(([docName, urls], index) => {
+      if (!urls) return; // Skip if urls is null
       
       const isLastItem = index === uploadedDocs.length - 1;
+      
       htmlContent += `
         <div class="document-container">
-          <div class="document-title">${doc.name || `Document ${index + 1}`}</div>
-          <img src="${doc.url}" class="document-image" />
+          <div class="document-title">${docName}</div>
+      `;
+      
+      urls.forEach((url, urlIndex) => {
+        const isLastUrl = urlIndex === urls.length - 1;
+        htmlContent += `
+          <img src="${url}" class="document-image" />
+          ${!isLastUrl ? '<div class="page-break"></div>' : ""}
+        `;
+      });
+      
+      htmlContent += `
           ${!isLastItem ? '<div class="page-break"></div>' : ""}
         </div>
       `;
@@ -462,6 +475,11 @@ export default function Checklist() {
     setIsPrintActionModalVisible(false);
   };
 
+  // Count uploaded documents
+  const uploadedDocumentsCount = Object.keys(documentImages).filter(
+    (key) => documentImages[key] !== null
+  ).length;
+
   return (
     <ScrollView contentContainerStyle={styles.scrollView}>
       {/* Vertical line connecting steps */}
@@ -499,7 +517,7 @@ export default function Checklist() {
                   visitLink={step.visitLink}
                   upload={step.upload}
                   dropdown={step.dropdown}
-                  uploadedDocs={step.uploadedDocs} // pass new doc array
+                  uploadedDocs={step.uploadedDocs}
                   onContinue={() => toggleStep(index)}
                   applicationId={applicationId}
                   stepIndex={index}
@@ -517,17 +535,16 @@ export default function Checklist() {
             >
               <Text style={styles.finishButtonText}>Mark all as Complete</Text>
             </TouchableOpacity>
-            
           </View>
           <View style={styles.stepRow}>
             <View style={[styles.stepCircle, styles.stepCircleCompleted]} />
             <TouchableOpacity
               style={[styles.printButton]}
               onPress={printDocuments}
-              disabled={uploadedDocs.length === 0 || isLoading}
+              disabled={uploadedDocumentsCount === 0 || isLoading}
             >
               <Text style={styles.finishButtonText}>
-                {isLoading ? "Processing..." : ` Print Documents(${uploadedDocs.length})`}
+                {isLoading ? "Processing..." : `Print Documents (${uploadedDocumentsCount})`}
               </Text>
             </TouchableOpacity>
           </View>
@@ -578,18 +595,12 @@ export default function Checklist() {
           <View style={{ flex: 1 }}>
             {viewMode === "list" ? (
               <ScrollView style={styles.previewContainer}>
-                {uploadedDocs.map((doc, index) => {
-                  if (!doc.url) return null;
+                {Object.entries(documentImages).map(([key, urls], index) => {
+                  if (!urls || urls.length === 0) return null;
                   return (
                     <View key={index} style={styles.previewItem}>
-                      <Text style={styles.previewTitle}>{doc.name || `Document ${index + 1}`}</Text>
-                      <View style={styles.previewImageContainer}>
-                        <Image 
-                          source={{ uri: doc.url || undefined }}
-                          style={styles.previewImage}
-                          resizeMode="contain"
-                        />
-                      </View>
+                      <Text style={styles.previewTitle}>{key}</Text>
+                      <Text style={styles.previewCount}>Number of pages: {urls.length}</Text>
                     </View>
                   );
                 })}
@@ -820,16 +831,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     color: "#fff",
   },
-  previewImageContainer: {
-    borderWidth: 1,
-    borderColor: "#444",
-    borderRadius: 8,
-    overflow: "hidden",
-  },
-  previewImage: {
-    width: "100%",
-    height: 200,
-    backgroundColor: "#444",
+  previewCount: {
+    fontSize: 14,
+    color: "#ccc",
   },
   pdfContainer: {
     flex: 1,

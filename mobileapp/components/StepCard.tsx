@@ -180,6 +180,7 @@ export default function StepCard({
         documentType={upload || ""}
         onUploadComplete={!completed ? onContinue : undefined}
         hideDefaultButton
+        hidePreview={true}
       />
 
       {/* continue button, if no upload */}

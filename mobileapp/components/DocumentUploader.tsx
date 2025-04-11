@@ -1,4 +1,4 @@
-// components/DocumentUploader.tsx
+// components/DocumentUploader.tsx 
 import React, {
   useState,
   useEffect,
@@ -20,16 +20,17 @@ import { getStorage, uploadBytes, getDownloadURL } from "firebase/storage";
 import { ref as storageRefFn } from "firebase/storage";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db, storage } from "../services/firebaseConfig";
-import { getCurrentUser } from "../services/authService"; // “dummy user” provider
+import { getCurrentUser } from "../services/authService"; // "dummy user" provider
 
 interface DocumentUploaderProps {
-  documentType: string; // existing
-  applicationId?: string; // new, optional
-  stepIndex?: number; // new, optional
-  docName?: string; // new, optional (for display or storage)
-  onUpload?: (url: string) => void;
+  documentType: string;
+  applicationId?: string;
+  stepIndex?: number;
+  docName?: string;
+  onUpload?: (urls: string[]) => void;
   onUploadComplete?: () => void;
-  hideDefaultButton?: boolean; // new, optional
+  hideDefaultButton?: boolean;
+  hidePreview?: boolean;
 }
 
 function DocumentUploaderBase(
@@ -41,13 +42,14 @@ function DocumentUploaderBase(
     docName,
     onUpload,
     onUploadComplete,
+    hidePreview = false,
   }: DocumentUploaderProps,
   ref: React.Ref<any>
 ) {
-  const [fileUri, setFileUri] = useState<string | null>(null);
+  const [fileUris, setFileUris] = useState<string[]>([]);
 
   useEffect(() => {
-    const loadStoredFile = async () => {
+    const loadStoredFiles = async () => {
       const user = getCurrentUser();
       if (!user) return;
 
@@ -64,73 +66,12 @@ function DocumentUploaderBase(
       const docRef = doc(db, firestorePath);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
-        setFileUri(docSnap.data().url);
+        const data = docSnap.data();
+        setFileUris(data.urls || []);
       }
     };
-    loadStoredFile();
+    loadStoredFiles();
   }, [documentType, applicationId, stepIndex]);
-
-  // Provide a menu to pick different upload methods
-  const selectDocument = async () => {
-    Alert.alert(
-      "Upload Document",
-      "Choose how you want to upload your document:",
-      [
-        {
-          text: "Take Photo",
-          onPress: async () => {
-            const result = await ImagePicker.launchCameraAsync({
-              mediaTypes: ["images"],
-              allowsEditing: true,
-              quality: 1,
-            });
-            if (!result.canceled && result.assets.length > 0) {
-              handleUpload(result.assets[0].uri);
-            }
-          },
-        },
-        {
-          text: "Choose from Gallery",
-          onPress: async () => {
-            const result = await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ["images"],
-              allowsEditing: true,
-              quality: 1,
-            });
-            if (!result.canceled && result.assets.length > 0) {
-              handleUpload(result.assets[0].uri);
-            }
-          },
-        },
-        {
-          text: "Choose File (PDF, DOC, etc.)",
-          onPress: async () => {
-            const result = await DocumentPicker.getDocumentAsync({
-              // You can restrict to PDF or docs only:
-              // e.g., type: "application/pdf"
-              // or allow all file types:
-              type: "*/*",
-              copyToCacheDirectory: true,
-            });
-            // ✅ Check if the user actually selected a file
-            if (result.assets && result.assets.length > 0) {
-              handleUpload(result.assets[0].uri); // ✅ Use assets[0].uri instead of result.uri
-            } else {
-              console.log("User cancelled document picking");
-            }
-          },
-        }
-      ],
-      {
-        cancelable: true
-      }
-    );
-  };
-
-  // useImperativeHandle to expose a method to the parent component
-  useImperativeHandle(ref, () => ({
-    selectDocument,
-  }));
 
   const handleUpload = async (localUri: string) => {
     try {
@@ -148,14 +89,12 @@ function DocumentUploaderBase(
       let firestorePath = `users/${user.uid}/documents`;
       let storagePath = `users/${user.uid}/documents`;
 
-      // If we have an applicationId, store inside that application’s path
+      // If we have an applicationId, store inside that application's path
       if (applicationId) {
-        // If we also have stepIndex, store under steps/{stepIndex}/documents
         if (typeof stepIndex === "number") {
           firestorePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
           storagePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
         } else {
-          // Just store it under applications/{applicationId}/documents
           firestorePath = `users/${user.uid}/applications/${applicationId}/documents`;
           storagePath = `users/${user.uid}/applications/${applicationId}/documents`;
         }
@@ -163,62 +102,183 @@ function DocumentUploaderBase(
 
       // Compose the full reference paths
       const docRef = doc(db, firestorePath, docId);
-      const storageRef = storageRefFn(storage, `${storagePath}/${docId}`);
-
-      // printing docRef and storageRef as strings
-      console.log("docRef as a string:", docRef.path);
+      const storageRef = storageRefFn(storage, `${storagePath}/${docId}_${Date.now()}_${Math.random().toString(36).substring(7)}`);
 
       // Upload the file to Firebase Storage
       await uploadBytes(storageRef, blob);
       // Get the public download URL
       const downloadURL = await getDownloadURL(storageRef);
 
+      // Get existing document data
+      const docSnap = await getDoc(docRef);
+      const existingData = docSnap.exists() ? docSnap.data() : { urls: [] };
+
+      // Update the URLs array
+      const updatedUrls = [...(existingData.urls || []), downloadURL];
+
       // Save metadata to Firestore
       await setDoc(
         docRef,
         {
-          url: downloadURL,
-          name: docName || "", // store the name (if any)
-          type: documentType, // store the type too
+          urls: updatedUrls,
+          name: docName || "",
+          type: documentType,
           updatedAt: Date.now(),
         },
         { merge: true }
       );
 
-      // Update local state with the newly uploaded URL
-      setFileUri(downloadURL);
-
-      // If the parent passed an onUpload callback, call it now
+      // Update local state
+      setFileUris(updatedUrls);
       if (onUpload) {
-        onUpload(downloadURL);
+        onUpload(updatedUrls);
       }
       if (onUploadComplete) {
         onUploadComplete();
       }
-    } catch (err) {
-      console.error("Failed to upload document:", err);
+    } catch (error) {
+      console.error("Error uploading document:", error);
+      Alert.alert("Error", "Failed to upload document");
     }
   };
 
+  const handleDelete = async (index: number) => {
+    try {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      let firestorePath = `users/${user.uid}/documents/${documentType}`;
+
+      if (applicationId) {
+        if (typeof stepIndex === "number") {
+          firestorePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents/${documentType}`;
+        } else {
+          firestorePath = `users/${user.uid}/applications/${applicationId}/documents/${documentType}`;
+        }
+      }
+
+      const docRef = doc(db, firestorePath);
+      const docSnap = await getDoc(docRef);
+      
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        const updatedUrls = [...data.urls];
+        updatedUrls.splice(index, 1);
+
+        await setDoc(
+          docRef,
+          {
+            urls: updatedUrls,
+            name: docName || "",
+            type: documentType,
+            updatedAt: Date.now(),
+          },
+          { merge: true }
+        );
+
+        setFileUris(updatedUrls);
+        if (onUpload) {
+          onUpload(updatedUrls);
+        }
+      }
+    } catch (error) {
+      console.error("Error deleting document:", error);
+      Alert.alert("Error", "Failed to delete document");
+    }
+  };
+
+  // Provide a menu to pick different upload methods
+  const selectDocument = async () => {
+    Alert.alert(
+      "Upload Document",
+      "Choose how you want to upload your document:",
+      [
+        {
+          text: "Take Photo",
+          onPress: async () => {
+            const result = await ImagePicker.launchCameraAsync({
+              mediaTypes: ImagePicker.MediaTypeOptions.Images,
+              allowsEditing: true,
+              quality: 1,
+            });
+            if (!result.canceled && result.assets.length > 0) {
+              handleUpload(result.assets[0].uri);
+            }
+          },
+        },
+        {
+          text: "Choose from Gallery",
+          onPress: async () => {
+            const result = await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ImagePicker.MediaTypeOptions.Images,
+              quality: 1,
+              allowsMultipleSelection: true,
+              selectionLimit: 10,
+            });
+            if (!result.canceled && result.assets.length > 0) {
+              const uploadPromises = result.assets.map(asset => handleUpload(asset.uri));
+              await Promise.all(uploadPromises);
+            }
+          },
+        },
+        {
+          text: "Choose File (PDF, DOC, etc.)",
+          onPress: async () => {
+            const result = await DocumentPicker.getDocumentAsync({
+              type: "*/*",
+              copyToCacheDirectory: true,
+            });
+            if (result.assets && result.assets.length > 0) {
+              handleUpload(result.assets[0].uri);
+            } else {
+              console.log("User cancelled document picking");
+            }
+          },
+        }
+      ],
+      {
+        cancelable: true
+      }
+    );
+  };
+
+  // useImperativeHandle to expose a method to the parent component
+  useImperativeHandle(ref, () => ({
+    selectDocument,
+  }));
+
   return (
-    <View style={styles.wrapper}>
+    <View style={styles.container}>
       {!hideDefaultButton && (
-        <TouchableOpacity style={styles.uploadButton} onPress={selectDocument}>
-          <Text style={styles.uploadButtonText}>
-            {fileUri ? "Change Document" : "Upload"}
-          </Text>
+        <TouchableOpacity
+          style={styles.uploadButton}
+          onPress={selectDocument}
+        >
+          <Text style={styles.uploadButtonText}>Upload {documentType}</Text>
         </TouchableOpacity>
       )}
 
-      {fileUri && fileUri.endsWith(".pdf") && (
-        <Text style={{ marginTop: 10 }}>PDF Uploaded</Text>
+      {!hidePreview && fileUris.length > 0 && (
+        <View style={styles.previewContainer}>
+          {fileUris.map((uri, index) => (
+            <View key={index} style={styles.previewItem}>
+              <Image source={{ uri }} style={styles.previewImage} />
+              <TouchableOpacity
+                style={styles.deleteButton}
+                onPress={() => handleDelete(index)}
+              >
+                <Text style={styles.deleteButtonText}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
+  container: {
     alignItems: "center",
     padding: 0,
   },
@@ -233,6 +293,30 @@ const styles = StyleSheet.create({
   uploadButtonText: {
     color: "#000",
     fontSize: 14,
+  },
+  previewContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 10,
+  },
+  previewItem: {
+    margin: 5,
+    alignItems: 'center',
+  },
+  previewImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 8,
+  },
+  deleteButton: {
+    backgroundColor: '#ff4444',
+    padding: 5,
+    borderRadius: 5,
+    marginTop: 5,
+  },
+  deleteButtonText: {
+    color: '#fff',
+    fontSize: 12,
   },
 });
 
