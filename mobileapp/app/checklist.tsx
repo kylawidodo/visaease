@@ -559,7 +559,7 @@ export default function Checklist() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.scrollView}>
+    <ScrollView nestedScrollEnabled={true} contentContainerStyle={styles.scrollView}>
       {/* Vertical line connecting steps */}
       <View style={[styles.fullLine, { left: lineX }]} />
       <View style={styles.container}>
