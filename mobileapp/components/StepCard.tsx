@@ -135,7 +135,7 @@ export default function StepCard({
 
       {isDropdownOpen && (
         <View style={styles.dropdownList}>
-          <ScrollView style={styles.scrollView}>
+          <ScrollView nestedScrollEnabled={true} style={styles.scrollView}>
             {dropdown!.map((item, index) => (
               <TouchableOpacity
                 key={index}
