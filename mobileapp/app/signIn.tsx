@@ -6,6 +6,7 @@ import {
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../services/firebaseConfig";  
 import { useRouter } from "expo-router";
+import { isUserOnboarded } from "../services/authService";
 
 export default function SignInScreen() {
   const [email, setEmail] = useState("");
@@ -28,8 +29,14 @@ export default function SignInScreen() {
         // log in existing user
         await signInWithEmailAndPassword(auth, email, password);
       }
-      // If successful, router.replace("/onboarding") to check if they need onboarding
-      router.replace("/onboarding");
+      
+      // Check if user is onboarded
+      const onboarded = await isUserOnboarded();
+      if (!onboarded) {
+        router.replace("/onboarding");
+      } else {
+        router.replace("/(tabs)/applications");
+      }
     } catch (err: any) {
       Alert.alert("Authentication Error", err.message);
     }

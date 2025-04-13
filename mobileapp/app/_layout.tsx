@@ -32,7 +32,7 @@ export default function Layout() {
             console.log("🚦 Not onboarded => going to /onboarding");
             router.replace("/onboarding");
           } else {
-            console.log("✅ Already onboarded => / (tabs)/applications or wherever");
+            console.log("✅ Already onboarded => / (tabs)/applications");
             router.replace("/(tabs)/applications");
           }
         } catch (err) {
