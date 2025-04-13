@@ -45,6 +45,8 @@ export default function DocumentsScreen() {
     useState(false);
   const router = useRouter();
 
+  let isPrintCanceled: boolean = true;
+
   // // Override default back button behavior
   // useEffect(() => {
   //   navigation.setOptions({
@@ -114,7 +116,9 @@ export default function DocumentsScreen() {
 
   // Generate HTML for print preview and printing
   const generatePrintContent = () => {
-    const uploadedDocs = documents.filter((doc) => documentImages[doc.key] && documentImages[doc.key]!.length > 0);
+    const uploadedDocs = documents.filter(
+      (doc) => documentImages[doc.key] && documentImages[doc.key]!.length > 0
+    );
 
     if (uploadedDocs.length === 0) {
       Alert.alert(
@@ -144,12 +148,12 @@ export default function DocumentsScreen() {
     uploadedDocs.forEach((doc, index) => {
       const isLastItem = index === uploadedDocs.length - 1;
       const urls = documentImages[doc.key] || [];
-      
+
       htmlContent += `
         <div class="document-container">
           <div class="document-title">${doc.name}</div>
       `;
-      
+
       urls.forEach((url, urlIndex) => {
         const isLastUrl = urlIndex === urls.length - 1;
         htmlContent += `
@@ -157,7 +161,7 @@ export default function DocumentsScreen() {
           ${!isLastUrl ? '<div class="page-break"></div>' : ""}
         `;
       });
-      
+
       htmlContent += `
           ${!isLastItem ? '<div class="page-break"></div>' : ""}
         </div>
@@ -202,6 +206,8 @@ export default function DocumentsScreen() {
 
   // Handle actual printing
   const handlePrint = async (shouldShare = false) => {
+    isPrintCanceled = false;
+    console.log("HandlePrint Set value: " + isPrintCanceled);
     setIsLoading(true);
     try {
       const htmlContent = generatePrintContent();
@@ -237,14 +243,17 @@ export default function DocumentsScreen() {
         }
       }
     } catch (error) {
-      console.error("Print error:", error);
-      Alert.alert(
-        "Print Error",
-        "An error occurred while trying to print the documents."
-      );
+      if (!isPrintCanceled) {
+        console.log("Print action was canceled." + isPrintCanceled);
+        console.error("Print error:", error);
+        Alert.alert(
+          "Print Error",
+          "An error occurred while trying to print the documents."
+        );
+      }
     } finally {
       setIsLoading(false);
-      setIsPrintActionModalVisible(false); // Close the print action modal
+      handlePrintModalClose();
     }
   };
 
@@ -256,6 +265,8 @@ export default function DocumentsScreen() {
   // Handle second modal close
   const handlePrintModalClose = () => {
     // Just close the print action modal without affecting the preview modal
+    isPrintCanceled = true;
+    console.log("Set value: " + isPrintCanceled);
     setIsPrintActionModalVisible(false);
   };
 
@@ -293,7 +304,9 @@ export default function DocumentsScreen() {
                     })
                   }
                 >
-                  <Text style={styles.statusText}>View ({documentImages[doc.key]!.length})</Text>
+                  <Text style={styles.statusText}>
+                    View ({documentImages[doc.key]!.length})
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -370,8 +383,10 @@ export default function DocumentsScreen() {
                       <Text style={styles.previewTitle}>{doc.name}</Text>
                       {documentImages[doc.key] && (
                         <View style={styles.previewImageContainer}>
-                          <Image 
-                            source={{ uri: documentImages[doc.key]![0] || undefined }}
+                          <Image
+                            source={{
+                              uri: documentImages[doc.key]![0] || undefined,
+                            }}
                             style={styles.previewImage}
                             resizeMode="contain"
                           />
@@ -456,7 +471,9 @@ export default function DocumentsScreen() {
 
               <TouchableOpacity
                 style={[styles.actionModalButton, styles.confirmButton]}
-                onPress={() => handlePrint(false)}
+                onPress={() => {
+                  handlePrint(false);
+                }}
                 disabled={isLoading}
               >
                 <Text style={styles.actionModalButtonText}>
