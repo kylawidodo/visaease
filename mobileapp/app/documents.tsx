@@ -1,5 +1,5 @@
 // app/documents.tsx
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
@@ -39,13 +39,12 @@ export default function DocumentsScreen() {
   }>({});
   const [previewVisible, setPreviewVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "pdf">("list");
   const [isPrintActionModalVisible, setIsPrintActionModalVisible] =
     useState(false);
   const router = useRouter();
-
-  let isPrintCanceled: boolean = true;
 
   // // Override default back button behavior
   // useEffect(() => {
@@ -206,8 +205,6 @@ export default function DocumentsScreen() {
 
   // Handle actual printing
   const handlePrint = async (shouldShare = false) => {
-    isPrintCanceled = false;
-    console.log("HandlePrint Set value: " + isPrintCanceled);
     setIsLoading(true);
     try {
       const htmlContent = generatePrintContent();
@@ -243,14 +240,11 @@ export default function DocumentsScreen() {
         }
       }
     } catch (error) {
-      if (!isPrintCanceled) {
-        console.log("Print action was canceled." + isPrintCanceled);
-        console.error("Print error:", error);
-        Alert.alert(
-          "Print Error",
-          "An error occurred while trying to print the documents."
-        );
-      }
+      console.log("Print error:", error);
+      // Alert.alert(
+      //   "Print Error",
+      //   "An error occurred while trying to print the documents."
+      // );
     } finally {
       setIsLoading(false);
       handlePrintModalClose();
@@ -265,8 +259,6 @@ export default function DocumentsScreen() {
   // Handle second modal close
   const handlePrintModalClose = () => {
     // Just close the print action modal without affecting the preview modal
-    isPrintCanceled = true;
-    console.log("Set value: " + isPrintCanceled);
     setIsPrintActionModalVisible(false);
   };
 
@@ -425,21 +417,29 @@ export default function DocumentsScreen() {
             <View style={styles.modalButtonsRow}>
               <TouchableOpacity
                 style={[styles.modalButton, styles.shareButton]}
-                onPress={() => handlePrint(true)}
+                onPress={() => {
+                  handlePrint(true);
+                  setIsPrinting(false);
+                }}
                 disabled={isLoading}
               >
                 <Text style={styles.modalButtonText}>
-                  {isLoading ? "Processing..." : "Share PDF"}
+                  {isLoading && !isPrinting ? "Processing..." : "Share PDF"}
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[styles.modalButton, styles.printActionButton]}
-                onPress={() => handlePrint(false)}
+                onPress={() => {
+                  handlePrint(false);
+                  setIsPrinting(true);
+                }}
                 disabled={isLoading}
               >
                 <Text style={styles.modalButtonText}>
-                  {isLoading ? "Processing..." : "Print Documents"}
+                  {isLoading && isPrinting
+                    ? "Processing..."
+                    : "Print Documents"}
                 </Text>
               </TouchableOpacity>
             </View>
