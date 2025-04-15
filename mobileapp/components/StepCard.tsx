@@ -13,6 +13,9 @@ import React, { useState, useRef } from "react";
 import { useRouter } from "expo-router";
 import DocumentUploader from "./DocumentUploader";
 import { Ionicons } from "@expo/vector-icons";
+import { Platform } from "react-native";
+import * as FileSystem from "expo-file-system";
+import * as Sharing from "expo-sharing";
 
 export default function StepCard({
   completed,
@@ -29,7 +32,7 @@ export default function StepCard({
   onDropdownSelect,
   applicationId,
   stepIndex,
-  visible, 
+  visible,
   childSteps,
   dropdownResponse,
   uploadedDocs = [],
@@ -60,6 +63,31 @@ export default function StepCard({
       console.error("Failed to open the link:", err)
     );
     onContinue!(); // Call onContinue after attempting to open the link
+  };
+
+  const handleDownload = async (url: string) => {
+    if (Platform.OS === "ios") {
+      console.log("Downloading on iOS...");
+      const fileName = url.split("/").pop() || "downloadedFile.pdf";
+
+      const targetUri = FileSystem.documentDirectory + fileName;
+
+      try {
+        await FileSystem.downloadAsync(url, targetUri);
+      } catch (error) {
+        console.error("Error downloading file:", error);
+      }
+      console.log("File downloaded to:", targetUri);
+
+      const imageFileExts = ["jpg", "png", "gif", "heic", "webp", "bmp"];
+
+      if (imageFileExts.every((x) => !targetUri.endsWith(x))) {
+        const UTI = "public.item";
+        const shareResult = await Sharing.shareAsync(targetUri, { UTI });
+      }
+    } else {
+      handleLinkPress(url);
+    }
   };
 
   return (
@@ -99,7 +127,7 @@ export default function StepCard({
       {downloadLink && (
         <TouchableOpacity
           style={[styles.linkButton, completed && styles.disabledButton]}
-          onPress={() => (completed ? null : handleLinkPress(downloadLink!))}
+          onPress={() => (completed ? null : handleDownload(downloadLink!))}
           disabled={completed}
         >
           <Text style={[styles.linkText, completed && styles.disabledText]}>
