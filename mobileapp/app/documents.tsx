@@ -1,5 +1,5 @@
 // app/documents.tsx
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
@@ -39,6 +39,7 @@ export default function DocumentsScreen() {
   }>({});
   const [previewVisible, setPreviewVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "pdf">("list");
   const [isPrintActionModalVisible, setIsPrintActionModalVisible] =
@@ -114,7 +115,9 @@ export default function DocumentsScreen() {
 
   // Generate HTML for print preview and printing
   const generatePrintContent = () => {
-    const uploadedDocs = documents.filter((doc) => documentImages[doc.key] && documentImages[doc.key]!.length > 0);
+    const uploadedDocs = documents.filter(
+      (doc) => documentImages[doc.key] && documentImages[doc.key]!.length > 0
+    );
 
     if (uploadedDocs.length === 0) {
       Alert.alert(
@@ -144,12 +147,12 @@ export default function DocumentsScreen() {
     uploadedDocs.forEach((doc, index) => {
       const isLastItem = index === uploadedDocs.length - 1;
       const urls = documentImages[doc.key] || [];
-      
+
       htmlContent += `
         <div class="document-container">
           <div class="document-title">${doc.name}</div>
       `;
-      
+
       urls.forEach((url, urlIndex) => {
         const isLastUrl = urlIndex === urls.length - 1;
         htmlContent += `
@@ -157,7 +160,7 @@ export default function DocumentsScreen() {
           ${!isLastUrl ? '<div class="page-break"></div>' : ""}
         `;
       });
-      
+
       htmlContent += `
           ${!isLastItem ? '<div class="page-break"></div>' : ""}
         </div>
@@ -237,14 +240,14 @@ export default function DocumentsScreen() {
         }
       }
     } catch (error) {
-      console.error("Print error:", error);
-      Alert.alert(
-        "Print Error",
-        "An error occurred while trying to print the documents."
-      );
+      console.log("Print error:", error);
+      // Alert.alert(
+      //   "Print Error",
+      //   "An error occurred while trying to print the documents."
+      // );
     } finally {
       setIsLoading(false);
-      setIsPrintActionModalVisible(false); // Close the print action modal
+      handlePrintModalClose();
     }
   };
 
@@ -293,7 +296,9 @@ export default function DocumentsScreen() {
                     })
                   }
                 >
-                  <Text style={styles.statusText}>View ({documentImages[doc.key]!.length})</Text>
+                  <Text style={styles.statusText}>
+                    View ({documentImages[doc.key]!.length})
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -370,8 +375,10 @@ export default function DocumentsScreen() {
                       <Text style={styles.previewTitle}>{doc.name}</Text>
                       {documentImages[doc.key] && (
                         <View style={styles.previewImageContainer}>
-                          <Image 
-                            source={{ uri: documentImages[doc.key]![0] || undefined }}
+                          <Image
+                            source={{
+                              uri: documentImages[doc.key]![0] || undefined,
+                            }}
                             style={styles.previewImage}
                             resizeMode="contain"
                           />
@@ -410,21 +417,29 @@ export default function DocumentsScreen() {
             <View style={styles.modalButtonsRow}>
               <TouchableOpacity
                 style={[styles.modalButton, styles.shareButton]}
-                onPress={() => handlePrint(true)}
+                onPress={() => {
+                  handlePrint(true);
+                  setIsPrinting(false);
+                }}
                 disabled={isLoading}
               >
                 <Text style={styles.modalButtonText}>
-                  {isLoading ? "Processing..." : "Share PDF"}
+                  {isLoading && !isPrinting ? "Processing..." : "Share PDF"}
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[styles.modalButton, styles.printActionButton]}
-                onPress={() => handlePrint(false)}
+                onPress={() => {
+                  handlePrint(false);
+                  setIsPrinting(true);
+                }}
                 disabled={isLoading}
               >
                 <Text style={styles.modalButtonText}>
-                  {isLoading ? "Processing..." : "Print Documents"}
+                  {isLoading && isPrinting
+                    ? "Processing..."
+                    : "Print Documents"}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -456,7 +471,9 @@ export default function DocumentsScreen() {
 
               <TouchableOpacity
                 style={[styles.actionModalButton, styles.confirmButton]}
-                onPress={() => handlePrint(false)}
+                onPress={() => {
+                  handlePrint(false);
+                }}
                 disabled={isLoading}
               >
                 <Text style={styles.actionModalButtonText}>
