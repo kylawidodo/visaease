@@ -7,6 +7,7 @@ import {
   ScrollView,
   Button,
   TouchableOpacity,
+  Alert,
 } from "react-native";
 import { StepCardProps } from "@/types/StepCardProps";
 import React, { useState, useRef } from "react";
@@ -74,16 +75,22 @@ export default function StepCard({
 
       try {
         await FileSystem.downloadAsync(url, targetUri);
+
+        console.log("File downloaded to:", targetUri);
+
+        const imageFileExts = ["jpg", "png", "gif", "heic", "webp", "bmp"];
+
+        if (imageFileExts.every((x) => !targetUri.endsWith(x))) {
+          const UTI = "public.item";
+          const shareResult = await Sharing.shareAsync(targetUri, { UTI });
+        }
+        onContinue!();
       } catch (error) {
-        console.error("Error downloading file:", error);
-      }
-      console.log("File downloaded to:", targetUri);
-
-      const imageFileExts = ["jpg", "png", "gif", "heic", "webp", "bmp"];
-
-      if (imageFileExts.every((x) => !targetUri.endsWith(x))) {
-        const UTI = "public.item";
-        const shareResult = await Sharing.shareAsync(targetUri, { UTI });
+        console.error("Error storing file on device", error);
+        Alert.alert(
+          "Download Error",
+          "There was an error storing the file on your device."
+        );
       }
     } else {
       handleLinkPress(url);
