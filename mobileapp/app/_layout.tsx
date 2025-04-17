@@ -49,6 +49,7 @@ export default function Layout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* ✅ Wrap everything */}
+
       {isCheckingAuth ? (
         <Stack screenOptions={{ headerShown: false, gestureEnabled: false }}>
           <Stack.Screen name="signIn" />
