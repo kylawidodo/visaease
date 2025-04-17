@@ -1,18 +1,26 @@
 // mobileapp/app/signIn.tsx
 import React, { useState } from "react";
 import {
-  StyleSheet, Text, View, TextInput, TouchableOpacity, Alert
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  Alert,
 } from "react-native";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../services/firebaseConfig";  
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
+import { auth } from "../services/firebaseConfig";
 import { useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isUserOnboarded } from "../services/authService";
 
 export default function SignInScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
-
   const router = useRouter();
 
   const handleAuthAction = async () => {
@@ -23,13 +31,14 @@ export default function SignInScreen() {
 
     try {
       if (isSignUp) {
-        // create new user
         await createUserWithEmailAndPassword(auth, email, password);
       } else {
-        // log in existing user
         await signInWithEmailAndPassword(auth, email, password);
       }
-      
+
+      // ✅ Save login state persistently
+      await AsyncStorage.setItem("isLoggedIn", "true");
+
       // Check if user is onboarded
       const onboarded = await isUserOnboarded();
       if (!onboarded) {
@@ -44,7 +53,9 @@ export default function SignInScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.header}>{isSignUp ? "Create Account" : "Login"}</Text>
+      <Text style={styles.header}>
+        {isSignUp ? "Create Account" : "Login"}
+      </Text>
 
       <TextInput
         style={styles.input}
@@ -72,15 +83,16 @@ export default function SignInScreen() {
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => setIsSignUp(!isSignUp)}>
-        <Text style={{ color: "blue", marginTop: 15 }}>
-          {isSignUp ? "Already have an account? Log In" : "Need an account? Sign Up"}
+        <Text style={styles.linkText}>
+          {isSignUp
+            ? "Already have an account? Log In"
+            : "Need an account? Sign Up"}
         </Text>
       </TouchableOpacity>
     </View>
   );
 }
 
-// Just rough styling
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -110,5 +122,9 @@ const styles = StyleSheet.create({
   buttonText: {
     color: "#000",
     fontWeight: "bold",
+  },
+  linkText: {
+    color: "blue",
+    marginTop: 15,
   },
 });

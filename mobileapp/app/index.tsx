@@ -1,3 +1,4 @@
+// mobileapp/app/index.tsx
 import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import { Link } from 'expo-router';
 

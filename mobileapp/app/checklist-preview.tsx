@@ -17,12 +17,13 @@ import {
   doc,
   setDoc,
   serverTimestamp,
+  getDoc,
 } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import uuid from "react-native-uuid";
 import { visaChecklists } from "@/data/visaChecklists";
-import countries from "@/data/countries";
+import destinationCountries from "@/data/countries";
 
 export default function ChecklistPreview() {
   const { country: countryParam, visaType: visaTypeParam } =
@@ -35,11 +36,13 @@ export default function ChecklistPreview() {
   const [loading, setLoading] = useState(false);
   const [existingApps, setExistingApps] = useState<any[]>([]);
   const [canStartNew, setCanStartNew] = useState(false);
+  const [passportCountry, setPassportCountry] = useState<string>("");
+  const [visaRequirement, setVisaRequirement] = useState<any>(null);
 
   const router = useRouter();
 
   useEffect(() => {
-    const fetchApplications = async () => {
+    const fetchUserData = async () => {
       setLoading(true);
       const user = getCurrentUser();
       if (!user || !country || !visaType) {
@@ -48,6 +51,22 @@ export default function ChecklistPreview() {
       }
 
       try {
+        // Fetch user's passport country
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (userDocSnap.exists()) {
+          const userData = userDocSnap.data();
+          setPassportCountry(userData.passportCountry);
+          
+          // Get visa requirement for the user's passport country
+          const countryData = destinationCountries.find(c => c.name === country);
+          if (countryData) {
+            const requirement = countryData.visaRequirements[userData.passportCountry];
+            setVisaRequirement(requirement);
+          }
+        }
+
+        // Fetch existing applications
         const appsRef = collection(db, "users", user.uid, "applications");
         const q = query(
           appsRef,
@@ -64,19 +83,18 @@ export default function ChecklistPreview() {
 
         setExistingApps(apps);
 
-        // Allow starting a new application only if all previous ones are Approved or Denied
         const allCompleted = apps.every(
           (app) => app.status === "Approved" || app.status === "Denied"
         );
         setCanStartNew(allCompleted);
       } catch (err) {
-        console.error("Error fetching applications:", err);
+        console.error("Error fetching data:", err);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchApplications();
+    fetchUserData();
   }, [country, visaType]);
 
   const getTemplateKey = () => {
@@ -105,7 +123,7 @@ export default function ChecklistPreview() {
       }
 
       // Find the country code from our countries data
-      const countryData = countries.find(c => c.name === country);
+      const countryData = destinationCountries.find(c => c.name === country);
       const countryCode = countryData?.isoCode || "";
 
       await setDoc(doc(db, "users", user.uid, "applications", applicationId), {
@@ -113,12 +131,12 @@ export default function ChecklistPreview() {
         country,
         countryCode,
         createdAt: new Date().toISOString(),
-        submittedAt: serverTimestamp(), // Store fixed timestamp
+        submittedAt: serverTimestamp(),
         isActive: true,
         templateKey,
         status: "In Progress",
       });
-      // found on StackOverflow
+      
       router.dismissAll();
       router.replace("/(tabs)/applications");
       router.push(`/checklist?applicationId=${applicationId}`);
@@ -128,21 +146,44 @@ export default function ChecklistPreview() {
     }
   };
 
-  // Retrieve the correct checklist based on country and visa type
-  const checklist = visaChecklists?.[country]?.[visaType] || [];
-
-  // Separate general steps from document uploads
-  const generalSteps = checklist.filter((step) => !step.upload).slice(0, 6);
-  const uploadSteps = checklist.filter((step) => step.upload);
-
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#007AFF" />
-        <Text style={styles.loadingText}>Checking applications...</Text>
+        <Text style={styles.loadingText}>Loading visa information...</Text>
       </View>
     );
   }
+
+  // If visa is free for the user's passport country
+  if (visaRequirement?.visaType === "Visa-Free") {
+    return (
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.title}>
+          Visa-Free Entry to {country}
+        </Text>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Good News!</Text>
+          <Text style={styles.stepText}>
+            As a holder of a {passportCountry} passport, you are eligible for visa-free entry to {country}.
+          </Text>
+          {visaRequirement.stayDuration && (
+            <Text style={styles.stepText}>
+              You can stay for up to {visaRequirement.stayDuration} days.
+            </Text>
+          )}
+          <Text style={styles.stepText}>
+            No additional visa application is required. You're all set to travel!
+          </Text>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  // If visa is required, show the checklist
+  const checklist = visaChecklists?.[country]?.[visaType] || [];
+  const generalSteps = checklist.filter((step) => !step.upload).slice(0, 6);
+  const uploadSteps = checklist.filter((step) => step.upload);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -150,7 +191,6 @@ export default function ChecklistPreview() {
         {visaType} Checklist for {country}
       </Text>
 
-      {/* General Steps Section (Always Visible) */}
       {generalSteps.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>General Steps</Text>
@@ -162,7 +202,6 @@ export default function ChecklistPreview() {
         </View>
       )}
 
-      {/* Documents to Upload Section (Always Visible) */}
       {uploadSteps.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Documents to Upload</Text>
@@ -175,7 +214,6 @@ export default function ChecklistPreview() {
         </View>
       )}
 
-      {/* Existing Applications */}
       {existingApps.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Existing Applications</Text>
@@ -202,7 +240,6 @@ export default function ChecklistPreview() {
         </View>
       )}
 
-      {/* Start a New Application Button (Only If All Previous Apps Are Approved or Denied) */}
       {canStartNew && (
         <TouchableOpacity
           style={styles.saveButton}

@@ -1,3 +1,4 @@
+// mobileapp/app/(tabs)/profile.tsx
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
@@ -10,6 +11,8 @@ import {
   ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { signOut } from "firebase/auth";
+import { auth } from "../../services/firebaseConfig";
 import { useFocusEffect } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
@@ -492,6 +495,22 @@ export default function ProfileScreen() {
         onPress={() => router.push("/documents")}
       >
         <Text style={styles.buttonText}>My Documents ▶</Text>
+      </TouchableOpacity>
+
+      {/* LOGOUT Button */}
+      <TouchableOpacity
+        style={[styles.button, { backgroundColor: "#FF6961" }]} // red logout
+        onPress={async () => {
+          try {
+            await signOut(auth);          // clears AsyncStorage token
+            router.replace("/signIn");    // immediate UX feedback
+            // no need to clear AsyncStorage keys manually; signOut removed auth data.
+          } catch (e) {
+            Alert.alert("Logout failed", String(e));
+          }
+        }}
+      >
+        <Text style={[styles.buttonText, { color: "#fff" }]}>Log Out</Text>
       </TouchableOpacity>
     </View>
   );

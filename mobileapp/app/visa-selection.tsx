@@ -1,16 +1,26 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
-  View, Text, StyleSheet, TouchableOpacity, ScrollView 
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert 
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { visaData } from "@/data/visaData"; // ✅ Import visa data
+
 import { AntDesign } from "@expo/vector-icons";
+
+import { visaData } from "@/data/visaData";
+import destinationCountries from "@/data/countries";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/services/firebaseConfig";
+import { getCurrentUser } from "@/services/authService";
 
 export default function VisaSelectionScreen() {
   const { country: countryParam } = useLocalSearchParams();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const country = Array.isArray(countryParam) ? countryParam[0] : countryParam;
-    const router = useRouter();
+  const router = useRouter();
+
+  const [passportCountry, setPassportCountry] = useState<string>("");
+  const [visaRequirement, setVisaRequirement] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   // Get visa options for the selected country, or set an empty array if not found
   const visas = visaData[country as string] || [];
@@ -19,15 +29,121 @@ export default function VisaSelectionScreen() {
     visas.length > 0 ? "" : "No Visa Data Available"
   );
 
-  console.log("Country Param:", countryParam);
-console.log("Parsed Country:", country);
-console.log("Visa Data for Country:", visaData[country]);
+  useEffect(() => {
+    const fetchUserData = async () => {
+      const user = getCurrentUser();
+      if (!user) {
+        setLoading(false);
+        return;
+      }
 
+      try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        
+        if (userDocSnap.exists()) {
+          const userData = userDocSnap.data();
+          setPassportCountry(userData.passportCountry);
+          
+          // Get visa requirement for the user's passport country
+          const countryData = destinationCountries.find(c => c.name === country);
+          if (countryData) {
+            const requirement = countryData.visaRequirements[userData.passportCountry];
+            setVisaRequirement(requirement);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, [country]);
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Loading visa information...</Text>
+      </View>
+    );
+  }
+
+  // If visa is free for the user's passport country
+  if (visaRequirement?.visaType === "Visa-Free") {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Visa-Free Entry to {country}</Text>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Good News!</Text>
+          <Text style={styles.descriptionText}>
+            As a holder of a {passportCountry} passport, you are eligible for visa-free entry to {country}.
+          </Text>
+          {visaRequirement.stayDuration && (
+            <Text style={styles.descriptionText}>
+              You can stay for up to {visaRequirement.stayDuration} days.
+            </Text>
+          )}
+          <Text style={styles.descriptionText}>
+            No additional visa application is required. You're all set to travel!
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  // If visa on arrival
+  if (visaRequirement?.visaType === "Visa on Arrival") {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Visa on Arrival for {country}</Text>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Visa on Arrival Available</Text>
+          <Text style={styles.descriptionText}>
+            As a holder of a {passportCountry} passport, you can obtain a visa upon arrival in {country}.
+          </Text>
+          {visaRequirement.stayDuration && (
+            <Text style={styles.descriptionText}>
+              You can stay for up to {visaRequirement.stayDuration} days.
+            </Text>
+          )}
+          <Text style={styles.descriptionText}>
+            Make sure to have all necessary documents ready for immigration.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  // If e-visa
+  if (visaRequirement?.visaType === "eVisa") {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>E-Visa for {country}</Text>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>E-Visa Available</Text>
+          <Text style={styles.descriptionText}>
+            As a holder of a {passportCountry} passport, you can apply for an e-visa to enter {country}.
+          </Text>
+          {visaRequirement.stayDuration && (
+            <Text style={styles.descriptionText}>
+              You can stay for up to {visaRequirement.stayDuration} days.
+            </Text>
+          )}
+          <Text style={styles.descriptionText}>
+            You can apply for your e-visa online before your trip.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  // If visa is required, show the visa selection options
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Visas for {country}</Text>
 
-      {/* Dropdown Menu */}
       {visas.length > 0 ? (
         <>
 
@@ -66,17 +182,16 @@ console.log("Visa Data for Country:", visaData[country]);
             </View>
           )}
 
-          {/* Visa Description */}
           <View style={styles.descriptionBox}>
             <Text style={styles.descriptionText}>
               {visas.find(v => v.name === selectedVisa)?.description || "No details available."}
             </Text>
           </View>
 
-          {/* ✅ See Checklist Button */}
           <TouchableOpacity 
             style={styles.applicationButton} 
-            onPress={() => router.push({ pathname: "/checklist-preview", params: { country, visaType: selectedVisa } })}          >
+            onPress={() => router.push({ pathname: "/checklist-preview", params: { country, visaType: selectedVisa } })}
+          >
             <Text style={styles.applicationButtonText}>Next</Text>
           </TouchableOpacity>
         </>
@@ -99,6 +214,24 @@ const styles = StyleSheet.create({
     color: "#ffd33d",
     textAlign: "center",
     marginBottom: 20,
+  },
+  section: {
+    backgroundColor: "#fff",
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 10,
+    color: "#333",
+  },
+  descriptionText: {
+    fontSize: 16,
+    color: "#333",
+    marginBottom: 10,
+    lineHeight: 24,
   },
   dropdownButton: {
     backgroundColor: "#F0F0F0",
@@ -139,27 +272,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   descriptionBox: {
-    backgroundColor: "#fff",
+    backgroundColor: "#F0F0F0",
     padding: 15,
     borderRadius: 8,
-    marginTop: 10,
-  },
-  descriptionText: {
-    fontSize: 16,
-    color: "#333",
-  },
-  noDataText: {
-    fontSize: 16,
-    color: "#fff",
-    textAlign: "center",
-    marginTop: 20,
+    marginBottom: 20,
   },
   applicationButton: {
-    backgroundColor: "#007AFF", // Blue button
-    paddingVertical: 12,
-    paddingHorizontal: 20,
+    backgroundColor: "#007AFF",
+    padding: 15,
     borderRadius: 8,
-    marginTop: 20,
     alignItems: "center",
   },
   applicationButtonText: {
@@ -169,5 +290,11 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     maxHeight: 100,
-  }
+  },
+  noDataText: {
+    color: "#fff",
+    fontSize: 16,
+    textAlign: "center",
+  },
+
 });

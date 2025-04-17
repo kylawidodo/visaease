@@ -7,12 +7,17 @@ import {
   ScrollView,
   Button,
   TouchableOpacity,
+  Alert,
 } from "react-native";
 import { StepCardProps } from "@/types/StepCardProps";
 import React, { useState, useRef } from "react";
 import { useRouter } from "expo-router";
 import DocumentUploader from "./DocumentUploader";
 import { Ionicons, AntDesign } from "@expo/vector-icons";
+import { Platform } from "react-native";
+import * as FileSystem from "expo-file-system";
+import * as Sharing from "expo-sharing";
+
 
 export default function StepCard({
   completed,
@@ -29,7 +34,7 @@ export default function StepCard({
   onDropdownSelect,
   applicationId,
   stepIndex,
-  visible, 
+  visible,
   childSteps,
   dropdownResponse,
   uploadedDocs = [],
@@ -62,8 +67,39 @@ export default function StepCard({
     onContinue!(); // Call onContinue after attempting to open the link
   };
 
+  const handleDownload = async (url: string) => {
+    if (Platform.OS === "ios") {
+      console.log("Downloading on iOS...");
+      const fileName = url.split("/").pop() || "downloadedFile.pdf";
+
+      const targetUri = FileSystem.documentDirectory + fileName;
+
+      try {
+        await FileSystem.downloadAsync(url, targetUri);
+
+        console.log("File downloaded to:", targetUri);
+
+        const imageFileExts = ["jpg", "png", "gif", "heic", "webp", "bmp"];
+
+        if (imageFileExts.every((x) => !targetUri.endsWith(x))) {
+          const UTI = "public.item";
+          const shareResult = await Sharing.shareAsync(targetUri, { UTI });
+        }
+        onContinue!();
+      } catch (error) {
+        console.error("Error storing file on device", error);
+        Alert.alert(
+          "Download Error",
+          "There was an error storing the file on your device."
+        );
+      }
+    } else {
+      handleLinkPress(url);
+    }
+  };
+
   return (
-    <View style={[styles.container, completed && styles.containerCompleted]}>
+    <>
       <View style={styles.header}>
         {/* Title */}
         <Text style={[styles.title, completed && styles.textCompleted]}>
@@ -71,7 +107,7 @@ export default function StepCard({
         </Text>
 
         {/* Checkmark Button */}
-        <TouchableOpacity
+        {/* <TouchableOpacity
           onPress={onContinue}
           style={styles.checkmarkContainer}
         >
@@ -85,7 +121,7 @@ export default function StepCard({
           >
             {completed ? "✓" : "○"}
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </View>
 
       {/* Subtitle */}
@@ -99,7 +135,7 @@ export default function StepCard({
       {downloadLink && (
         <TouchableOpacity
           style={[styles.linkButton, completed && styles.disabledButton]}
-          onPress={() => (completed ? null : handleLinkPress(downloadLink!))}
+          onPress={() => (completed ? null : handleDownload(downloadLink!))}
           disabled={completed}
         >
           <Text style={[styles.linkText, completed && styles.disabledText]}>
@@ -207,7 +243,7 @@ export default function StepCard({
           }}
         />
       )} */}
-    </View>
+    </>
   );
 }
 
