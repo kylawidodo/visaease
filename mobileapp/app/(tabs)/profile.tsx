@@ -1,3 +1,4 @@
+// mobileapp/app/(tabs)/profile.tsx
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
@@ -7,8 +8,11 @@ import {
   TextInput,
   StyleSheet,
   Alert,
+  ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { signOut } from "firebase/auth";
+import { auth } from "../../services/firebaseConfig";
 import { useFocusEffect } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
@@ -16,6 +20,26 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../../services/firebaseConfig";
 import { getCurrentUser } from "../../services/authService";
+import CountryFlag from "react-native-country-flag";
+
+interface Country {
+  name: string;
+  code: string;
+}
+const countries: Country[] = [
+  { name: "Australia", code: "AU" },
+  { name: "Brazil", code: "BR" },
+  { name: "Canada", code: "CA" },
+  { name: "Egypt", code: "EG" },
+  { name: "France", code: "FR" },
+  { name: "Indonesia", code: "ID" },
+  { name: "Netherlands", code: "NL" },
+  { name: "Panama", code: "PA" },
+  { name: "South Korea", code: "KR" },
+  { name: "Sweden", code: "SE" },
+  { name: "United Kingdom", code: "GB" },
+  { name: "United States", code: "US" },
+];
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -27,6 +51,8 @@ export default function ProfileScreen() {
     passportCountry: "",
     currentLocation: "",
   });
+  const [isPassportDropdownOpen, setIsPassportDropdownOpen] = useState(false);
+  const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
 
   const [isEditing, setIsEditing] = useState(false); // Toggle edit mode
   const [profileImage, setProfileImage] = useState(
@@ -34,6 +60,27 @@ export default function ProfileScreen() {
   );
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+
+  const togglePassportDropdown = () => {
+    setIsPassportDropdownOpen(!isPassportDropdownOpen);
+    setIsLocationDropdownOpen(false);
+  };
+
+  const toggleLocationDropdown = () => {
+    setIsLocationDropdownOpen(!isLocationDropdownOpen);
+    console.log("Location dropdown toggled: ", isLocationDropdownOpen);
+    setIsPassportDropdownOpen(false);
+  };
+
+  const selectPassport = (country: string) => {
+    handleChange("passportCountry", country);
+    setIsPassportDropdownOpen(false);
+  };
+
+  const selectLocation = (country: string) => {
+    handleChange("currentLocation", country);
+    setIsLocationDropdownOpen(false);
+  };
 
   // Load profile data from Firebase when component mounts or comes into focus
   useFocusEffect(
@@ -349,11 +396,38 @@ export default function ProfileScreen() {
         <View style={styles.infoField}>
           <Text style={styles.boldText}>Passport Country:</Text>
           {isEditing ? (
-            <TextInput
-              style={styles.input}
-              value={user.passportCountry}
-              onChangeText={(text) => handleChange("passportCountry", text)}
-            />
+            // <TextInput
+            //   style={styles.input}
+            //   value={user.passportCountry}
+            //   onChangeText={(text) => handleChange("passportCountry", text)}
+            // />
+            <View style={styles.dropdownContainer}>
+              <TouchableOpacity
+                style={[styles.dropdownSelection]}
+                onPress={togglePassportDropdown}
+              >
+                <Text>{user.passportCountry}</Text>
+              </TouchableOpacity>
+
+              {isPassportDropdownOpen && (
+                <View style={[styles.dropdownList]}>
+                  <ScrollView style={styles.scrollView}>
+                    {countries.map((country, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.dropdownItem}
+                        onPress={() => selectPassport(country.name)}
+                      >
+                        <Text style={styles.dropdownItemText}>
+                          <CountryFlag isoCode={country.code} size={13} />
+                          {" " + country.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+            </View>
           ) : (
             <Text style={styles.infoText}>{user.passportCountry}</Text>
           )}
@@ -362,11 +436,38 @@ export default function ProfileScreen() {
         <View style={styles.infoField}>
           <Text style={styles.boldText}>Current Location:</Text>
           {isEditing ? (
-            <TextInput
-              style={styles.input}
-              value={user.currentLocation}
-              onChangeText={(text) => handleChange("currentLocation", text)}
-            />
+            // <TextInput
+            //   style={styles.input}
+            //   value={user.currentLocation}
+            //   onChangeText={(text) => handleChange("currentLocation", text)}
+            // />
+            <View style={styles.dropdownContainer}>
+              <TouchableOpacity
+                style={[styles.dropdownSelection]}
+                onPress={toggleLocationDropdown}
+              >
+                <Text>{user.currentLocation}</Text>
+              </TouchableOpacity>
+
+              {isLocationDropdownOpen && (
+                <View style={[styles.dropdownList]}>
+                  <ScrollView style={styles.scrollView}>
+                    {countries.map((country, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.dropdownItem}
+                        onPress={() => selectLocation(country.name)}
+                      >
+                        <Text style={styles.dropdownItemText}>
+                          <CountryFlag isoCode={country.code} size={13} />
+                          {" " + country.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+            </View>
           ) : (
             <Text style={styles.infoText}>{user.currentLocation}</Text>
           )}
@@ -379,6 +480,22 @@ export default function ProfileScreen() {
         onPress={() => router.push("/documents")}
       >
         <Text style={styles.buttonText}>My Documents ▶</Text>
+      </TouchableOpacity>
+
+      {/* LOGOUT Button */}
+      <TouchableOpacity
+        style={[styles.button, { backgroundColor: "#FF6961" }]} // red logout
+        onPress={async () => {
+          try {
+            await signOut(auth);          // clears AsyncStorage token
+            router.replace("/signIn");    // immediate UX feedback
+            // no need to clear AsyncStorage keys manually; signOut removed auth data.
+          } catch (e) {
+            Alert.alert("Logout failed", String(e));
+          }
+        }}
+      >
+        <Text style={[styles.buttonText, { color: "#fff" }]}>Log Out</Text>
       </TouchableOpacity>
     </View>
   );
@@ -394,8 +511,8 @@ const styles = StyleSheet.create({
   imageContainer: {
     position: "relative",
     alignItems: "center",
-    marginBottom: 30, 
-    marginTop: 50, 
+    marginBottom: 30,
+    marginTop: 50,
   },
   profileImage: {
     width: 150,
@@ -457,10 +574,53 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     width: "90%",
     alignItems: "center",
-    marginTop: 20, 
+    marginTop: 20,
   },
   buttonText: {
     fontSize: 16,
     fontWeight: "bold",
+  },
+  dropdownButton: {
+    backgroundColor: "#F0F0F0",
+    width: "100%",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    marginBottom: 10,
+  },
+  dropdownButtonText: {
+    fontSize: 16,
+    color: "#333",
+  },
+  dropdownList: {
+    position: "relative",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    maxHeight: 200,
+    zIndex: 1000,
+  },
+  scrollView: {
+    maxHeight: 200, // Limit the height of the dropdown list to ensure scrolling
+  },
+  dropdownItem: {
+    padding: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E0E0E0",
+  },
+  dropdownItemText: {
+    color: "#333",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  dropdownContainer: {
+    width: "50%",
+  },
+  dropdownSelection: {
+    width: "100%",
+    backgroundColor: "#ddd",
+    borderRadius: 5,
+    padding: 5,
   },
 });
