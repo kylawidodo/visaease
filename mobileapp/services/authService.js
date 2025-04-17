@@ -1,3 +1,4 @@
+// services/authService.js
 import { auth, db } from "./firebaseConfig";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { getDoc, doc } from "firebase/firestore"; // Import Firestore methods
