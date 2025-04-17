@@ -12,6 +12,7 @@ import CountryFlag from "react-native-country-flag";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
+import { AntDesign } from "@expo/vector-icons"
 
 interface Country {
   name: string;
@@ -128,9 +129,16 @@ export default function OnboardingPage() {
           style={styles.dropdownButton}
           onPress={togglePassportDropdown}
         >
-          <Text style={styles.dropdownButtonText}>
-            {selectedPassport || "Select Country"}
-          </Text>
+          <View style={styles.dropdownButtonContent}>
+            <Text style={styles.dropdownButtonText}>
+              {selectedPassport || "Select Country"}
+            </Text>
+            <AntDesign  
+              name={isLocationDropdownOpen ? "up" : "down"}
+              size={16}
+              color="#333"
+            />
+          </View>
         </TouchableOpacity>
 
         {isPassportDropdownOpen && (
@@ -259,6 +267,11 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: "#333",
     flexDirection: "row",
+    alignItems: "center",
+  },
+  dropdownButtonContent: {
+    flexDirection: "row", 
+    justifyContent: "space-between", 
     alignItems: "center",
   },
   button: {

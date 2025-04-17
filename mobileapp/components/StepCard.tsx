@@ -12,7 +12,7 @@ import { StepCardProps } from "@/types/StepCardProps";
 import React, { useState, useRef } from "react";
 import { useRouter } from "expo-router";
 import DocumentUploader from "./DocumentUploader";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, AntDesign } from "@expo/vector-icons";
 
 export default function StepCard({
   completed,
@@ -127,9 +127,16 @@ export default function StepCard({
           style={styles.dropdownButton}
           onPress={() => setIsDropdownOpen(!isDropdownOpen)}
         >
-          <Text style={styles.dropdownButtonText}>
-            {selectedDropdown || "Make a Selection"}
-          </Text>
+          <View style={styles.dropdownButtonContent}>
+            <Text style={styles.dropdownButtonText}>
+              {selectedDropdown || "Make a Selection"}
+            </Text>
+            <AntDesign 
+              name={isDropdownOpen ? "up" : "down"}
+              size={16}
+              color="#333"
+            />
+          </View>
         </TouchableOpacity>
       )}
 
@@ -309,6 +316,11 @@ const styles = StyleSheet.create({
     padding: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#E0E0E0",
+  },
+  dropdownButtonContent: {
+    flexDirection: "row", 
+    justifyContent: "space-between", 
+    alignItems: "center",
   },
   disabledButton: {
     // backgroundColor: "#BDBDBD", // Gray out buttons when completed
