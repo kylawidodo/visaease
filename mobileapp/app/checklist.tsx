@@ -11,9 +11,15 @@ import {
   Image,
   ActivityIndicator,
   Modal,
+  Button,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { getDocs, QueryDocumentSnapshot, DocumentData, writeBatch } from "firebase/firestore";
+import {
+  getDocs,
+  QueryDocumentSnapshot,
+  DocumentData,
+  writeBatch,
+} from "firebase/firestore";
 import { WebView } from "react-native-webview";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
@@ -37,6 +43,7 @@ import { checklist_steps_indo_china } from "@/data/checklist_steps_indo_china";
 // UI components
 import StepCard from "@/components/StepCard";
 import { StepCardProps } from "@/types/StepCardProps";
+import { MaterialIcons } from "@expo/vector-icons";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
@@ -50,14 +57,19 @@ export default function Checklist() {
   const [subListeners, setSubListeners] = useState<Array<() => void>>([]);
 
   // Print Documents related states
-  const [documentImages, setDocumentImages] = useState<{[key: string]: string[] | null}>({});
+  const [documentImages, setDocumentImages] = useState<{
+    [key: string]: string[] | null;
+  }>({});
   const [previewVisible, setPreviewVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "pdf">("list");
-  const [isPrintActionModalVisible, setIsPrintActionModalVisible] = useState(false);
+  const [isPrintActionModalVisible, setIsPrintActionModalVisible] =
+    useState(false);
   const [uploadedDocs, setUploadedDocs] = useState<any[]>([]);
-  const [dropdownResult, setDropdownResult] = useState<string | undefined>(undefined);
+  const [dropdownResult, setDropdownResult] = useState<string | undefined>(
+    undefined
+  );
 
   // Keep track of templateKey if we have multiple possible templates
   const [templateKey, setTemplateKey] = useState<string | null>(null);
@@ -111,110 +123,128 @@ export default function Checklist() {
     if (!user || !applicationId) return;
 
     // **Set up Firestore listener for step progress**
-    const stepsCollectionRef = collection(db, "users", user.uid, "applications", applicationId, "steps");
-    
-    const mainUnsubscribe = onSnapshot(stepsCollectionRef, async (stepsSnap) => {
-      const updated = [...localSteps];
-      // For each doc in stepsSnap, e.g. doc.id === "0" or "1"
-      stepsSnap.forEach((stepDoc) => {
-        const stepIndex = parseInt(stepDoc.id, 10);
-        if (isNaN(stepIndex)) return; // skip weird doc IDs
+    const stepsCollectionRef = collection(
+      db,
+      "users",
+      user.uid,
+      "applications",
+      applicationId,
+      "steps"
+    );
 
-        const stepData = stepDoc.data();
-        updated[stepIndex] = {
-          ...updated[stepIndex],
-          completed: stepData.completed ?? false,
-          visible: stepData.visible ?? true, 
-          dropdownResponse: stepData.dropdownResponse ?? null,
-        };
-      });
+    const mainUnsubscribe = onSnapshot(
+      stepsCollectionRef,
+      async (stepsSnap) => {
+        const updated = [...localSteps];
+        // For each doc in stepsSnap, e.g. doc.id === "0" or "1"
+        stepsSnap.forEach((stepDoc) => {
+          const stepIndex = parseInt(stepDoc.id, 10);
+          if (isNaN(stepIndex)) return; // skip weird doc IDs
 
-      // Now set up sub-listeners on each step's /documents
-      const newSubs: Array<() => void> = [];
-      let allDocs: any[] = [];
-      
-      for (let idx = 0; idx < updated.length; idx++) {
-        const docsCollectionRef = collection(
-          db,
-          "users",
-          user.uid,
-          "applications",
-          applicationId,
-          "steps",
-          String(idx),
-          "documents"
-        );
-
-        const unsubDocs = onSnapshot(docsCollectionRef, (docsSnap) => {
-          const docsArr: any[] = [];
-          docsSnap.forEach((docSnap) => {
-            const d = docSnap.data();
-            const docData = {
-              docId: docSnap.id,
-              name: d.name,
-              urls: d.urls || [], // Store array of URLs
-              type: d.type,
-              updatedAt: d.updatedAt,
-            };
-            
-            docsArr.push(docData);
-            
-            // Add to our overall documents collection for printing
-            if (d.urls && d.urls.length > 0) {
-              setDocumentImages(prev => ({
-                ...prev,
-                [docSnap.id]: d.urls
-              }));
-            }
-          });
-
-          updated[idx] = {
-            ...updated[idx],
-            uploadedDocs: docsArr,
+          const stepData = stepDoc.data();
+          updated[stepIndex] = {
+            ...updated[stepIndex],
+            completed: stepData.completed ?? false,
+            visible: stepData.visible ?? true,
+            dropdownResponse: stepData.dropdownResponse ?? null,
           };
-          
-          // Update allDocs with this step's documents
-          allDocs = [...allDocs, ...docsArr];
-          setUploadedDocs(allDocs);
-          
-          setSteps([...updated]);
         });
 
-        newSubs.push(unsubDocs);
-      }
-      
-      // Unsubscribe old subcollection listeners, store new ones
-      subListeners.forEach((fn) => fn());
-      setSubListeners([mainUnsubscribe, ...newSubs]);
+        // Now set up sub-listeners on each step's /documents
+        const newSubs: Array<() => void> = [];
+        let allDocs: any[] = [];
 
-      // Check if all steps are completed => update status
-      try {
-        const appRef = doc(db, "users", user.uid, "applications", applicationId);
-        const appSnap = await getDoc(appRef);
-        if (!appSnap.exists()) return;
+        for (let idx = 0; idx < updated.length; idx++) {
+          const docsCollectionRef = collection(
+            db,
+            "users",
+            user.uid,
+            "applications",
+            applicationId,
+            "steps",
+            String(idx),
+            "documents"
+          );
 
-        const appData = appSnap.data();
-        if (appData.status === "Approved" || appData.status === "Denied") {
-          console.log(`🔒 App is already ${appData.status}. Skipping status update.`);
-          setSteps(updated);
-          return;
+          const unsubDocs = onSnapshot(docsCollectionRef, (docsSnap) => {
+            const docsArr: any[] = [];
+            docsSnap.forEach((docSnap) => {
+              const d = docSnap.data();
+              const docData = {
+                docId: docSnap.id,
+                name: d.name,
+                urls: d.urls || [], // Store array of URLs
+                type: d.type,
+                updatedAt: d.updatedAt,
+              };
+
+              docsArr.push(docData);
+
+              // Add to our overall documents collection for printing
+              if (d.urls && d.urls.length > 0) {
+                setDocumentImages((prev) => ({
+                  ...prev,
+                  [docSnap.id]: d.urls,
+                }));
+              }
+            });
+
+            updated[idx] = {
+              ...updated[idx],
+              uploadedDocs: docsArr,
+            };
+
+            // Update allDocs with this step's documents
+            allDocs = [...allDocs, ...docsArr];
+            setUploadedDocs(allDocs);
+
+            setSteps([...updated]);
+          });
+
+          newSubs.push(unsubDocs);
         }
 
-        const allDone = updated.every((step) => step.completed);
-        if (allDone) {
-          console.log("🚀 Updating status to Pending...");
-          await updateDoc(appRef, { status: "Pending" });
-        } else {
-          console.log("🚀 Updating status to In Progress...");
-          await updateDoc(appRef, { status: "In Progress" });
-        }
-      } catch (err) {
-        console.error("❌ Error updating application status:", err);
-      }
+        // Unsubscribe old subcollection listeners, store new ones
+        subListeners.forEach((fn) => fn());
+        setSubListeners([mainUnsubscribe, ...newSubs]);
 
-      // Finally, push the updated steps to state (covers the initial pass)
-      setSteps(updated);
-    });
+        // Check if all steps are completed => update status
+        try {
+          const appRef = doc(
+            db,
+            "users",
+            user.uid,
+            "applications",
+            applicationId
+          );
+          const appSnap = await getDoc(appRef);
+          if (!appSnap.exists()) return;
+
+          const appData = appSnap.data();
+          if (appData.status === "Approved" || appData.status === "Denied") {
+            console.log(
+              `🔒 App is already ${appData.status}. Skipping status update.`
+            );
+            setSteps(updated);
+            return;
+          }
+
+          const allDone = updated.every((step) => step.completed);
+          if (allDone) {
+            console.log("🚀 Updating status to Pending...");
+            await updateDoc(appRef, { status: "Pending" });
+          } else {
+            console.log("🚀 Updating status to In Progress...");
+            await updateDoc(appRef, { status: "In Progress" });
+          }
+        } catch (err) {
+          console.error("❌ Error updating application status:", err);
+        }
+
+        // Finally, push the updated steps to state (covers the initial pass)
+        setSteps(updated);
+      }
+    );
 
     // Keep track of the main unsub in subListeners
     setSubListeners([mainUnsubscribe]);
@@ -270,18 +300,16 @@ export default function Checklist() {
       console.log("✅ All steps completed:", allStepsDone);
 
       if (allStepsDone) {
-
         Alert.alert(
           "Application Completed",
           "Print your documents and bring them to your local consulate.",
           [
             {
               text: "Okay",
-              onPress: () => {
-              }
-            }
+              onPress: () => {},
+            },
           ]
-        )
+        );
         console.log("🚀 Updating status to Pending...");
         await updateDoc(appDocRef, { status: "Pending" });
       } else {
@@ -311,7 +339,6 @@ export default function Checklist() {
     }
 
     try {
-
       const stepRef = doc(
         db,
         "users",
@@ -323,24 +350,25 @@ export default function Checklist() {
       );
       const newVisibleValue = !steps[index].visible;
 
-      console.log(`🔄 Toggling visibility of step ${index}, new value: ${newVisibleValue}`);
+      console.log(
+        `🔄 Toggling visibility of step ${index}, new value: ${newVisibleValue}`
+      );
       await setDoc(stepRef, { visible: newVisibleValue }, { merge: true });
 
       setSteps((prevSteps) => {
         const newSteps = [...prevSteps];
         newSteps[index] = {
-        ...newSteps[index], 
-        visible: newVisibleValue,
+          ...newSteps[index],
+          visible: newVisibleValue,
         };
-        return newSteps
+        return newSteps;
       });
 
-      return newVisibleValue
-
+      return newVisibleValue;
     } catch (error) {
       console.error("❌ Error toggling visibility step:", error);
     }
-    return null
+    return null;
   };
 
   const handleFinishApplication = async () => {
@@ -357,54 +385,58 @@ export default function Checklist() {
       const appData = appSnap.data();
 
       if (appData.status === "Approved" || appData.status === "Denied") {
-        console.log(`🔒 Application is already ${appData.status}. Marking step completion locked.`);
+        console.log(
+          `🔒 Application is already ${appData.status}. Marking step completion locked.`
+        );
         return; // Exit early if the status is already locked
       }
 
       // Mark each step as completed in Firestore
-      const stepsCollectionRef = collection(db, "users", user.uid, "applications", applicationId, "steps");
+      const stepsCollectionRef = collection(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationId,
+        "steps"
+      );
       const allSteps = await getDocs(stepsCollectionRef);
 
       for (let i = 0; i < steps.length; i++) {
         const step = steps[i];
         // `step` operation here
-        if (!steps[i].completed){
-          await toggleStep(i)
+        if (!steps[i].completed) {
+          await toggleStep(i);
         }
       }
 
       console.log("✅ All steps marked as completed.");
-
     } catch (error) {
       console.error("❌ Error completing application:", error);
     }
   };
 
   const handleDropdownSelect = async (index: number, selected: string) => {
-
     if (!steps[index].dropdown || !steps[index].childSteps) return;
 
     const updatedSteps = [...steps];
     updatedSteps[index].dropdownResponse = selected;
-    setSteps(updatedSteps); 
+    setSteps(updatedSteps);
 
-    
-    console.log("Selected dropdown option: ", selected)
+    console.log("Selected dropdown option: ", selected);
 
     // the dependents of this step. get it? it's funny
-    const stepchildren = updatedSteps[index].childSteps!
-    const targetValue = selected === 'Yes'
+    const stepchildren = updatedSteps[index].childSteps!;
+    const targetValue = selected === "Yes";
 
     for (let i = 0; i < stepchildren.length; i++) {
-      
+      const childI = stepchildren[i];
+      const currentVisible = updatedSteps[childI].visible;
 
-      const childI = stepchildren[i]
-      const currentVisible = updatedSteps[childI].visible
-
-      console.log("index is currently: ", stepchildren[i])
+      console.log("index is currently: ", stepchildren[i]);
 
       if (currentVisible !== targetValue) {
-        await toggleVisibility(childI)
+        await toggleVisibility(childI);
       }
     }
 
@@ -421,12 +453,14 @@ export default function Checklist() {
       );
       await setDoc(stepRef, { dropdownResponse: selected }, { merge: true });
     }
-  }
+  };
 
   // Print Documents functionality from documents.tsx
   // Generate HTML for print preview and printing
   const generatePrintContent = () => {
-    const uploadedDocs = Object.entries(documentImages).filter(([_, urls]) => urls && urls.length > 0);
+    const uploadedDocs = Object.entries(documentImages).filter(
+      ([_, urls]) => urls && urls.length > 0
+    );
 
     if (uploadedDocs.length === 0) {
       Alert.alert(
@@ -455,14 +489,14 @@ export default function Checklist() {
 
     uploadedDocs.forEach(([docName, urls], index) => {
       if (!urls) return; // Skip if urls is null
-      
+
       const isLastItem = index === uploadedDocs.length - 1;
-      
+
       htmlContent += `
         <div class="document-container">
           <div class="document-title">${docName}</div>
       `;
-      
+
       urls.forEach((url, urlIndex) => {
         const isLastUrl = urlIndex === urls.length - 1;
         htmlContent += `
@@ -470,7 +504,7 @@ export default function Checklist() {
           ${!isLastUrl ? '<div class="page-break"></div>' : ""}
         `;
       });
-      
+
       htmlContent += `
           ${!isLastItem ? '<div class="page-break"></div>' : ""}
         </div>
@@ -577,7 +611,10 @@ export default function Checklist() {
   ).length;
 
   return (
-    <ScrollView nestedScrollEnabled={true} contentContainerStyle={styles.scrollView}>
+    <ScrollView
+      nestedScrollEnabled={true}
+      contentContainerStyle={styles.scrollView}
+    >
       {/* Vertical line connecting steps */}
       <View style={[styles.fullLine, { left: lineX }]} />
       <View style={styles.container}>
@@ -585,52 +622,58 @@ export default function Checklist() {
           {steps.map((step, index) => (
             <View key={index} style={styles.stepRow}>
               {/* Step Circle Indicator */}
-              {step.visible ? 
-              <View
-                style={[
-                  styles.stepCircle,
-                  step.completed && styles.stepCircleCompleted,
-                ]}
-                onLayout={(e) => {
-                  if (index === 0) {
-                    const circleCenterX =
-                      e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
-                    setLineX(circleCenterX - LINE_WIDTH / 2);
-                  }
-                }}
-              />
-              : null}
+              {step.visible ? (
+                <TouchableOpacity
+                  style={[
+                    styles.stepCircle,
+                    step.completed && styles.stepCircleCompleted,
+                  ]}
+                  onLayout={(e) => {
+                    if (index === 0) {
+                      const circleCenterX =
+                        e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
+                      setLineX(circleCenterX - LINE_WIDTH / 2);
+                    }
+                  }}
+                  onPress={() => toggleStep(index)}
+                >
+                  {step.completed && (
+                    <MaterialIcons name="check" size={20} color="white" />
+                  )}
+                </TouchableOpacity>
+              ) : null}
               {/* Step Card */}
-              {step.visible ? 
-              <View
-                style={[
-                  styles.stepCard,
-                  step.completed && styles.stepCardCompleted,
-                ]}
-              >
-                <StepCard
-                  completed={step.completed}
-                  title={step.title}
-                  subtitle={step.subtitle}
-                  downloadLink={step.downloadLink}
-                  visitLink={step.visitLink}
-                  upload={step.upload}
-                  dropdown={step.dropdown}
-                  uploadedDocs={step.uploadedDocs}
-                  onContinue={() => toggleStep(index)}
-                  dropdownResponse={dropdownResult}
-                  onDropdownSelect={(selected) => handleDropdownSelect(index, selected)}
-                  applicationId={applicationId}
-                  stepIndex={index}
-                />
-              </View>
-              : null}
+              {step.visible ? (
+                <View
+                  style={[
+                    styles.stepCard,
+                    step.completed && styles.stepCardCompleted,
+                  ]}
+                >
+                  <StepCard
+                    completed={step.completed}
+                    title={step.title}
+                    subtitle={step.subtitle}
+                    downloadLink={step.downloadLink}
+                    visitLink={step.visitLink}
+                    upload={step.upload}
+                    dropdown={step.dropdown}
+                    uploadedDocs={step.uploadedDocs}
+                    onContinue={() => toggleStep(index)}
+                    dropdownResponse={dropdownResult}
+                    onDropdownSelect={(selected) =>
+                      handleDropdownSelect(index, selected)
+                    }
+                    applicationId={applicationId}
+                    stepIndex={index}
+                  />
+                </View>
+              ) : null}
             </View>
           ))}
           <View style={styles.stepRow}>
             {/* Step Circle Indicator */}
             <View style={[styles.stepCircle, styles.stepCircleCompleted]} />
-            {/* Step Card */}
             <TouchableOpacity
               style={[styles.finishButton]}
               onPress={handleFinishApplication}
@@ -646,7 +689,9 @@ export default function Checklist() {
               disabled={uploadedDocumentsCount === 0 || isLoading}
             >
               <Text style={styles.finishButtonText}>
-                {isLoading ? "Processing..." : `Print Documents (${uploadedDocumentsCount})`}
+                {isLoading
+                  ? "Processing..."
+                  : `Print Documents (${uploadedDocumentsCount})`}
               </Text>
             </TouchableOpacity>
           </View>
@@ -702,7 +747,9 @@ export default function Checklist() {
                   return (
                     <View key={index} style={styles.previewItem}>
                       <Text style={styles.previewTitle}>{key}</Text>
-                      <Text style={styles.previewCount}>Number of pages: {urls.length}</Text>
+                      <Text style={styles.previewCount}>
+                        Number of pages: {urls.length}
+                      </Text>
                     </View>
                   );
                 })}
@@ -841,17 +888,20 @@ const styles = StyleSheet.create({
     marginLeft: 10,
     borderWidth: 1,
     borderColor: "#ddd",
-    padding: 14,
+    padding: 16,
     borderRadius: 10,
     backgroundColor: "#fff",
-    justifyContent: "center",
     shadowColor: "#000",
     shadowOpacity: 0.1,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
+    alignItems: "flex-start",
+    justifyContent: "flex-start",
+    position: "relative",
+    marginBottom: 10,
   },
   stepCardCompleted: {
-    backgroundColor: "#aaa",
+    backgroundColor: "#E0E0E0", // Light gray when completed
   },
   finishButton: {
     backgroundColor: "#00a86b",
@@ -970,7 +1020,6 @@ const styles = StyleSheet.create({
   viewToggleText: {
     color: "#fff",
     fontSize: 14,
-    
   },
   modalFooter: {
     padding: 20,
