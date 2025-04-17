@@ -83,7 +83,7 @@ export default function Layout() {
             />
             <Stack.Screen
               name="visa-selection"
-              options={{ title: "Choose Your Visa Type" }}
+              options={{ title: "Visa Requirements" }}
             />
             <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
             <Stack.Screen
