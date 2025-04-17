@@ -21,6 +21,7 @@ import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../../services/firebaseConfig";
 import { getCurrentUser } from "../../services/authService";
 import CountryFlag from "react-native-country-flag";
+import { AntDesign } from "@expo/vector-icons";
 
 interface Country {
   name: string;
@@ -406,7 +407,14 @@ export default function ProfileScreen() {
                 style={[styles.dropdownSelection]}
                 onPress={togglePassportDropdown}
               >
-                <Text>{user.passportCountry}</Text>
+                <View style={styles.dropdownButtonContent}>
+                  <Text>{user.passportCountry}</Text>
+                  <AntDesign
+                    name={isPassportDropdownOpen ? "up" : "down"}
+                    size={16}
+                    color="#333"
+                  />
+                </View>
               </TouchableOpacity>
 
               {isPassportDropdownOpen && (
@@ -446,7 +454,14 @@ export default function ProfileScreen() {
                 style={[styles.dropdownSelection]}
                 onPress={toggleLocationDropdown}
               >
-                <Text>{user.currentLocation}</Text>
+                <View style={styles.dropdownButtonContent}>
+                  <Text>{user.currentLocation}</Text>
+                  <AntDesign  
+                    name={isLocationDropdownOpen ? "up" : "down"}
+                    size={16}
+                    color="#333"
+                  />
+                </View>
               </TouchableOpacity>
 
               {isLocationDropdownOpen && (
@@ -622,5 +637,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#ddd",
     borderRadius: 5,
     padding: 5,
+  },
+  dropdownButtonContent: {
+    flexDirection: "row", 
+    justifyContent: "space-between", 
+    alignItems: "center",
   },
 });

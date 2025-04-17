@@ -3,6 +3,9 @@ import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert 
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+
+import { AntDesign } from "@expo/vector-icons";
+
 import { visaData } from "@/data/visaData";
 import destinationCountries from "@/data/countries";
 import { doc, getDoc } from "firebase/firestore";
@@ -11,6 +14,7 @@ import { getCurrentUser } from "@/services/authService";
 
 export default function VisaSelectionScreen() {
   const { country: countryParam } = useLocalSearchParams();
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const country = Array.isArray(countryParam) ? countryParam[0] : countryParam;
   const router = useRouter();
 
@@ -22,7 +26,7 @@ export default function VisaSelectionScreen() {
   const visas = visaData[country as string] || [];
 
   const [selectedVisa, setSelectedVisa] = useState<string>(
-    visas.length > 0 ? visas[0].name : "No Visa Data Available"
+    visas.length > 0 ? "" : "No Visa Data Available"
   );
 
   useEffect(() => {
@@ -142,21 +146,41 @@ export default function VisaSelectionScreen() {
 
       {visas.length > 0 ? (
         <>
-          <TouchableOpacity style={styles.dropdownButton} onPress={() => {}}>
-            <Text style={styles.dropdownButtonText}>{selectedVisa}</Text>
-          </TouchableOpacity>
 
-          <ScrollView style={styles.dropdownList}>
-            {visas.map((visa, index) => (
-              <TouchableOpacity 
-                key={index} 
-                style={styles.dropdownItem}
-                onPress={() => setSelectedVisa(visa.name)}
-              >
-                <Text style={styles.dropdownItemText}>{visa.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+          <TouchableOpacity
+            style={styles.dropdownButton}
+            onPress={() => setIsDropdownOpen(!isDropdownOpen)}
+            >
+              <View style={styles.dropdownButtonContent}>
+                <Text style={styles.dropdownButtonText}>
+                  {selectedVisa || "Tap to select your Visa type"}
+                </Text>
+                <AntDesign
+                  name={isDropdownOpen ? "up" : "down"}
+                  size={16}
+                  color="#333"
+                />
+              </View>
+            </TouchableOpacity>
+
+          {isDropdownOpen && (
+            <View style={styles.dropdownList}>
+              <ScrollView nestedScrollEnabled={true} style={styles.scrollView}>
+                {visas.map((visa, index) => (
+                  <TouchableOpacity
+                    key={index}
+                    style={styles.dropdownItem}
+                    onPress={() => {
+                      setSelectedVisa(visa.name);
+                      setIsDropdownOpen(!isDropdownOpen);
+                    }}
+                  >
+                    <Text>{visa.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
 
           <View style={styles.descriptionBox}>
             <Text style={styles.descriptionText}>
@@ -223,8 +247,15 @@ const styles = StyleSheet.create({
     color: "#333",
   },
   dropdownList: {
-    maxHeight: 200,
-    marginBottom: 20,
+    width: "100%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    maxHeight: 100,
+    zIndex: 1000,
+    elevation:5,
+    marginBottom: 10,
   },
   dropdownItem: {
     padding: 10,
@@ -234,6 +265,11 @@ const styles = StyleSheet.create({
   dropdownItemText: {
     fontSize: 16,
     color: "#333",
+  },
+  dropdownButtonContent: {
+    flexDirection: "row", 
+    justifyContent: "space-between", 
+    alignItems: "center",
   },
   descriptionBox: {
     backgroundColor: "#F0F0F0",
@@ -252,9 +288,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "bold",
   },
+  scrollView: {
+    maxHeight: 100,
+  },
   noDataText: {
     color: "#fff",
     fontSize: 16,
     textAlign: "center",
   },
+
 });
