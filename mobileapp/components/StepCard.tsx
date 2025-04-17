@@ -29,7 +29,7 @@ export default function StepCard({
   onDropdownSelect,
   applicationId,
   stepIndex,
-  visible, 
+  visible,
   childSteps,
   dropdownResponse,
   uploadedDocs = [],
@@ -63,7 +63,7 @@ export default function StepCard({
   };
 
   return (
-    <View style={[styles.container, completed && styles.containerCompleted]}>
+    <>
       <View style={styles.header}>
         {/* Title */}
         <Text style={[styles.title, completed && styles.textCompleted]}>
@@ -71,7 +71,7 @@ export default function StepCard({
         </Text>
 
         {/* Checkmark Button */}
-        <TouchableOpacity
+        {/* <TouchableOpacity
           onPress={onContinue}
           style={styles.checkmarkContainer}
         >
@@ -85,7 +85,7 @@ export default function StepCard({
           >
             {completed ? "✓" : "○"}
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </View>
 
       {/* Subtitle */}
@@ -200,7 +200,7 @@ export default function StepCard({
           }}
         />
       )} */}
-    </View>
+    </>
   );
 }
 

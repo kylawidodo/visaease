@@ -49,51 +49,45 @@ export default function Layout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* ✅ Wrap everything */}
-      <NavigationContainer>
-        {isCheckingAuth ? (
-          <Stack screenOptions={{ headerShown: false, gestureEnabled: false }}>
-            <Stack.Screen name="signIn" />
-            <Stack.Screen name="index" />
-            <Stack.Screen name="onboarding" />
-            
-          </Stack>
-        ) : (
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: "#25292E" },
-              headerTintColor: "#fff",
-              headerTitleAlign: "center",
-              headerShadowVisible: false,
-              //gestureEnabled: false,
-              headerBackTitle: "Back",
-              headerBackButtonMenuEnabled: false,
-            }}
-          >
-            <Stack.Screen name="signIn" options={{ headerShown: false }} />
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="documents"
-              options={{ title: "My Documents" }}
-            />
-            <Stack.Screen
-              name="document-viewer"
-              options={{ headerTitle: "View Document" }}
-            />
-            <Stack.Screen
-              name="visa-selection"
-              options={{ title: "Choose Your Visa Type" }}
-            />
-            <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
-            <Stack.Screen
-              name="checklist-preview"
-              options={{ title: "Checklist Preview" }}
-            />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-        )}
-      </NavigationContainer>
+      {isCheckingAuth ? (
+        <Stack screenOptions={{ headerShown: false, gestureEnabled: false }}>
+          <Stack.Screen name="signIn" />
+          <Stack.Screen name="index" />
+          <Stack.Screen name="onboarding" />
+        </Stack>
+      ) : (
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: "#25292E" },
+            headerTintColor: "#fff",
+            headerTitleAlign: "center",
+            headerShadowVisible: false,
+            //gestureEnabled: false,
+            headerBackTitle: "Back",
+            headerBackButtonMenuEnabled: false,
+          }}
+        >
+          <Stack.Screen name="signIn" options={{ headerShown: false }} />
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="documents" options={{ title: "My Documents" }} />
+          <Stack.Screen
+            name="document-viewer"
+            options={{ headerTitle: "View Document" }}
+          />
+          <Stack.Screen
+            name="visa-selection"
+            options={{ title: "Choose Your Visa Type" }}
+          />
+          <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
+          <Stack.Screen
+            name="checklist-preview"
+            options={{ title: "Checklist Preview" }}
+          />
+          <Stack.Screen name="+not-found" />
+        </Stack>
+      )}
     </GestureHandlerRootView>
   );
 }
