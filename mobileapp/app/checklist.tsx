@@ -44,6 +44,7 @@ import { checklist_steps_indo_china } from "@/data/checklist_steps_indo_china";
 import StepCard from "@/components/StepCard";
 import { StepCardProps } from "@/types/StepCardProps";
 import { MaterialIcons } from "@expo/vector-icons";
+import PrintModal from "@/components/PrintModal";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
@@ -698,148 +699,13 @@ export default function Checklist() {
         </View>
       </View>
 
-      {/* Print Preview Modal */}
-      <Modal
-        visible={previewVisible}
-        animationType="slide"
-        transparent={false}
-        onRequestClose={() => setPreviewVisible(false)}
-      >
-        <SafeAreaView style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Print Preview</Text>
-            <View style={styles.headerButtons}>
-              <TouchableOpacity
-                style={[
-                  styles.viewToggleButton,
-                  viewMode === "list" ? styles.activeToggle : {},
-                ]}
-                onPress={() => setViewMode("list")}
-              >
-                <Text style={styles.viewToggleText}>List View</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.viewToggleButton,
-                  viewMode === "pdf" ? styles.activeToggle : {},
-                ]}
-                onPress={() => setViewMode("pdf")}
-              >
-                <Text style={styles.viewToggleText}>PDF View</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.closeButtonContainer}
-                onPress={() => {
-                  setPreviewVisible(false);
-                  setPdfUri(null);
-                }}
-              >
-                <Text style={styles.closeButton}>Close</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <View style={{ flex: 1 }}>
-            {viewMode === "list" ? (
-              <ScrollView style={styles.previewContainer}>
-                {Object.entries(documentImages).map(([key, urls], index) => {
-                  if (!urls || urls.length === 0) return null;
-                  return (
-                    <View key={index} style={styles.previewItem}>
-                      <Text style={styles.previewTitle}>{key}</Text>
-                      <Text style={styles.previewCount}>
-                        Number of pages: {urls.length}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </ScrollView>
-            ) : pdfUri ? (
-              <View style={styles.pdfContainer}>
-                <WebView
-                  source={{ uri: pdfUri }}
-                  style={styles.pdfView}
-                  renderLoading={() => (
-                    <ActivityIndicator size="large" color="#3498db" />
-                  )}
-                  startInLoadingState={true}
-                  originWhitelist={["*"]}
-                  scalesPageToFit={true}
-                  javaScriptEnabled={true}
-                  domStorageEnabled={true}
-                />
-              </View>
-            ) : (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#3498db" />
-                <Text style={styles.loadingText}>
-                  Generating PDF preview...
-                </Text>
-              </View>
-            )}
-          </View>
-
-          <View style={styles.modalFooter}>
-            <View style={styles.modalButtonsRow}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.shareButton]}
-                onPress={() => handlePrint(true)}
-                disabled={isLoading}
-              >
-                <Text style={styles.modalButtonText}>
-                  {isLoading ? "Processing..." : "Share PDF"}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.modalButton, styles.printActionButton]}
-                onPress={() => handlePrint(false)}
-                disabled={isLoading}
-              >
-                <Text style={styles.modalButtonText}>
-                  {isLoading ? "Processing..." : "Print Documents"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </SafeAreaView>
-      </Modal>
-
-      {/* Print/Share Action Modal */}
-      <Modal
-        visible={isPrintActionModalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={handlePrintModalClose}
-      >
-        <View style={styles.actionModalContainer}>
-          <View style={styles.actionModalContent}>
-            <Text style={styles.actionModalTitle}>Confirm Action</Text>
-            <Text style={styles.actionModalText}>
-              Do you want to proceed with printing/sharing your documents?
-            </Text>
-
-            <View style={styles.actionModalButtons}>
-              <TouchableOpacity
-                style={[styles.actionModalButton, styles.cancelButton]}
-                onPress={handlePrintModalClose}
-              >
-                <Text style={styles.actionModalButtonText}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.actionModalButton, styles.confirmButton]}
-                onPress={() => handlePrint(false)}
-                disabled={isLoading}
-              >
-                <Text style={styles.actionModalButtonText}>
-                  {isLoading ? "Processing..." : "Confirm"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <PrintModal
+        previewVisible={previewVisible}
+        setPreviewVisible={setPreviewVisible}
+        pdfUri={pdfUri}
+        setPdfUri={setPdfUri}
+        documentImages={documentImages}
+      />
     </ScrollView>
   );
 }
@@ -918,7 +784,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
   },
   printButton: {
-    backgroundColor: "#00a86b",
+    backgroundColor: "#3498db",
     marginTop: 0,
     alignItems: "center",
     flex: 1,
@@ -1107,3 +973,146 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
 });
+
+/*
+<Modal
+visible={previewVisible}
+animationType="slide"
+transparent={false}
+onRequestClose={() => setPreviewVisible(false)}
+>
+<SafeAreaView style={styles.modalContainer}>
+  <View style={styles.modalHeader}>
+    <Text style={styles.modalTitle}>Print Preview</Text>
+    <View style={styles.headerButtons}>
+      <TouchableOpacity
+        style={[
+          styles.viewToggleButton,
+          viewMode === "list" ? styles.activeToggle : {},
+        ]}
+        onPress={() => setViewMode("list")}
+      >
+        <Text style={styles.viewToggleText}>List View</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[
+          styles.viewToggleButton,
+          viewMode === "pdf" ? styles.activeToggle : {},
+        ]}
+        onPress={() => setViewMode("pdf")}
+      >
+        <Text style={styles.viewToggleText}>PDF View</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.closeButtonContainer}
+        onPress={() => {
+          setPreviewVisible(false);
+          setPdfUri(null);
+        }}
+      >
+        <Text style={styles.closeButton}>Close</Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+
+  <View style={{ flex: 1 }}>
+    {viewMode === "list" ? (
+      <ScrollView style={styles.previewContainer}>
+        {Object.entries(documentImages).map(([key, urls], index) => {
+          if (!urls || urls.length === 0) return null;
+          return (
+            <View key={index} style={styles.previewItem}>
+              <Text style={styles.previewTitle}>{key}</Text>
+              <Text style={styles.previewCount}>
+                Number of pages: {urls.length}
+              </Text>
+            </View>
+          );
+        })}
+      </ScrollView>
+    ) : pdfUri ? (
+      <View style={styles.pdfContainer}>
+        <WebView
+          source={{ uri: pdfUri }}
+          style={styles.pdfView}
+          renderLoading={() => (
+            <ActivityIndicator size="large" color="#3498db" />
+          )}
+          startInLoadingState={true}
+          originWhitelist={["*"]}
+          scalesPageToFit={true}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+        />
+      </View>
+    ) : (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#3498db" />
+        <Text style={styles.loadingText}>
+          Generating PDF preview...
+        </Text>
+      </View>
+    )}
+  </View>
+
+  <View style={styles.modalFooter}>
+    <View style={styles.modalButtonsRow}>
+      <TouchableOpacity
+        style={[styles.modalButton, styles.shareButton]}
+        onPress={() => handlePrint(true)}
+        disabled={isLoading}
+      >
+        <Text style={styles.modalButtonText}>
+          {isLoading ? "Processing..." : "Share PDF"}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.modalButton, styles.printActionButton]}
+        onPress={() => handlePrint(false)}
+        disabled={isLoading}
+      >
+        <Text style={styles.modalButtonText}>
+          {isLoading ? "Processing..." : "Print Documents"}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+</SafeAreaView>
+</Modal>
+
+<Modal
+visible={isPrintActionModalVisible}
+animationType="slide"
+transparent={true}
+onRequestClose={handlePrintModalClose}
+>
+<View style={styles.actionModalContainer}>
+  <View style={styles.actionModalContent}>
+    <Text style={styles.actionModalTitle}>Confirm Action</Text>
+    <Text style={styles.actionModalText}>
+      Do you want to proceed with printing/sharing your documents?
+    </Text>
+
+    <View style={styles.actionModalButtons}>
+      <TouchableOpacity
+        style={[styles.actionModalButton, styles.cancelButton]}
+        onPress={handlePrintModalClose}
+      >
+        <Text style={styles.actionModalButtonText}>Cancel</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.actionModalButton, styles.confirmButton]}
+        onPress={() => handlePrint(false)}
+        disabled={isLoading}
+      >
+        <Text style={styles.actionModalButtonText}>
+          {isLoading ? "Processing..." : "Confirm"}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+</View>
+</Modal>
+*/

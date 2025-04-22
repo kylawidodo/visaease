@@ -22,6 +22,7 @@ import { getCurrentUser } from "../services/authService";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Modal } from "react-native";
+import PrintModal from "@/components/PrintModal";
 
 // List of supported documents
 const documents = [
@@ -324,7 +325,88 @@ export default function DocumentsScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Print Preview Modal */}
+      <PrintModal
+        previewVisible={previewVisible}
+        setPreviewVisible={setPreviewVisible}
+        pdfUri={pdfUri}
+        setPdfUri={setPdfUri}
+        documentImages={documentImages}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  mainContainer: {
+    flex: 1,
+    backgroundColor: "#25292e",
+  },
+  container: {
+    flex: 1,
+    backgroundColor: "#25292e",
+    padding: 20,
+  },
+  backButtonText: {
+    fontSize: 16,
+    color: "blue",
+  },
+  documentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#fff",
+    padding: 15,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  documentText: {
+    fontSize: 16,
+    flex: 1,
+  },
+  viewButton: {
+    backgroundColor: "#00a86b",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    minWidth: 80,
+    alignItems: "center",
+  },
+  statusText: {
+    color: "#fff",
+    fontSize: 14,
+  },
+  printButtonContainer: {
+    position: "absolute",
+    bottom: 20,
+    left: 0,
+    right: 0,
+    backgroundColor: "transparent",
+    paddingHorizontal: 20,
+  },
+  printMainButton: {
+    backgroundColor: "#3498db",
+    padding: 18,
+    borderRadius: 10,
+    alignItems: "center",
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  printButtonDisabled: {
+    backgroundColor: "#95a5a6",
+    opacity: 0.7,
+  },
+  printButtonText: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+});
+
+/*
+Print Preview Modal
       <Modal
         visible={previewVisible}
         animationType="slide"
@@ -447,7 +529,7 @@ export default function DocumentsScreen() {
         </SafeAreaView>
       </Modal>
 
-      {/* Print/Share Action Modal */}
+      
       <Modal
         visible={isPrintActionModalVisible}
         animationType="slide"
@@ -484,260 +566,4 @@ export default function DocumentsScreen() {
           </View>
         </View>
       </Modal>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  mainContainer: {
-    flex: 1,
-    backgroundColor: "#25292e",
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#25292e",
-    padding: 20,
-  },
-  backButtonText: {
-    fontSize: 16,
-    color: "blue",
-  },
-  documentRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 10,
-  },
-  documentText: {
-    fontSize: 16,
-    flex: 1,
-  },
-  viewButton: {
-    backgroundColor: "#00a86b",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    minWidth: 80,
-    alignItems: "center",
-  },
-  statusText: {
-    color: "#fff",
-    fontSize: 14,
-  },
-  printButtonContainer: {
-    position: "absolute",
-    bottom: 20,
-    left: 0,
-    right: 0,
-    backgroundColor: "transparent",
-    paddingHorizontal: 20,
-  },
-  printMainButton: {
-    backgroundColor: "#3498db",
-    padding: 18,
-    borderRadius: 10,
-    alignItems: "center",
-    elevation: 5,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-  },
-  printButtonDisabled: {
-    backgroundColor: "#95a5a6",
-    opacity: 0.7,
-  },
-  printButtonText: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  // Modal styles
-  modalContainer: {
-    flex: 1,
-    backgroundColor: "#25292e",
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 20,
-    paddingTop: Platform.OS === "ios" ? 10 : 20,
-    marginTop: Platform.OS === "android" ? 30 : 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#444",
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#fff",
-  },
-  closeButtonContainer: {
-    padding: 10,
-  },
-  closeButton: {
-    fontSize: 16,
-    color: "#3498db",
-    padding: 5,
-  },
-  previewContainer: {
-    flex: 1,
-    padding: 15,
-  },
-  previewItem: {
-    marginBottom: 20,
-    backgroundColor: "#333",
-    borderRadius: 8,
-    padding: 15,
-  },
-  previewTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    marginBottom: 10,
-    color: "#fff",
-  },
-  previewImageContainer: {
-    borderWidth: 1,
-    borderColor: "#444",
-    borderRadius: 8,
-    overflow: "hidden",
-  },
-  previewImageWrapper: {
-    height: 200,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#444",
-  },
-  previewImagePlaceholder: {
-    color: "#fff",
-    fontSize: 14,
-  },
-  previewImage: {
-    width: "100%",
-    height: 200,
-    backgroundColor: "#444",
-  },
-  pdfContainer: {
-    flex: 1,
-    backgroundColor: "#333",
-  },
-  pdfView: {
-    flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  loadingText: {
-    color: "#fff",
-    marginTop: 10,
-    fontSize: 16,
-  },
-  headerButtons: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  viewToggleButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 5,
-    marginRight: 10,
-    backgroundColor: "#444",
-  },
-  activeToggle: {
-    backgroundColor: "#3498db",
-  },
-  viewToggleText: {
-    color: "#fff",
-    fontSize: 14,
-  },
-  modalFooter: {
-    padding: 20,
-    paddingBottom: Platform.OS === "ios" ? 35 : 20,
-    borderTopWidth: 1,
-    borderTopColor: "#444",
-  },
-  modalButtonsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  modalButton: {
-    padding: 15,
-    borderRadius: 8,
-    alignItems: "center",
-    flex: 1,
-    marginHorizontal: 5,
-  },
-  shareButton: {
-    backgroundColor: "#3498db",
-  },
-  printActionButton: {
-    backgroundColor: "#2ecc71",
-  },
-  modalButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  // Action Modal styles
-  actionModalContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.5)",
-  },
-  actionModalContent: {
-    width: "80%",
-    backgroundColor: "#333",
-    borderRadius: 10,
-    padding: 20,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  actionModalTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#fff",
-    marginBottom: 15,
-  },
-  actionModalText: {
-    fontSize: 16,
-    color: "#fff",
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  actionModalButtons: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-  },
-  actionModalButton: {
-    padding: 12,
-    borderRadius: 5,
-    alignItems: "center",
-    flex: 1,
-    marginHorizontal: 5,
-  },
-  cancelButton: {
-    backgroundColor: "#7f8c8d",
-  },
-  confirmButton: {
-    backgroundColor: "#2ecc71",
-  },
-  actionModalButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-});
+*/
