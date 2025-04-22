@@ -33,6 +33,8 @@ interface DocumentUploaderProps {
   hidePreview?: boolean;
 }
 
+const GLOBAL_DOCS = ['passport', 'birthCertificate', 'oldPassport', 'residenceProof', 'driversLicense'];
+
 function DocumentUploaderBase(
   {
     hideDefaultButton,
@@ -78,67 +80,74 @@ function DocumentUploaderBase(
       const user = getCurrentUser();
       if (!user) return;
 
-      // Convert local URI to a blob
-      const response = await fetch(localUri);
-      const blob = await response.blob();
+      /* ----------  prepare local file  ---------- */
+      const blob = await (await fetch(localUri)).blob();
+      const docId = documentType;
 
-      // Decide doc ID: use docName if available, otherwise fall back to documentType
-      const docId = docName || documentType || "untitled";
+      /* ----------  decide where the *master* copy lives  ---------- */
+      const isGlobal = GLOBAL_DOCS.includes(documentType);
+      let firestorePath = `users/${user.uid}/documents`;                // default: global shelf
+      let storagePath = firestorePath;
 
-      // Default to global user docs path
-      let firestorePath = `users/${user.uid}/documents`;
-      let storagePath = `users/${user.uid}/documents`;
-
-      // If we have an applicationId, store inside that application's path
-      if (applicationId) {
-        if (typeof stepIndex === "number") {
+      if (!isGlobal && applicationId) {
+        // Non‑canonical docs stay inside the application
+        if (typeof stepIndex === 'number') {
           firestorePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
-          storagePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
+          storagePath = firestorePath;
         } else {
           firestorePath = `users/${user.uid}/applications/${applicationId}/documents`;
-          storagePath = `users/${user.uid}/applications/${applicationId}/documents`;
+          storagePath = firestorePath;
         }
       }
 
-      // Compose the full reference paths
+      /* ----------  upload the file  ---------- */
       const docRef = doc(db, firestorePath, docId);
-      const storageRef = storageRefFn(storage, `${storagePath}/${docId}_${Date.now()}_${Math.random().toString(36).substring(7)}`);
+      const storageRef = storageRefFn(
+        storage,
+        `${storagePath}/${docId}_${Date.now()}_${Math.random().toString(36).slice(2)}`
+      );
 
-      // Upload the file to Firebase Storage
       await uploadBytes(storageRef, blob);
-      // Get the public download URL
       const downloadURL = await getDownloadURL(storageRef);
 
-      // Get existing document data
-      const docSnap = await getDoc(docRef);
-      const existingData = docSnap.exists() ? docSnap.data() : { urls: [] };
+      /* ----------  append URL to the master document  ---------- */
+      const snap = await getDoc(docRef);
+      const prev = snap.exists() ? snap.data().urls || [] : [];
+      const updatedUrls = [...prev, downloadURL];
 
-      // Update the URLs array
-      const updatedUrls = [...(existingData.urls || []), downloadURL];
-
-      // Save metadata to Firestore
       await setDoc(
         docRef,
-        {
-          urls: updatedUrls,
-          name: docName || "",
-          type: documentType,
-          updatedAt: Date.now(),
-        },
+        { urls: updatedUrls, name: docName || '', type: documentType, updatedAt: Date.now() },
         { merge: true }
       );
 
-      // Update local state
+      /* ----------  mirror into this application/step when needed  ---------- */
+      if (isGlobal && applicationId) {
+        const mirrorBase =
+          typeof stepIndex === 'number'
+            ? `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`
+            : `users/${user.uid}/applications/${applicationId}/documents`;
+
+        await setDoc(
+          doc(db, mirrorBase, docId),
+          {
+            urls: updatedUrls,
+            name: docName || '',
+            type: documentType,
+            updatedAt: Date.now(),
+            referenceGlobal: true,           // lets you know it’s a linked copy
+          },
+          { merge: true }
+        );
+      }
+
+      /* ----------  update local UI state  ---------- */
       setFileUris(updatedUrls);
-      if (onUpload) {
-        onUpload(updatedUrls);
-      }
-      if (onUploadComplete) {
-        onUploadComplete();
-      }
-    } catch (error) {
-      console.error("Error uploading document:", error);
-      Alert.alert("Error", "Failed to upload document");
+      onUpload?.(updatedUrls);
+      onUploadComplete?.();
+    } catch (err) {
+      console.error('Error uploading document:', err);
+      Alert.alert('Error', 'Failed to upload document');
     }
   };
 

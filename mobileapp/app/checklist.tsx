@@ -166,7 +166,7 @@ export default function Checklist() {
             "documents"
           );
 
-          const unsubDocs = onSnapshot(docsCollectionRef, (docsSnap) => {
+          const unsubDocs = onSnapshot(docsCollectionRef, async (docsSnap) => {
             const docsArr: any[] = [];
             docsSnap.forEach((docSnap) => {
               const d = docSnap.data();
@@ -188,6 +188,33 @@ export default function Checklist() {
                 }));
               }
             });
+
+            if (
+              docsArr.length === 0 &&                       // nothing under the step
+              typeof updated[idx].upload === 'string' &&
+              ['passport', 'birthCertificate', 'oldPassport', 'residenceProof', 'driversLicense']
+                .includes(updated[idx].upload!)
+            ) {
+              const key = updated[idx].upload!;
+              const gSnap = await getDoc(
+                doc(db, 'users', user.uid, 'documents', key)
+              );
+              if (gSnap.exists()) {
+                const g = gSnap.data();
+                const fallback = {
+                  docId: key,
+                  name: key,
+                  urls: g.urls || [g.url],                  // keep array shape
+                  type: key,
+                  updatedAt: g.updatedAt,
+                  referenceGlobal: true,
+                };
+                docsArr.push(fallback);
+
+                // keep print preview counters in sync
+                setDocumentImages(prev => ({ ...prev, [key]: fallback.urls }));
+              }
+            }
 
             updated[idx] = {
               ...updated[idx],

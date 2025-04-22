@@ -48,23 +48,28 @@ export default function DocumentViewerScreen() {
       docRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
     }
 
-    console.log(`📄 Setting up Firestore listener for document: ${docKeyStr}`);
+    // a reference that *always* exists for global docs
+    const globalDocRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
+
+    const fetchGlobal = async () => {
+      const g = await getDoc(globalDocRef);
+      setDocumentUrls(g.exists() ? g.data().urls || [] : []);   // keep array shape
+      setLoading(false);
+    };
 
     const unsubscribe = onSnapshot(
-      docRef,
-      (docSnap) => {
-        if (docSnap.exists()) {
-          console.log(`✅ Document ${docKeyStr} found, updating state.`);
-          setDocumentUrls(docSnap.data().urls || []);
+      docRef,                       // first try step‑level copy
+      snap => {
+        if (snap.exists()) {
+          setDocumentUrls(snap.data().urls || []);
+          setLoading(false);
         } else {
-          console.log(`❌ Document ${docKeyStr} not found.`);
-          setDocumentUrls([]);
+          fetchGlobal();            // step copy missing → try user copy
         }
-        setLoading(false);
       },
-      (error) => {
-        console.error(`🔥 Firestore error loading ${docKeyStr}:`, error);
-        setLoading(false);
+      err => {                      // network/error → still attempt fallback
+        console.error(`🔥 Firestore error:`, err);
+        fetchGlobal();
       }
     );
 

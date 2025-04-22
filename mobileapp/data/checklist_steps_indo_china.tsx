@@ -22,7 +22,7 @@ export const checklist_steps_indo_china: StepCardProps[] = [
     title: "Upload Passport",
     subtitle:
       "Scan and upload a photocopy of your passport bio-page. Your passport must be valid for at least 6 months with at least 2 blank visa pages. If your previous multi-year visa is on an old passport, upload the old passport as well.",
-    upload: "Passport",
+    upload: "passport",
     visible: true,
   },
   {
@@ -38,7 +38,7 @@ export const checklist_steps_indo_china: StepCardProps[] = [
     title: "Upload Proof of Residence",
     subtitle:
       "This can be a driver's license, utility bill, or bank bill proving your current residence.",
-    upload: "Proof of Residence",
+    upload: "residenceProof",
     visible: true,
   },
   {
@@ -52,7 +52,7 @@ export const checklist_steps_indo_china: StepCardProps[] = [
   {
     completed: false,
     title: "Upload Birth Cirtificate",
-    upload: "Birth Certificate",
+    upload: "birthCertificate",
     visible: true,
   },
   {
@@ -60,7 +60,7 @@ export const checklist_steps_indo_china: StepCardProps[] = [
     title: "Upload Chinese Passport & Naturalization Certificate (if applicable)",
     subtitle:
       "If you were of Chinese nationality and this is your first Chinese visa application after naturalization, upload:\n\n- Two photocopies of your old Chinese passport bio-page\n- A photocopy of your naturalization certificate\n- Your last physical Chinese passport",
-    upload: "Old Chinese Passport & Naturalization Certificate",
+    upload: "oldPassport",
     visible: true,
   },
   {
