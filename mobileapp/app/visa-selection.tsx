@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { 
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
@@ -40,15 +45,18 @@ export default function VisaSelectionScreen() {
       try {
         const userDocRef = doc(db, "users", user.uid);
         const userDocSnap = await getDoc(userDocRef);
-        
+
         if (userDocSnap.exists()) {
           const userData = userDocSnap.data();
           setPassportCountry(userData.passportCountry);
-          
+
           // Get visa requirement for the user's passport country
-          const countryData = destinationCountries.find(c => c.name === country);
+          const countryData = destinationCountries.find(
+            (c) => c.name === country
+          );
           if (countryData) {
-            const requirement = countryData.visaRequirements[userData.passportCountry];
+            const requirement =
+              countryData.visaRequirements[userData.passportCountry];
             setVisaRequirement(requirement);
           }
         }
@@ -78,7 +86,8 @@ export default function VisaSelectionScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Good News!</Text>
           <Text style={styles.descriptionText}>
-            As a holder of a {passportCountry} passport, you are eligible for visa-free entry to {country}.
+            As a holder of a {passportCountry} passport, you are eligible for
+            visa-free entry to {country}.
           </Text>
           {visaRequirement.stayDuration && (
             <Text style={styles.descriptionText}>
@@ -86,7 +95,8 @@ export default function VisaSelectionScreen() {
             </Text>
           )}
           <Text style={styles.descriptionText}>
-            No additional visa application is required. You're all set to travel!
+            No additional visa application is required. You're all set to
+            travel!
           </Text>
         </View>
       </View>
@@ -101,7 +111,8 @@ export default function VisaSelectionScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Visa on Arrival Available</Text>
           <Text style={styles.descriptionText}>
-            As a holder of a {passportCountry} passport, you can obtain a visa upon arrival in {country}.
+            As a holder of a {passportCountry} passport, you can obtain a visa
+            upon arrival in {country}.
           </Text>
           {visaRequirement.stayDuration && (
             <Text style={styles.descriptionText}>
@@ -124,7 +135,8 @@ export default function VisaSelectionScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>E-Visa Available</Text>
           <Text style={styles.descriptionText}>
-            As a holder of a {passportCountry} passport, you can apply for an e-visa to enter {country}.
+            As a holder of a {passportCountry} passport, you can apply for an
+            e-visa to enter {country}.
           </Text>
           {visaRequirement.stayDuration && (
             <Text style={styles.descriptionText}>
@@ -146,22 +158,21 @@ export default function VisaSelectionScreen() {
 
       {visas.length > 0 ? (
         <>
-
           <TouchableOpacity
             style={styles.dropdownButton}
             onPress={() => setIsDropdownOpen(!isDropdownOpen)}
-            >
-              <View style={styles.dropdownButtonContent}>
-                <Text style={styles.dropdownButtonText}>
-                  {selectedVisa || "Tap to select your Visa type"}
-                </Text>
-                <AntDesign
-                  name={isDropdownOpen ? "up" : "down"}
-                  size={16}
-                  color="#333"
-                />
-              </View>
-            </TouchableOpacity>
+          >
+            <View style={styles.dropdownButtonContent}>
+              <Text style={styles.dropdownButtonText}>
+                {selectedVisa || "Tap to select your Visa type"}
+              </Text>
+              <AntDesign
+                name={isDropdownOpen ? "up" : "down"}
+                size={16}
+                color="#333"
+              />
+            </View>
+          </TouchableOpacity>
 
           {isDropdownOpen && (
             <View style={styles.dropdownList}>
@@ -184,19 +195,27 @@ export default function VisaSelectionScreen() {
 
           <View style={styles.descriptionBox}>
             <Text style={styles.descriptionText}>
-              {visas.find(v => v.name === selectedVisa)?.description || "No details available."}
+              {visas.find((v) => v.name === selectedVisa)?.description ||
+                "No details available."}
             </Text>
           </View>
 
-          <TouchableOpacity 
-            style={styles.applicationButton} 
-            onPress={() => router.push({ pathname: "/checklist-preview", params: { country, visaType: selectedVisa } })}
+          <TouchableOpacity
+            style={styles.applicationButton}
+            onPress={() =>
+              router.push({
+                pathname: "/checklist-preview",
+                params: { country, visaType: selectedVisa },
+              })
+            }
           >
             <Text style={styles.applicationButtonText}>Next</Text>
           </TouchableOpacity>
         </>
       ) : (
-        <Text style={styles.noDataText}>No visa information available for this country.</Text>
+        <Text style={styles.noDataText}>
+          No visa information available for this country.
+        </Text>
       )}
     </View>
   );
@@ -254,7 +273,7 @@ const styles = StyleSheet.create({
     borderColor: "#E0E0E0",
     maxHeight: 100,
     zIndex: 1000,
-    elevation:5,
+    elevation: 5,
     marginBottom: 10,
   },
   dropdownItem: {
@@ -267,8 +286,8 @@ const styles = StyleSheet.create({
     color: "#333",
   },
   dropdownButtonContent: {
-    flexDirection: "row", 
-    justifyContent: "space-between", 
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
   },
   descriptionBox: {
@@ -278,7 +297,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   applicationButton: {
-    backgroundColor: "#007AFF",
+    backgroundColor: "#3498db",
     padding: 15,
     borderRadius: 8,
     alignItems: "center",
@@ -296,5 +315,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: "center",
   },
-
 });

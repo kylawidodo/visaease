@@ -10,16 +10,16 @@ import countries from "@/data/countries";
 
 const statusColors: Record<Application["status"], string> = {
   Pending: "#FFA500", // Orange
-  "In Progress": "#1E90FF", // Blue
+  "In Progress": "#3498db", // Blue
   Approved: "#008000", // Green
   Denied: "#FF0000", // Red
 };
 
 const ApplicationCard = ({ application }: { application: Application }) => {
   const router = useRouter();
-  
+
   // Find the country code from our countries data
-  const countryData = countries.find(c => c.name === application.country);
+  const countryData = countries.find((c) => c.name === application.country);
   const countryCode = countryData?.isoCode || "";
 
   const handleStatusUpdate = async (newStatus: "Approved" | "Denied") => {
@@ -27,7 +27,13 @@ const ApplicationCard = ({ application }: { application: Application }) => {
     if (!user) return;
 
     try {
-      const appDocRef = doc(db, "users", user.uid, "applications", application.id);
+      const appDocRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        application.id
+      );
       await updateDoc(appDocRef, { status: newStatus });
     } catch (error) {
       console.error("Error updating application status:", error);
@@ -35,29 +41,38 @@ const ApplicationCard = ({ application }: { application: Application }) => {
   };
 
   const handleDeleteApplication = async () => {
-    Alert.alert("Confirm Deletion", "Are you sure you want to delete this application?", [
-      {
-        text: "Cancel",
-        style: "cancel",
-      },
-      {
-        text: "Delete",
-        onPress: async () => {
-          const user = getCurrentUser();
-          if (!user) return;
-          try {
-            await deleteDoc(doc(db, "users", user.uid, "applications", application.id));
-          } catch (error) {
-            console.error("Error deleting application:", error);
-          }
+    Alert.alert(
+      "Confirm Deletion",
+      "Are you sure you want to delete this application?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
         },
-        style: "destructive",
-      },
-    ]);
+        {
+          text: "Delete",
+          onPress: async () => {
+            const user = getCurrentUser();
+            if (!user) return;
+            try {
+              await deleteDoc(
+                doc(db, "users", user.uid, "applications", application.id)
+              );
+            } catch (error) {
+              console.error("Error deleting application:", error);
+            }
+          },
+          style: "destructive",
+        },
+      ]
+    );
   };
 
   const renderRightActions = () => (
-    <TouchableOpacity style={styles.deleteButton} onPress={handleDeleteApplication}>
+    <TouchableOpacity
+      style={styles.deleteButton}
+      onPress={handleDeleteApplication}
+    >
       <Text style={styles.deleteButtonText}>Delete</Text>
     </TouchableOpacity>
   );
@@ -68,14 +83,22 @@ const ApplicationCard = ({ application }: { application: Application }) => {
         <TouchableOpacity
           style={styles.card}
           onPress={() =>
-            router.push({ pathname: "/checklist", params: { applicationId: application.id } })
+            router.push({
+              pathname: "/checklist",
+              params: { applicationId: application.id },
+            })
           }
         >
           {/* Application Info */}
           <View style={styles.mainTitle}>
             <CountryFlag isoCode={countryCode} size={25} />
             <Text style={styles.countryName}>{application.country}</Text>
-            <View style={[styles.statusTag, { backgroundColor: statusColors[application.status] }]}>
+            <View
+              style={[
+                styles.statusTag,
+                { backgroundColor: statusColors[application.status] },
+              ]}
+            >
               <Text style={styles.statusText}>{application.status}</Text>
             </View>
           </View>
@@ -84,7 +107,10 @@ const ApplicationCard = ({ application }: { application: Application }) => {
           <View style={styles.detailsContainer}>
             <Text style={styles.visaType}>{application.visaType}</Text>
             <Text style={styles.submittedAt}>
-              Started on: {application.submittedAt ? application.submittedAt.toLocaleDateString() : "Unknown"}
+              Started on:{" "}
+              {application.submittedAt
+                ? application.submittedAt.toLocaleDateString()
+                : "Unknown"}
             </Text>
           </View>
         </TouchableOpacity>
@@ -94,10 +120,16 @@ const ApplicationCard = ({ application }: { application: Application }) => {
           <View style={styles.actionContainer}>
             <View style={styles.buttonRow}>
               <Text style={styles.markText}>Mark your application as:</Text>
-              <TouchableOpacity style={styles.approveButton} onPress={() => handleStatusUpdate("Approved")}>
+              <TouchableOpacity
+                style={styles.approveButton}
+                onPress={() => handleStatusUpdate("Approved")}
+              >
                 <Text style={styles.buttonText}>Approved</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.denyButton} onPress={() => handleStatusUpdate("Denied")}>
+              <TouchableOpacity
+                style={styles.denyButton}
+                onPress={() => handleStatusUpdate("Denied")}
+              >
                 <Text style={styles.buttonText}>Denied</Text>
               </TouchableOpacity>
             </View>
@@ -205,8 +237,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: "85%",
     borderRadius: 10,
-    marginTop: 8, 
-
+    marginTop: 8,
   },
   deleteButtonText: {
     color: "white",

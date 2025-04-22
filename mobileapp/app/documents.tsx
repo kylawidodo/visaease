@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: 16,
   },
   printButtonContainer: {
     position: "absolute",

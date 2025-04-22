@@ -460,7 +460,7 @@ export default function ProfileScreen() {
               >
                 <View style={styles.dropdownButtonContent}>
                   <Text>{user.currentLocation}</Text>
-                  <AntDesign  
+                  <AntDesign
                     name={isLocationDropdownOpen ? "up" : "down"}
                     size={16}
                     color="#333"
@@ -506,8 +506,8 @@ export default function ProfileScreen() {
         style={[styles.button, { backgroundColor: "#FF6961" }]} // red logout
         onPress={async () => {
           try {
-            await signOut(auth);          // clears AsyncStorage token
-            router.replace("/signIn");    // immediate UX feedback
+            await signOut(auth); // clears AsyncStorage token
+            router.replace("/signIn"); // immediate UX feedback
             // no need to clear AsyncStorage keys manually; signOut removed auth data.
           } catch (e) {
             Alert.alert("Logout failed", String(e));
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
     width: "50%",
   },
   button: {
-    backgroundColor: "#fff",
+    backgroundColor: "#3498db",
     padding: 15,
     borderRadius: 8,
     width: "90%",
@@ -598,6 +598,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 16,
     fontWeight: "bold",
+    color: "#fff",
   },
   dropdownButton: {
     backgroundColor: "#F0F0F0",
@@ -643,8 +644,8 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   dropdownButtonContent: {
-    flexDirection: "row", 
-    justifyContent: "space-between", 
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
   },
 });
