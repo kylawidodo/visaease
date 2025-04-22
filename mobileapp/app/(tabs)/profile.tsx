@@ -22,6 +22,7 @@ import { db } from "../../services/firebaseConfig";
 import { getCurrentUser } from "../../services/authService";
 import CountryFlag from "react-native-country-flag";
 import { AntDesign } from "@expo/vector-icons";
+import { useUser } from "../../context/UserContext";
 
 interface Country {
   name: string;
@@ -44,6 +45,7 @@ const countries: Country[] = [
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { setPassportCountry: setContextPassportCountry } = useUser();
 
   // Editable User Data (State)
   const [user, setUser] = useState({
@@ -76,6 +78,8 @@ export default function ProfileScreen() {
   const selectPassport = (country: string) => {
     handleChange("passportCountry", country);
     setIsPassportDropdownOpen(false);
+    // Update the context with the new passport country
+    setContextPassportCountry(country);
   };
 
   const selectLocation = (country: string) => {
@@ -510,7 +514,7 @@ export default function ProfileScreen() {
           }
         }}
       >
-        <Text style={[styles.buttonText, { color: "#fff" }]}>Log Out</Text>
+        <Text style={[styles.buttonText, { color: "#fff" }]}>Log Out</Text>
       </TouchableOpacity>
     </View>
   );
