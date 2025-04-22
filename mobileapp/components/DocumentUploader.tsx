@@ -1,4 +1,4 @@
-// components/DocumentUploader.tsx 
+// components/DocumentUploader.tsx
 import React, {
   useState,
   useEffect,
@@ -102,7 +102,12 @@ function DocumentUploaderBase(
 
       // Compose the full reference paths
       const docRef = doc(db, firestorePath, docId);
-      const storageRef = storageRefFn(storage, `${storagePath}/${docId}_${Date.now()}_${Math.random().toString(36).substring(7)}`);
+      const storageRef = storageRefFn(
+        storage,
+        `${storagePath}/${docId}_${Date.now()}_${Math.random()
+          .toString(36)
+          .substring(7)}`
+      );
 
       // Upload the file to Firebase Storage
       await uploadBytes(storageRef, blob);
@@ -159,7 +164,7 @@ function DocumentUploaderBase(
 
       const docRef = doc(db, firestorePath);
       const docSnap = await getDoc(docRef);
-      
+
       if (docSnap.exists()) {
         const data = docSnap.data();
         const updatedUrls = [...data.urls];
@@ -216,7 +221,9 @@ function DocumentUploaderBase(
               selectionLimit: 10,
             });
             if (!result.canceled && result.assets.length > 0) {
-              const uploadPromises = result.assets.map(asset => handleUpload(asset.uri));
+              const uploadPromises = result.assets.map((asset) =>
+                handleUpload(asset.uri)
+              );
               await Promise.all(uploadPromises);
             }
           },
@@ -234,10 +241,10 @@ function DocumentUploaderBase(
               console.log("User cancelled document picking");
             }
           },
-        }
+        },
       ],
       {
-        cancelable: true
+        cancelable: true,
       }
     );
   };
@@ -250,11 +257,8 @@ function DocumentUploaderBase(
   return (
     <View style={styles.container}>
       {!hideDefaultButton && (
-        <TouchableOpacity
-          style={styles.uploadButton}
-          onPress={selectDocument}
-        >
-          <Text style={styles.uploadButtonText}>Upload {documentType}</Text>
+        <TouchableOpacity style={styles.uploadButton} onPress={selectDocument}>
+          <Text style={styles.uploadButtonText}>Upload</Text>
         </TouchableOpacity>
       )}
 
@@ -283,7 +287,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   uploadButton: {
-    backgroundColor: "#D3D3D3",
+    backgroundColor: "#3498db",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 5,
@@ -291,17 +295,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   uploadButtonText: {
-    color: "#000",
-    fontSize: 14,
+    color: "#fff",
+    fontSize: 16,
   },
   previewContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     marginTop: 10,
   },
   previewItem: {
     margin: 5,
-    alignItems: 'center',
+    alignItems: "center",
   },
   previewImage: {
     width: 100,
@@ -309,13 +313,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   deleteButton: {
-    backgroundColor: '#ff4444',
+    backgroundColor: "#ff4444",
     padding: 5,
     borderRadius: 5,
     marginTop: 5,
   },
   deleteButtonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 12,
   },
 });
