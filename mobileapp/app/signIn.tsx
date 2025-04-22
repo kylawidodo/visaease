@@ -53,6 +53,11 @@ export default function SignInScreen() {
 
   return (
     <View style={styles.container}>
+      <Text style={styles.welcomeTitle}>WELCOME TO{"\n"}VISAEASE</Text>
+      <Text style={styles.welcomeSubtitle}>
+        We are here to help you simplify your visa application process
+      </Text>
+
       <Text style={styles.header}>
         {isSignUp ? "Create Account" : "Login"}
       </Text>
@@ -100,6 +105,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
+  },
+  welcomeTitle: {
+    fontSize: 32,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  welcomeSubtitle: {
+    fontSize: 16,
+    color: "#000000",
+    textAlign: "center",
+    marginBottom: 40,
   },
   header: {
     fontSize: 24,
