@@ -9,19 +9,16 @@ import { getCurrentUser } from "../services/authService";
 
 export default function DocumentViewerScreen() {
   const router = useRouter();
-  const { documentName, docKey, applicationId, stepIndex, imageUris } = useLocalSearchParams();
+  const { documentName, docKey, applicationId, stepIndex } = useLocalSearchParams();
 
   // Ensure parameters are correct type to pass to DocumentUploader later
   const documentNameStr = Array.isArray(documentName) ? documentName[0] : documentName;
   const docKeyStr = Array.isArray(docKey) ? docKey[0] : docKey;
   const applicationIdStr = Array.isArray(applicationId) ? applicationId[0] : applicationId;
   const stepIndexNum = stepIndex ? Number(stepIndex) : undefined;
-  const imageUrisArray = imageUris ? JSON.parse(imageUris as string) : [];
 
-  const [documentUrls, setDocumentUrls] = useState<string[]>([]);
+  const [documentUrl, setDocumentUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
 
   // For dynamic resizing of document image
   const [ratio, setRatio] = useState(1);
@@ -35,134 +32,106 @@ export default function DocumentViewerScreen() {
 
     if (!docKeyStr) {
       console.error("No docKeyStr! Cannot build a Firestore document reference.");
-      return;
+      return; // or handle it gracefully
     }
 
     if (applicationId && typeof stepIndex !== "undefined") {
+      // Document is stored in the steps subcollection path
       docRef = doc(
         db,
         `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`,
         docKeyStr
       );
     } else {
+      // Document is stored in the global path
       docRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
     }
 
-    // a reference that *always* exists for global docs
+    // --- NEW unified listener with global‑doc fallback ---
     const globalDocRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
 
     const fetchGlobal = async () => {
       const g = await getDoc(globalDocRef);
-      setDocumentUrls(g.exists() ? g.data().urls || [] : []);   // keep array shape
+      if (g.exists()) {
+        setDocumentUrl(g.data().url);
+      } else {
+        setDocumentUrl(null);
+      }
       setLoading(false);
     };
 
     const unsubscribe = onSnapshot(
-      docRef,                       // first try step‑level copy
-      snap => {
+      docRef, // first try step‑level copy
+      (snap) => {
         if (snap.exists()) {
-          setDocumentUrls(snap.data().urls || []);
+          setDocumentUrl(snap.data().url);
           setLoading(false);
         } else {
-          fetchGlobal();            // step copy missing → try user copy
+          fetchGlobal(); // step copy missing → try user copy
         }
       },
-      err => {                      // network/error → still attempt fallback
-        console.error(`🔥 Firestore error:`, err);
-        fetchGlobal();
+      (err) => {
+        console.error(`🔥 Firestore error loading ${docKeyStr}:`, err);
+        fetchGlobal(); // network/error → still attempt fallback
       }
     );
+    // --- END unified listener ---
 
+    // Cleanup function to unsubscribe from Firestore listener
     return () => {
       console.log(`🛑 Unsubscribing from Firestore listener for ${docKeyStr}`);
       unsubscribe();
     };
-  }, [docKeyStr]);
+  }, [docKeyStr, applicationIdStr, stepIndexNum]);
 
   // Handle replacing the document
-  const handleReplace = async (newUrls: string[]) => {
-    setUploading(true);
-    try {
-      setDocumentUrls(newUrls);
-    } finally {
-      setUploading(false);
-    }
+  const handleReplace = (newUrl: string) => {
+    setDocumentUrl(newUrl);
   };
-
-  const handlePrevious = () => {
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : documentUrls.length - 1));
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev < documentUrls.length - 1 ? prev + 1 : 0));
-  };
-
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3498db" />
-      </View>
-    );
-  }
 
   return (
-    <ScrollView style={styles.scrollContainer}>
-      <View style={styles.contentContainer}>
-        <Text style={styles.title}>{documentNameStr}</Text>
+    <ScrollView
+      style={styles.scrollContainer}
+      contentContainerStyle={styles.contentContainer}
+    >
+      <Text style={styles.title}>{documentNameStr}</Text>
 
-        {uploading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#3498db" />
-            <Text style={styles.loadingText}>Uploading photos...</Text>
-          </View>
-        ) : documentUrls.length > 0 ? (
-          <View style={styles.imageContainer}>
-            <Image
-              source={{ uri: documentUrls[currentIndex] }}
-              style={[styles.documentImage, { aspectRatio: ratio }]}
-              onLoad={({ nativeEvent }) => {
-                setRatio(nativeEvent.source.width / nativeEvent.source.height);
-              }}
-            />
-            {documentUrls.length > 1 && (
-              <View style={styles.navigationContainer}>
-                <TouchableOpacity
-                  style={styles.navButton}
-                  onPress={handlePrevious}
-                >
-                  <Text style={styles.navButtonText}>Previous</Text>
-                </TouchableOpacity>
-                <Text style={styles.pageCounter}>
-                  {currentIndex + 1} / {documentUrls.length}
-                </Text>
-                <TouchableOpacity
-                  style={styles.navButton}
-                  onPress={handleNext}
-                >
-                  <Text style={styles.navButtonText}>Next</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
+      <View style={styles.imageContainer}>
+        {loading ? (
+          <ActivityIndicator size="large" color="#FFFFFF" />
+        ) : documentUrl ? (
+          <Image
+            source={{ uri: documentUrl }}
+            style={[styles.documentImage, { aspectRatio: ratio }]}
+            onLoad={(e) => {
+              // 1) Grab 'source'
+              const src = e.nativeEvent?.source;
+
+              // 2) Ensure we actually have width/height before setting ratio
+              if (src && src.width && src.height) {
+                setRatio(src.width / src.height);
+              } else {
+                // fallback / skip
+                console.log("No width/height in nativeEvent.source (web environment?)");
+              }
+            }}
+          />
         ) : (
-          <Text style={styles.noDocumentText}>No document available</Text>
+          <Text style={styles.noDocumentText}>No document uploaded.</Text>
         )}
 
         <DocumentUploader
           documentType={docKeyStr}
+          docName={docKeyStr}
           applicationId={applicationIdStr}
           stepIndex={stepIndexNum}
-          docName={documentNameStr}
           onUpload={handleReplace}
         />
-
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.backButtonText}>Back</Text>
-        </TouchableOpacity>
       </View>
+
+      {/* <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <Text style={styles.backButtonText}>◀ Back</Text>
+      </TouchableOpacity> */}
     </ScrollView>
   );
 }
@@ -215,35 +184,5 @@ const styles = StyleSheet.create({
   backButtonText: {
     fontSize: 16,
     color: "#000",
-  },
-  navigationContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 10,
-    width: '100%',
-  },
-  navButton: {
-    backgroundColor: '#3498db',
-    padding: 10,
-    borderRadius: 5,
-  },
-  navButtonText: {
-    color: '#fff',
-    fontSize: 16,
-  },
-  pageCounter: {
-    color: '#fff',
-    fontSize: 16,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#fff',
-    marginTop: 10,
-    fontSize: 16,
   },
 });
