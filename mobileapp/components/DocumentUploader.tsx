@@ -168,7 +168,7 @@ function DocumentUploaderBase(
 
       const docRef = doc(db, firestorePath);
       const docSnap = await getDoc(docRef);
-      
+
       if (docSnap.exists()) {
         const data = docSnap.data();
         const updatedUrls = [...data.urls];
