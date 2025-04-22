@@ -57,11 +57,14 @@ export default function ChecklistPreview() {
         if (userDocSnap.exists()) {
           const userData = userDocSnap.data();
           setPassportCountry(userData.passportCountry);
-          
+
           // Get visa requirement for the user's passport country
-          const countryData = destinationCountries.find(c => c.name === country);
+          const countryData = destinationCountries.find(
+            (c) => c.name === country
+          );
           if (countryData) {
-            const requirement = countryData.visaRequirements[userData.passportCountry];
+            const requirement =
+              countryData.visaRequirements[userData.passportCountry];
             setVisaRequirement(requirement);
           }
         }
@@ -123,7 +126,7 @@ export default function ChecklistPreview() {
       }
 
       // Find the country code from our countries data
-      const countryData = destinationCountries.find(c => c.name === country);
+      const countryData = destinationCountries.find((c) => c.name === country);
       const countryCode = countryData?.isoCode || "";
 
       await setDoc(doc(db, "users", user.uid, "applications", applicationId), {
@@ -136,7 +139,7 @@ export default function ChecklistPreview() {
         templateKey,
         status: "In Progress",
       });
-      
+
       router.dismissAll();
       router.replace("/(tabs)/applications");
       router.push(`/checklist?applicationId=${applicationId}`);
@@ -159,13 +162,12 @@ export default function ChecklistPreview() {
   if (visaRequirement?.visaType === "Visa-Free") {
     return (
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>
-          Visa-Free Entry to {country}
-        </Text>
+        <Text style={styles.title}>Visa-Free Entry to {country}</Text>
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Good News!</Text>
           <Text style={styles.stepText}>
-            As a holder of a {passportCountry} passport, you are eligible for visa-free entry to {country}.
+            As a holder of a {passportCountry} passport, you are eligible for
+            visa-free entry to {country}.
           </Text>
           {visaRequirement.stayDuration && (
             <Text style={styles.stepText}>
@@ -173,7 +175,8 @@ export default function ChecklistPreview() {
             </Text>
           )}
           <Text style={styles.stepText}>
-            No additional visa application is required. You're all set to travel!
+            No additional visa application is required. You're all set to
+            travel!
           </Text>
         </View>
       </ScrollView>
@@ -286,7 +289,7 @@ const styles = StyleSheet.create({
   },
   approved: { backgroundColor: "green" },
   denied: { backgroundColor: "red" },
-  inProgress: { backgroundColor: "blue" },
+  inProgress: { backgroundColor: "#3498db" },
   saveButton: {
     backgroundColor: "#007AFF",
     padding: 15,

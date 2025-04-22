@@ -80,7 +80,6 @@ function DocumentUploaderBase(
       }
 
       if (docSnap.exists()) setFileUri(docSnap.data().url);
-
     };
     loadStoredFile();
   }, [documentType, applicationId, stepIndex]);
@@ -176,7 +175,7 @@ function DocumentUploaderBase(
         },
       ],
       {
-        cancelable: true
+        cancelable: true,
       }
     );
   };
@@ -303,7 +302,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   uploadButton: {
-    backgroundColor: "#D3D3D3",
+    backgroundColor: "#3498db",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 5,
@@ -311,8 +310,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   uploadButtonText: {
-    color: "#000",
-    fontSize: 14,
+    color: "#fff",
+    fontSize: 16,
   },
 });
 

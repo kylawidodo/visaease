@@ -14,6 +14,7 @@ import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import { AntDesign } from "@expo/vector-icons"
+import { useUser } from "../context/UserContext";
 
 interface Country {
   name: string;
@@ -41,6 +42,7 @@ export default function OnboardingPage() {
   const [selectedPassport, setSelectedPassport] = useState<string>("");
   const [selectedLocation, setSelectedLocation] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+  const { setPassportCountry } = useUser();
 
   const router = useRouter(); // Get the router for navigation
 
@@ -104,6 +106,9 @@ export default function OnboardingPage() {
           passportNumber: "", // Empty passport number
         });
       }
+
+      // Update the context with the new passport country
+      setPassportCountry(selectedPassport);
 
       console.log("✅ Onboarding data saved successfully");
       // Navigate to the explore page

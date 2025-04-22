@@ -18,7 +18,6 @@ import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
 
-
 export default function StepCard({
   completed,
   title,
@@ -167,7 +166,7 @@ export default function StepCard({
             <Text style={styles.dropdownButtonText}>
               {selectedDropdown || "Make a Selection"}
             </Text>
-            <AntDesign 
+            <AntDesign
               name={isDropdownOpen ? "up" : "down"}
               size={16}
               color="#333"
@@ -354,8 +353,8 @@ const styles = StyleSheet.create({
     borderBottomColor: "#E0E0E0",
   },
   dropdownButtonContent: {
-    flexDirection: "row", 
-    justifyContent: "space-between", 
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
   },
   disabledButton: {
@@ -378,14 +377,14 @@ const styles = StyleSheet.create({
   },
   /* "Upload" button style from DocumentUploader => backgroundColor: #D3D3D3 */
   uploadButton: {
-    backgroundColor: "#D3D3D3",
+    backgroundColor: "#3498db",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 5,
     marginBottom: 5,
   },
   uploadText: {
-    color: "#000",
+    color: "#fff",
     fontSize: 18,
   },
 });
