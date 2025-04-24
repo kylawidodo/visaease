@@ -7,9 +7,7 @@ import {
 import CountryCard from "@/components/CountryCard";
 import destinationCountries from "@/data/countries";
 import { Country, CountryDisplay, VisaType } from "@/types/Country";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/services/firebaseConfig";
-import { getCurrentUser } from "@/services/authService";
+import { useUser } from "../../context/UserContext";
 
 const visaTypes: VisaType[] = ["Visa-Free", "Visa on Arrival", "eVisa", "Visa Required"];
 const allVisaTypes = ["All", ...visaTypes];
@@ -18,29 +16,8 @@ export default function ExploreScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<string>("All");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [passportCountry, setPassportCountry] = useState<string>("");
+  const { passportCountry, isLoadingPassportCountry } = useUser();
   const [filteredCountries, setFilteredCountries] = useState<CountryDisplay[]>([]);
-
-  useEffect(() => {
-    const fetchUserPassportCountry = async () => {
-      const currentUser = getCurrentUser();
-      if (!currentUser) return;
-
-      try {
-        const userDocRef = doc(db, "users", currentUser.uid);
-        const userDoc = await getDoc(userDocRef);
-        
-        if (userDoc.exists()) {
-          const userData = userDoc.data();
-          setPassportCountry(userData.passportCountry);
-        }
-      } catch (error) {
-        console.error("Error fetching user data:", error);
-      }
-    };
-
-    fetchUserPassportCountry();
-  }, []);
 
   useEffect(() => {
     if (!passportCountry) return;
@@ -81,10 +58,18 @@ export default function ExploreScreen() {
     setIsDropdownOpen(false);
   };
 
+  if (isLoadingPassportCountry) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.loadingText}>Loading passport information...</Text>
+      </View>
+    );
+  }
+
   if (!passportCountry) {
     return (
       <View style={styles.container}>
-        <Text style={styles.loadingText}>Loading...</Text>
+        <Text style={styles.loadingText}>Please set your passport country in the profile page.</Text>
       </View>
     );
   }
