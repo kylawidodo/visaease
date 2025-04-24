@@ -1,6 +1,6 @@
 // mobileapp/app/_layout.tsx
 import { useEffect, useState } from "react";
-import { Stack, Tabs, router } from "expo-router";
+import { Stack, router } from "expo-router";
 import { NavigationContainer } from "@react-navigation/native";
 import { db } from "../services/firebaseConfig";
 import { collection, getDocs } from "firebase/firestore";
@@ -28,7 +28,6 @@ export default function Layout() {
         console.log("✅ User logged in:", user.uid);
         try {
           const onboarded = await isUserOnboarded();
-          // If user doc has passportCountry & currentLocation, etc.
           if (!onboarded) {
             console.log("🚦 Not onboarded => going to /onboarding");
             router.replace("/onboarding");
@@ -48,50 +47,37 @@ export default function Layout() {
   }, []);
 
   return (
-    <UserProvider>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        {/* ✅ Wrap everything */}
-
-        {isCheckingAuth ? (
-          <Stack screenOptions={{ headerShown: false, gestureEnabled: false }}>
-            <Stack.Screen name="signIn" />
-            <Stack.Screen name="index" />
-            <Stack.Screen name="onboarding" />
-          </Stack>
-        ) : (
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: "#25292E" },
-              headerTintColor: "#fff",
-              headerTitleAlign: "center",
-              headerShadowVisible: false,
-              //gestureEnabled: false,
-              headerBackTitle: "Back",
-              headerBackButtonMenuEnabled: false,
-            }}
-          >
-            <Stack.Screen name="signIn" options={{ headerShown: false }} />
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="documents" options={{ title: "My Documents" }} />
-            <Stack.Screen
-              name="document-viewer"
-              options={{ headerTitle: "View Document" }}
-            />
-            <Stack.Screen
-              name="visa-selection"
-              options={{ title: "Choose Your Visa Type" }}
-            />
-            <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
-            <Stack.Screen
-              name="checklist-preview"
-              options={{ title: "Checklist Preview" }}
-            />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-        )}
-      </GestureHandlerRootView>
-    </UserProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: "#25292E" },
+          headerTintColor: "#fff",
+          headerTitleAlign: "center",
+          headerShadowVisible: false,
+          headerBackTitle: "Back",
+          headerBackButtonMenuEnabled: false,
+        }}
+        initialRouteName="signIn"
+      >
+        <Stack.Screen name="signIn" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="documents" options={{ title: "My Documents" }} />
+        <Stack.Screen
+          name="document-viewer"
+          options={{ headerTitle: "View Document" }}
+        />
+        <Stack.Screen
+          name="visa-selection"
+          options={{ title: "Choose Your Visa Type" }}
+        />
+        <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
+        <Stack.Screen
+          name="checklist-preview"
+          options={{ title: "Checklist Preview" }}
+        />
+        <Stack.Screen name="+not-found" />
+      </Stack>
+    </GestureHandlerRootView>
   );
 }
