@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Modal,
   SafeAreaView,
@@ -12,31 +12,23 @@ import {
   Alert,
   Image,
 } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
 import WebView from "react-native-webview";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import { db } from "../services/firebaseConfig";
-import { getCurrentUser } from "../services/authService";
 
 type PrintModalProps = {
   previewVisible: boolean;
   setPreviewVisible: (visible: boolean) => void;
-  pdfUri: string | null;
-  setPdfUri: (uri: string | null) => void;
   documentImages: { [key: string]: string[] | null };
 };
 
 export default function PrintModal({
   previewVisible,
   setPreviewVisible,
-  pdfUri,
-  setPdfUri,
   documentImages,
 }: PrintModalProps) {
   const [viewMode, setViewMode] = useState<"list" | "pdf">("list");
-  //const [pdfUri, setPdfUri] = useState<string | null>(null);
+  const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isPrintActionModalVisible, setIsPrintActionModalVisible] =
     useState(false);
@@ -54,13 +46,15 @@ export default function PrintModal({
   useEffect(() => {
     if (!previewVisible) {
       setViewMode("list");
+    } else {
+      handlePrintPreview();
     }
   }, [previewVisible]);
 
   // Generate HTML for print preview and printing
   const generatePrintContent = () => {
-    const uploadedDocs = documents.filter(
-      (doc) => documentImages[doc.key] && documentImages[doc.key]!.length > 0
+    const uploadedDocs = Object.entries(documentImages).filter(
+      ([_, urls]) => urls && urls.length > 0
     );
 
     if (uploadedDocs.length === 0) {
@@ -72,49 +66,50 @@ export default function PrintModal({
     }
 
     let htmlContent = `
-            <!DOCTYPE html>
-            <html>
-              <head>
-                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
-                <style>
-                  body { font-family: Helvetica, Arial, sans-serif; margin: 0; padding: 20px; }
-                  .page-break { page-break-after: always; }
-                  .document-container { margin-bottom: 30px; }
-                  .document-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
-                  .document-image { max-width: 100%; border: 1px solid #ccc; margin-bottom: 10px; }
-                </style>
-              </head>
-              <body>
-                <h1>Document Summary</h1>
-          `;
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+            <style>
+              body { font-family: Helvetica, Arial, sans-serif; margin: 0; padding: 20px; }
+              .page-break { page-break-after: always; }
+              .document-container { margin-bottom: 30px; }
+              .document-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+              .document-image { max-width: 100%; border: 1px solid #ccc; margin-bottom: 10px; }
+            </style>
+          </head>
+          <body>
+            <h1>Document Summary</h1>
+      `;
 
-    uploadedDocs.forEach((doc, index) => {
+    uploadedDocs.forEach(([docName, urls], index) => {
+      if (!urls) return; // Skip if urls is null
+
       const isLastItem = index === uploadedDocs.length - 1;
-      const urls = documentImages[doc.key] || [];
 
       htmlContent += `
-              <div class="document-container">
-                <div class="document-title">${doc.name}</div>
-            `;
+          <div class="document-container">
+            <div class="document-title">${docName}</div>
+        `;
 
       urls.forEach((url, urlIndex) => {
         const isLastUrl = urlIndex === urls.length - 1;
         htmlContent += `
-                <img src="${url}" class="document-image" />
-                ${!isLastUrl ? '<div class="page-break"></div>' : ""}
-              `;
+            <img src="${url}" class="document-image" />
+            ${!isLastUrl ? '<div class="page-break"></div>' : ""}
+          `;
       });
 
       htmlContent += `
-                ${!isLastItem ? '<div class="page-break"></div>' : ""}
-              </div>
-            `;
+            ${!isLastItem ? '<div class="page-break"></div>' : ""}
+          </div>
+        `;
     });
 
     htmlContent += `
-              </body>
-            </html>
-          `;
+          </body>
+        </html>
+      `;
 
     return htmlContent;
   };
