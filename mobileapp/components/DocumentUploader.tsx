@@ -16,21 +16,23 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
+import * as FileSystem from 'expo-file-system';
+import * as Print from 'expo-print';
+import DocumentScanner from 'react-native-document-scanner-plugin';
 import { getStorage, uploadBytes, getDownloadURL } from "firebase/storage";
 import { ref as storageRefFn } from "firebase/storage";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db, storage } from "../services/firebaseConfig";
-import { getCurrentUser } from "../services/authService"; // "dummy user" provider
+import { getCurrentUser } from "../services/authService"; // “dummy user” provider
 
 interface DocumentUploaderProps {
-  documentType: string;
-  applicationId?: string;
-  stepIndex?: number;
-  docName?: string;
-  onUpload?: (urls: string[]) => void;
+  documentType: string; // existing
+  applicationId?: string; // new, optional
+  stepIndex?: number; // new, optional
+  docName?: string; // new, optional (for display or storage)
+  onUpload?: (url: string) => void;
   onUploadComplete?: () => void;
-  hideDefaultButton?: boolean;
-  hidePreview?: boolean;
+  hideDefaultButton?: boolean; // new, optional
 }
 
 function DocumentUploaderBase(
@@ -42,14 +44,14 @@ function DocumentUploaderBase(
     docName,
     onUpload,
     onUploadComplete,
-    hidePreview = false,
   }: DocumentUploaderProps,
   ref: React.Ref<any>
 ) {
-  const [fileUris, setFileUris] = useState<string[]>([]);
+  const [fileUri, setFileUri] = useState<string | null>(null);
+  const globalDocs = ["passport", "birthCertificate", "oldPassport", "residenceProof", "driversLicense"];
 
   useEffect(() => {
-    const loadStoredFiles = async () => {
+    const loadStoredFile = async () => {
       const user = getCurrentUser();
       if (!user) return;
 
@@ -64,145 +66,35 @@ function DocumentUploaderBase(
       }
 
       const docRef = doc(db, firestorePath);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        setFileUris(data.urls || []);
-      }
-    };
-    loadStoredFiles();
-  }, [documentType, applicationId, stepIndex]);
 
-  const handleUpload = async (localUri: string) => {
-    try {
-      const user = getCurrentUser();
-      if (!user) return;
+      // Check if the document exists in the Firestore
+      let docSnap = await getDoc(docRef);
 
-      // Convert local URI to a blob
-      const response = await fetch(localUri);
-      const blob = await response.blob();
-
-      // Decide doc ID: use docName if available, otherwise fall back to documentType
-      const docId = docName || documentType || "untitled";
-
-      // Default to global user docs path
-      let firestorePath = `users/${user.uid}/documents`;
-      let storagePath = `users/${user.uid}/documents`;
-
-      // If we have an applicationId, store inside that application's path
-      if (applicationId) {
-        if (typeof stepIndex === "number") {
-          firestorePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
-          storagePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
-        } else {
-          firestorePath = `users/${user.uid}/applications/${applicationId}/documents`;
-          storagePath = `users/${user.uid}/applications/${applicationId}/documents`;
-        }
-      }
-
-      // Compose the full reference paths
-      const docRef = doc(db, firestorePath, docId);
-      const storageRef = storageRefFn(
-        storage,
-        `${storagePath}/${docId}_${Date.now()}_${Math.random()
-          .toString(36)
-          .substring(7)}`
-      );
-
-      // Upload the file to Firebase Storage
-      await uploadBytes(storageRef, blob);
-      // Get the public download URL
-      const downloadURL = await getDownloadURL(storageRef);
-
-      // Get existing document data
-      const docSnap = await getDoc(docRef);
-      const existingData = docSnap.exists() ? docSnap.data() : { urls: [] };
-
-      // Update the URLs array
-      const updatedUrls = [...(existingData.urls || []), downloadURL];
-
-      // Save metadata to Firestore
-      await setDoc(
-        docRef,
-        {
-          urls: updatedUrls,
-          name: docName || "",
-          type: documentType,
-          updatedAt: Date.now(),
-        },
-        { merge: true }
-      );
-
-      // Update local state
-      setFileUris(updatedUrls);
-      if (onUpload) {
-        onUpload(updatedUrls);
-      }
-      if (onUploadComplete) {
-        onUploadComplete();
-      }
-    } catch (error) {
-      console.error("Error uploading document:", error);
-      Alert.alert("Error", "Failed to upload document");
-    }
-  };
-
-  const handleDelete = async (index: number) => {
-    try {
-      const user = getCurrentUser();
-      if (!user) return;
-
-      let firestorePath = `users/${user.uid}/documents/${documentType}`;
-
-      if (applicationId) {
-        if (typeof stepIndex === "number") {
-          firestorePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents/${documentType}`;
-        } else {
-          firestorePath = `users/${user.uid}/applications/${applicationId}/documents/${documentType}`;
-        }
-      }
-
-      const docRef = doc(db, firestorePath);
-      const docSnap = await getDoc(docRef);
-
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        const updatedUrls = [...data.urls];
-        updatedUrls.splice(index, 1);
-
-        await setDoc(
-          docRef,
-          {
-            urls: updatedUrls,
-            name: docName || "",
-            type: documentType,
-            updatedAt: Date.now(),
-          },
-          { merge: true }
+      // look in the global collection if the step‑level copy isn’t there
+      if (!docSnap.exists() && globalDocs.includes(documentType)) {
+        const globalRef = doc(
+          db,
+          `users/${user.uid}/documents/${documentType}`
         );
-
-        setFileUris(updatedUrls);
-        if (onUpload) {
-          onUpload(updatedUrls);
-        }
+        docSnap = await getDoc(globalRef);
       }
-    } catch (error) {
-      console.error("Error deleting document:", error);
-      Alert.alert("Error", "Failed to delete document");
-    }
-  };
+
+      if (docSnap.exists()) setFileUri(docSnap.data().url);
+    };
+    loadStoredFile();
+  }, [documentType, applicationId, stepIndex]);
 
   // Provide a menu to pick different upload methods
   const selectDocument = async () => {
     Alert.alert(
-      "Upload Document",
-      "Choose how you want to upload your document:",
+      "Add document",
+      undefined,
       [
         {
-          text: "Take Photo",
+          text: "Camera",
           onPress: async () => {
             const result = await ImagePicker.launchCameraAsync({
-              mediaTypes: ImagePicker.MediaTypeOptions.Images,
+              mediaTypes: ["images"],
               allowsEditing: true,
               quality: 1,
             });
@@ -212,35 +104,74 @@ function DocumentUploaderBase(
           },
         },
         {
-          text: "Choose from Gallery",
+          text: "Photo Library",
           onPress: async () => {
             const result = await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ImagePicker.MediaTypeOptions.Images,
+              mediaTypes: ["images"],
+              allowsEditing: true,
               quality: 1,
-              allowsMultipleSelection: true,
-              selectionLimit: 10,
             });
             if (!result.canceled && result.assets.length > 0) {
-              const uploadPromises = result.assets.map((asset) =>
-                handleUpload(asset.uri)
-              );
-              await Promise.all(uploadPromises);
+              handleUpload(result.assets[0].uri);
             }
           },
         },
         {
-          text: "Choose File (PDF, DOC, etc.)",
+          text: "Browse Files",
           onPress: async () => {
             const result = await DocumentPicker.getDocumentAsync({
+              // You can restrict to PDF or docs only:
+              // e.g., type: "application/pdf"
+              // or allow all file types:
               type: "*/*",
               copyToCacheDirectory: true,
             });
+            // ✅ Check if the user actually selected a file
             if (result.assets && result.assets.length > 0) {
-              handleUpload(result.assets[0].uri);
+              handleUpload(result.assets[0].uri); // ✅ Use assets[0].uri instead of result.uri
             } else {
               console.log("User cancelled document picking");
             }
           },
+        }, 
+        {
+          text: 'Scan Multi-Page',
+          onPress: async () => {
+            try {
+              // ① Launch the multi‑page scanner
+              const res = await DocumentScanner.scanDocument();     // full response
+
+              if (res.status !== 'success' || !res.scannedImages?.length) {
+                return;                                             // user cancelled
+              }
+
+              const scannedImages = res.scannedImages;              // now it’s safe
+
+              // ② Convert each page to an <img> tag with base64 data
+              const imgTags = await Promise.all(
+                scannedImages.map(async (path) => {
+                  const base64 = await FileSystem.readAsStringAsync(path, {
+                    encoding: FileSystem.EncodingType.Base64,
+                  });
+                  return `<img src="data:image/jpeg;base64,${base64}" style="width:100%;page-break-after:always;" />`;
+                })
+              );
+
+              // ③ Build one PDF from the pages
+              const html = `<!DOCTYPE html><html><body>${imgTags.join('')}</body></html>`;
+              const { uri: pdfUri } = await Print.printToFileAsync({ html });
+
+              // ④ Re‑use existing upload logic
+              await handleUpload(pdfUri);
+            } catch (err) {
+              console.error('Scanner → PDF failed', err);
+              Alert.alert('Error', 'Could not scan this document');
+            }
+          },
+        },
+        {
+          text: "Cancel",
+          style: "cancel",
         },
       ],
       {
@@ -254,35 +185,119 @@ function DocumentUploaderBase(
     selectDocument,
   }));
 
+  const handleUpload = async (localUri: string) => {
+    try {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      // Convert local URI to a blob
+      const response = await fetch(localUri);
+      const blob = await response.blob();
+
+      // Decide doc ID: use docName if available, otherwise fall back to documentType
+      const docId = docName || documentType || "untitled";
+
+      // Check if this doc is in the "global" set
+      const isGlobal = globalDocs.includes(documentType);
+
+      // Default to global user docs path
+      let firestorePath;
+      let storagePath;
+
+      // If we have an applicationId, store inside that application’s path
+      if (isGlobal) {
+        // 3) ALWAYS store the actual file in the global user docs path
+        firestorePath = `users/${user.uid}/documents`;
+        storagePath = `users/${user.uid}/documents`;
+      } else {
+        // fallback for non-global doc type (or you can always store globally if you prefer)
+        // or keep your existing logic:
+        if (applicationId && typeof stepIndex === "number") {
+          firestorePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
+          storagePath = `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`;
+        } else if (applicationId) {
+          firestorePath = `users/${user.uid}/applications/${applicationId}/documents`;
+          storagePath = `users/${user.uid}/applications/${applicationId}/documents`;
+        } else {
+          firestorePath = `users/${user.uid}/documents`;
+          storagePath = `users/${user.uid}/documents`;
+        }
+      }
+
+      // Compose the full reference paths
+      const docRef = doc(db, firestorePath, docId);
+      const storageRef = storageRefFn(storage, `${storagePath}/${docId}`);
+
+      // printing docRef and storageRef as strings
+      console.log("docRef as a string:", docRef.path);
+
+      // Upload the file to Firebase Storage
+      await uploadBytes(storageRef, blob);
+      const downloadURL = await getDownloadURL(storageRef);
+
+      // Save metadata to Firestore
+      await setDoc(
+        docRef,
+        {
+          url: downloadURL,
+          name: docName || "", // store the name (if any)
+          type: documentType, // store the type too
+          updatedAt: Date.now(),
+        },
+        { merge: true }
+      );
+
+      if (isGlobal && applicationId) {
+        const subCollectionPath = (typeof stepIndex === "number")
+          ? `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`
+          : `users/${user.uid}/applications/${applicationId}/documents`;
+
+        const subDocRef = doc(db, subCollectionPath, docId);
+        // We'll just store the same fields (URL, etc.) so it shows up in that step
+        await setDoc(subDocRef, {
+          url: downloadURL,
+          name: docName || "",
+          type: documentType,
+          updatedAt: Date.now(),
+          // optionally, indicate it's referencing global storage:
+          referenceGlobal: true,
+        }, { merge: true });
+      }
+
+      // Update local state with the newly uploaded URL
+      setFileUri(downloadURL);
+
+      // If the parent passed an onUpload callback, call it now
+      if (onUpload) {
+        onUpload(downloadURL);
+      }
+      if (onUploadComplete) {
+        onUploadComplete();
+      }
+    } catch (err) {
+      console.error("Failed to upload document:", err);
+    }
+  };
+
   return (
-    <View style={styles.container}>
+    <View style={styles.wrapper}>
       {!hideDefaultButton && (
         <TouchableOpacity style={styles.uploadButton} onPress={selectDocument}>
-          <Text style={styles.uploadButtonText}>Upload</Text>
+          <Text style={styles.uploadButtonText}>
+            {fileUri ? "Change Document" : "Upload"}
+          </Text>
         </TouchableOpacity>
       )}
 
-      {!hidePreview && fileUris.length > 0 && (
-        <View style={styles.previewContainer}>
-          {fileUris.map((uri, index) => (
-            <View key={index} style={styles.previewItem}>
-              <Image source={{ uri }} style={styles.previewImage} />
-              <TouchableOpacity
-                style={styles.deleteButton}
-                onPress={() => handleDelete(index)}
-              >
-                <Text style={styles.deleteButtonText}>Delete</Text>
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
+      {fileUri && fileUri.endsWith(".pdf") && (
+        <Text style={{ marginTop: 10 }}>PDF Uploaded</Text>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  wrapper: {
     alignItems: "center",
     padding: 0,
   },
@@ -297,30 +312,6 @@ const styles = StyleSheet.create({
   uploadButtonText: {
     color: "#fff",
     fontSize: 16,
-  },
-  previewContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginTop: 10,
-  },
-  previewItem: {
-    margin: 5,
-    alignItems: "center",
-  },
-  previewImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 8,
-  },
-  deleteButton: {
-    backgroundColor: "#ff4444",
-    padding: 5,
-    borderRadius: 5,
-    marginTop: 5,
-  },
-  deleteButtonText: {
-    color: "#fff",
-    fontSize: 12,
   },
 });
 

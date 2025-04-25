@@ -1,185 +1,240 @@
 // app/document-viewer.tsx
 import React, { useState, useEffect } from "react";
-import { View, Image, Text, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
+import {
+  View,
+  Image,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  ScrollView,
+  Alert,
+} from "react-native";
+import Pdf from "react-native-pdf";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { Platform } from "react-native";
+import { WebView } from "react-native-webview";
+
 import DocumentUploader from "../components/DocumentUploader";
-import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import { db } from "../services/firebaseConfig";
+
+import {
+  doc,
+  getDoc,
+  onSnapshot,
+  deleteDoc,
+} from "firebase/firestore";
+import { db, storage } from "../services/firebaseConfig";
+import { ref as storageRef, deleteObject } from "firebase/storage";
 import { getCurrentUser } from "../services/authService";
 
 export default function DocumentViewerScreen() {
   const router = useRouter();
-  const { documentName, docKey, applicationId, stepIndex, imageUris } = useLocalSearchParams();
+  const {
+    documentName,
+    docKey,
+    applicationId,
+    stepIndex,
+  } = useLocalSearchParams();
 
-  // Ensure parameters are correct type to pass to DocumentUploader later
-  const documentNameStr = Array.isArray(documentName) ? documentName[0] : documentName;
+  const documentNameStr =
+    Array.isArray(documentName) ? documentName[0] : documentName;
   const docKeyStr = Array.isArray(docKey) ? docKey[0] : docKey;
-  const applicationIdStr = Array.isArray(applicationId) ? applicationId[0] : applicationId;
-  const stepIndexNum = stepIndex ? Number(stepIndex) : undefined;
-  const imageUrisArray = imageUris ? JSON.parse(imageUris as string) : [];
+  const applicationIdStr =
+    Array.isArray(applicationId) ? applicationId[0] : applicationId;
+  const stepIndexNum =
+    stepIndex !== undefined ? Number(stepIndex) : undefined;
 
-  const [documentUrls, setDocumentUrls] = useState<string[]>([]);
+  const [documentUrl, setDocumentUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [ratio, setRatio] = useState(1); // used for images
 
-  // For dynamic resizing of document image
-  const [ratio, setRatio] = useState(1);
+  const isPdf = documentUrl?.toLowerCase().endsWith(".pdf") ?? false;
 
-  // Fetch document from Firestore on mount
+  /** ----------------------------------------------------------
+   *  Load URL from Firestore (step‑level copy, then global copy)
+   * --------------------------------------------------------- */
   useEffect(() => {
     const user = getCurrentUser();
-    if (!user) return;
+    if (!user || !docKeyStr) return;
 
-    let docRef;
+    const stepPath =
+      applicationIdStr !== undefined && stepIndexNum !== undefined
+        ? `users/${user.uid}/applications/${applicationIdStr}/steps/${stepIndexNum}/documents`
+        : applicationIdStr !== undefined
+          ? `users/${user.uid}/applications/${applicationIdStr}/documents`
+          : null;
 
-    if (!docKeyStr) {
-      console.error("No docKeyStr! Cannot build a Firestore document reference.");
-      return;
-    }
+    const docRef = stepPath
+      ? doc(db, stepPath, docKeyStr)
+      : doc(db, `users/${user.uid}/documents`, docKeyStr);
 
-    if (applicationId && typeof stepIndex !== "undefined") {
-      docRef = doc(
-        db,
-        `users/${user.uid}/applications/${applicationId}/steps/${stepIndex}/documents`,
-        docKeyStr
-      );
-    } else {
-      docRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
-    }
+    const globalRef = doc(db, `users/${user.uid}/documents`, docKeyStr);
 
-    console.log(`📄 Setting up Firestore listener for document: ${docKeyStr}`);
+    /** helper when step‑copy absent */
+    const fetchGlobalFallback = async () => {
+      const gSnap = await getDoc(globalRef);
+      if (gSnap.exists()) setDocumentUrl(gSnap.data().url);
+      else setDocumentUrl(null);
+      setLoading(false);
+    };
 
-    const unsubscribe = onSnapshot(
+    const unsub = onSnapshot(
       docRef,
-      (docSnap) => {
-        if (docSnap.exists()) {
-          console.log(`✅ Document ${docKeyStr} found, updating state.`);
-          setDocumentUrls(docSnap.data().urls || []);
+      (snap) => {
+        if (snap.exists()) {
+          setDocumentUrl(snap.data().url);
+          setLoading(false);
         } else {
-          console.log(`❌ Document ${docKeyStr} not found.`);
-          setDocumentUrls([]);
+          fetchGlobalFallback();
         }
-        setLoading(false);
       },
-      (error) => {
-        console.error(`🔥 Firestore error loading ${docKeyStr}:`, error);
-        setLoading(false);
+      (err) => {
+        console.error("Firestore error:", err);
+        fetchGlobalFallback();
       }
     );
 
-    return () => {
-      console.log(`🛑 Unsubscribing from Firestore listener for ${docKeyStr}`);
-      unsubscribe();
-    };
-  }, [docKeyStr]);
+    return () => unsub();
+  }, [docKeyStr, applicationIdStr, stepIndexNum]);
 
-  // Handle replacing the document
-  const handleReplace = async (newUrls: string[]) => {
-    setUploading(true);
-    try {
-      setDocumentUrls(newUrls);
-    } finally {
-      setUploading(false);
-    }
-  };
+  /** ---------------------------------
+   *  Replace handler from Uploader
+   * -------------------------------- */
+  const handleReplace = (newUrl: string) => setDocumentUrl(newUrl);
 
-  const handlePrevious = () => {
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : documentUrls.length - 1));
-  };
+  /** -----------------------
+   *  Delete entire document
+   * ---------------------- */
+  const handleDelete = async () => {
+    if (!documentUrl || !docKeyStr) return;
 
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev < documentUrls.length - 1 ? prev + 1 : 0));
-  };
+    Alert.alert(
+      "Delete Document",
+      "This will permanently remove the file. Continue?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const user = getCurrentUser();
+              if (!user) return;
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3498db" />
-      </View>
+              /* 1) delete the file in Storage */
+              const fileRef = storageRef(storage, documentUrl);
+              await deleteObject(fileRef);
+
+              /* 2) delete the global Firestore doc */
+              await deleteDoc(
+                doc(db, `users/${user.uid}/documents`, docKeyStr)
+              );
+
+              /* 3) delete any step‑level reference */
+              if (applicationIdStr !== undefined) {
+                const stepPath =
+                  stepIndexNum !== undefined
+                    ? `users/${user.uid}/applications/${applicationIdStr}/steps/${stepIndexNum}/documents`
+                    : `users/${user.uid}/applications/${applicationIdStr}/documents`;
+                await deleteDoc(doc(db, stepPath, docKeyStr));
+              }
+
+              setDocumentUrl(null);
+              Alert.alert("Deleted", "Document removed");
+            } catch (err) {
+              console.error("Delete failed:", err);
+              Alert.alert("Error", "Could not delete this document");
+            }
+          },
+        },
+      ]
     );
-  }
+  };
 
+  /** ------------- UI --------------- */
   return (
-    <ScrollView style={styles.scrollContainer}>
-      <View style={styles.contentContainer}>
-        <Text style={styles.title}>{documentNameStr}</Text>
+    <ScrollView
+      style={styles.scrollContainer}
+      contentContainerStyle={styles.contentContainer}
+    >
+      <Text style={styles.title}>{documentNameStr}</Text>
 
-        {uploading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#3498db" />
-            <Text style={styles.loadingText}>Uploading photos...</Text>
-          </View>
-        ) : documentUrls.length > 0 ? (
-          <View style={styles.imageContainer}>
-            <Image
-              source={{ uri: documentUrls[currentIndex] }}
-              style={[styles.documentImage, { aspectRatio: ratio }]}
-              onLoad={({ nativeEvent }) => {
-                setRatio(nativeEvent.source.width / nativeEvent.source.height);
-              }}
-            />
-            {documentUrls.length > 1 && (
-              <View style={styles.navigationContainer}>
-                <TouchableOpacity
-                  style={styles.navButton}
-                  onPress={handlePrevious}
-                >
-                  <Text style={styles.navButtonText}>Previous</Text>
-                </TouchableOpacity>
-                <Text style={styles.pageCounter}>
-                  {currentIndex + 1} / {documentUrls.length}
-                </Text>
-                <TouchableOpacity
-                  style={styles.navButton}
-                  onPress={handleNext}
-                >
-                  <Text style={styles.navButtonText}>Next</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-        ) : (
-          <Text style={styles.noDocumentText}>No document available</Text>
+      <View style={styles.documentContainer}>
+        {loading && (
+          <ActivityIndicator size="large" color="#FFFFFF" />
         )}
 
+        {!loading && !documentUrl && (
+          <Text style={styles.noDocumentText}>
+            No document uploaded.
+          </Text>
+        )}
+
+        {!loading && documentUrl && isPdf && (
+          <WebView
+            source={{
+              uri:
+                Platform.OS === "android"
+                  // Android WebView can’t render PDFs natively → use Google viewer
+                  ? `https://drive.google.com/viewerng/viewer?embedded=true&url=${encodeURIComponent(
+                    documentUrl
+                  )}`
+                  : documentUrl, // iOS WebView renders PDFs directly
+            }}
+            style={styles.pdfViewer}
+            startInLoadingState
+            renderLoading={() => (
+              <ActivityIndicator size="large" color="#FFFFFF" />
+            )}
+          />
+        )}
+
+        {!loading && documentUrl && !isPdf && (
+          <Image
+            source={{ uri: documentUrl }}
+            style={[styles.documentImage, { aspectRatio: ratio }]}
+            onLoad={(e) => {
+              const src = e.nativeEvent.source;
+              if (src?.width && src?.height)
+                setRatio(src.width / src.height);
+            }}
+          />
+        )}
+
+        {/* Change / Replace */}
         <DocumentUploader
           documentType={docKeyStr}
+          docName={docKeyStr}
           applicationId={applicationIdStr}
           stepIndex={stepIndexNum}
-          docName={documentNameStr}
           onUpload={handleReplace}
         />
 
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.backButtonText}>Back</Text>
-        </TouchableOpacity>
+        {/* Delete */}
+        {documentUrl && (
+          <TouchableOpacity
+            style={styles.deleteButton}
+            onPress={handleDelete}
+          >
+            <Text style={styles.deleteButtonText}>Delete Document</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </ScrollView>
   );
 }
 
+/* ---------------- styles ---------------- */
+
 const styles = StyleSheet.create({
-  // This covers the entire screen for background color
   scrollContainer: {
     flex: 1,
     backgroundColor: "#25292e",
   },
-  // This centers the content vertically if there's extra space
   contentContainer: {
     flexGrow: 1,
-    justifyContent: "flex-start",
     alignItems: "center",
     padding: 20,
-  },
-  imageContainer: {
-    // Make them stack directly
-    // If you want the doc uploader to be flush under the image, just do:
-    alignItems: "center",
-    marginBottom: 20,
   },
   title: {
     fontSize: 18,
@@ -187,8 +242,19 @@ const styles = StyleSheet.create({
     color: "#fff",
     marginBottom: 20,
   },
+  documentContainer: {
+    alignItems: "center",
+    width: "100%",
+    marginBottom: 30,
+  },
+  pdfViewer: {
+    width: "100%",
+    height: 500,
+    borderRadius: 8,
+    marginBottom: 20,
+  },
   documentImage: {
-    width: "90%", // we'll set the height via aspectRatio dynamically
+    width: "90%",
     borderRadius: 8,
     borderWidth: 2,
     borderColor: "#fff",
@@ -201,44 +267,17 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     textAlign: "center",
   },
-  backButton: {
-    marginTop: 0,
-    backgroundColor: "#E0E0E0",
-    padding: 10,
-    borderRadius: 8,
-  },
-  backButtonText: {
-    fontSize: 16,
-    color: "#000",
-  },
-  navigationContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  deleteButton: {
     marginTop: 10,
-    width: '100%',
-  },
-  navButton: {
-    backgroundColor: '#3498db',
-    padding: 10,
+    backgroundColor: "#FF5252",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: 5,
+    minWidth: 80,
+    alignItems: "center",
   },
-  navButtonText: {
-    color: '#fff',
-    fontSize: 16,
-  },
-  pageCounter: {
-    color: '#fff',
-    fontSize: 16,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#fff',
-    marginTop: 10,
-    fontSize: 16,
+  deleteButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
   },
 });
