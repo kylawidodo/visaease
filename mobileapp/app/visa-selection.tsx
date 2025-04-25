@@ -195,22 +195,19 @@ export default function VisaSelectionScreen() {
 
           <View style={styles.descriptionBox}>
             <Text style={styles.descriptionText}>
-              {visas.find((v) => v.name === selectedVisa)?.description ||
-                "No details available."}
+              {visas.find(v => v.name === selectedVisa)?.description || "Information about your selected Visa type will appear here"}
             </Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.applicationButton}
-            onPress={() =>
-              router.push({
-                pathname: "/checklist-preview",
-                params: { country, visaType: selectedVisa },
-              })
-            }
+          <TouchableOpacity 
+            disabled={visas.find(v => v.name === selectedVisa) ? false : true}
+            style={[visas.find(v => v.name === selectedVisa) ? styles.applicationButton : styles.applicationButtonGrey]} 
+            onPress={visas.find(v => v.name === selectedVisa) ? () => router.push({ pathname: "/checklist-preview", params: { country, visaType: selectedVisa } }) : undefined}
+
           >
             <Text style={styles.applicationButtonText}>Next</Text>
           </TouchableOpacity>
+            
         </>
       ) : (
         <Text style={styles.noDataText}>
@@ -298,6 +295,12 @@ const styles = StyleSheet.create({
   },
   applicationButton: {
     backgroundColor: "#3498db",
+    padding: 15,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  applicationButtonGrey: {
+    backgroundColor: "#808080",
     padding: 15,
     borderRadius: 8,
     alignItems: "center",

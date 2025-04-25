@@ -1,5 +1,5 @@
 // app/onboarding.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -7,20 +7,22 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform
 } from "react-native";
-import { useRouter } from "expo-router"; // Use router for navigation
+import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
-import { AntDesign } from "@expo/vector-icons"
-import { useUser } from "../context/UserContext";
+import { AntDesign } from "@expo/vector-icons";
+
 
 interface Country {
   name: string;
   code: string;
 }
-
 const countries: Country[] = [
   { name: "Australia", code: "AU" },
   { name: "Brazil", code: "BR" },
@@ -37,206 +39,384 @@ const countries: Country[] = [
 ];
 
 export default function OnboardingPage() {
-  const [isPassportDropdownOpen, setIsPassportDropdownOpen] = useState(false);
-  const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
-  const [selectedPassport, setSelectedPassport] = useState<string>("");
-  const [selectedLocation, setSelectedLocation] = useState<string>("");
+  const router = useRouter();
+
+  const [step, setStep] = useState(1);
+  const [isEditing, setIsEditing] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const { setPassportCountry } = useUser();
 
-  const router = useRouter(); // Get the router for navigation
+  // Step 1
+  const [firstname, setFirstname] = useState("");
+  const [lastname, setLastname] = useState("");
+  const [name, setName] = useState("");
+  const [dob, setDob] = useState("");
 
+  useEffect(() => {
+    setName('${firstname} ${lastname}'.trim());
+  }, [firstname, lastname])
+
+  // Step 2
+  const [currentLocation, setCurrentLocation] = useState("");
+  const [passportCountry, setPassportCountry] = useState("");
+  const [isCurrentLocationDropdownOpen, setIsCurrentLocationDropdownOpen] =
+    useState(false);
+  const [isPassportDropdownOpen, setIsPassportDropdownOpen] = useState(false);
+
+  // Step 3
+  const [passportNumber, setPassportNumber] = useState("");
+
+  // Dropdown toggles
+  const toggleCurrentLocationDropdown = () => {
+    setIsCurrentLocationDropdownOpen((v) => !v);
+    setIsPassportDropdownOpen(false);
+  };
   const togglePassportDropdown = () => {
-    setIsPassportDropdownOpen(!isPassportDropdownOpen);
-    setIsLocationDropdownOpen(false);
+    setIsPassportDropdownOpen((v) => !v);
+    setIsCurrentLocationDropdownOpen(false);
   };
 
-  const toggleLocationDropdown = () => {
-    setIsLocationDropdownOpen(!isLocationDropdownOpen);
+  const selectCurrentLocation = (country: string) => {
+    setCurrentLocation(country);
+    setIsCurrentLocationDropdownOpen(false);
+  };
+  const selectPassportCountry = (country: string) => {
+    setPassportCountry(country);
     setIsPassportDropdownOpen(false);
   };
 
-  const selectPassport = (country: string) => {
-    setSelectedPassport(country);
-    setIsPassportDropdownOpen(false);
+  const canProceedToNextStep = () => {
+    if (step === 1) return name.trim() !== "" && dob.trim() !== "";
+    if (step === 2) return currentLocation !== "" && passportCountry !== "";
+    if (step === 3) return passportNumber.trim() !== "";
+    return false;
   };
 
-  const selectLocation = (country: string) => {
-    setSelectedLocation(country);
-    setIsLocationDropdownOpen(false);
+  const handleBack = () => {
+    if (step > 1) {
+      setStep((s) => s - 1);
+      setIsEditing(false);
+      setIsCurrentLocationDropdownOpen(false);
+      setIsPassportDropdownOpen(false);
+    }
   };
 
-  // Check if both selections are made to enable the button
-  const isButtonDisabled = !selectedPassport || !selectedLocation;
+  const handleYes = async () => {
+    if (!canProceedToNextStep()) {
+      Alert.alert("Error", "Please fill out all fields before continuing.");
+      return;
+    }
+    if (isEditing) {
+      setIsEditing(false);
+    } else {
+      if (step < 3) {
+        setStep((s) => s + 1);
+        setIsEditing(true);
+      } else {
+        await saveUserData();
+      }
+    }
+  };
 
-  // Save user's selections to Firebase and navigate to the tabs page
-  const handleContinue = async () => {
-    if (isButtonDisabled) return;
+  const handleEdit = () => {
+    setIsEditing(true);
+  };
 
+  const saveUserData = async () => {
     setIsLoading(true);
     const currentUser = getCurrentUser();
-
     if (!currentUser) {
       Alert.alert("Error", "You must be logged in to continue");
       setIsLoading(false);
       return;
     }
-
     try {
-      console.log("📝 Saving onboarding data to Firebase...");
       const userDocRef = doc(db, "users", currentUser.uid);
-
-      // Check if the user document already exists
       const userDocSnap = await getDoc(userDocRef);
 
+      const userData = {
+        firstname: firstname,
+        lastname: lastname, 
+        name: (firstname + " " + lastname).trim(),
+        dob: dob.trim(),
+        currentLocation,
+        passportCountry,
+        passportNumber: passportNumber.trim(),
+        updatedAt: new Date(),
+      };
+
       if (userDocSnap.exists()) {
-        // Update existing document
-        await updateDoc(userDocRef, {
-          passportCountry: selectedPassport,
-          currentLocation: selectedLocation,
-          updatedAt: new Date(),
-        });
+        await updateDoc(userDocRef, userData);
       } else {
-        // Create new document
         await setDoc(userDocRef, {
-          passportCountry: selectedPassport,
-          currentLocation: selectedLocation,
+          ...userData,
           createdAt: new Date(),
-          name: "User", // Default name
-          passportNumber: "", // Empty passport number
         });
       }
 
-      // Update the context with the new passport country
-      setPassportCountry(selectedPassport);
-
-      console.log("✅ Onboarding data saved successfully");
-      // Navigate to the explore page
       router.replace("/(tabs)/explore");
     } catch (error) {
       console.error("🔥 Error saving onboarding data:", error);
-      Alert.alert(
-        "Error",
-        "Failed to save your information. Please try again."
-      );
+      Alert.alert("Error", "Failed to save your information. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.main}>
-        <Text style={styles.questionText}>
-          What Country{"\n"}is Your Passport From?
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+    >
+      <View style={styles.container}>
+        {/* Header */}
+        <View style={styles.header}>
+          {step > 1 ? (
+            <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+              <AntDesign name="left" size={24} color="#fff" />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 32 }} />
+          )}
+          <Text style={styles.headerTitle}>Is this information correct?</Text>
+          <View style={{ width: 32 }} />
+        </View>
+
+        <Text style={{ color: "#fff", fontSize: 18, marginBottom: 20 }}>
+          Step: {step}
         </Text>
 
-        <TouchableOpacity
-          style={styles.dropdownButton}
-          onPress={togglePassportDropdown}
-        >
-          <View style={styles.dropdownButtonContent}>
-            <Text style={styles.dropdownButtonText}>
-              {selectedPassport || "Select Country"}
+        <View style={styles.main}>
+          {step === 1 && (
+            <ScrollView
+              contentContainerStyle={{ flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View>
+                <Text style={styles.label}>First Name:</Text>
+                <TextInput
+                  style={[styles.input, !isEditing && styles.disabledInput]}
+                  editable={isEditing}
+                  placeholder="Enter your first name"
+                  placeholderTextColor="#aaa"
+                  value={firstname}
+                  onChangeText={setFirstname}
+                  returnKeyType="done"
+                  autoCapitalize="words"
+                  testID="nameInput"
+                />
+                <Text style={styles.label}>Last Name:</Text>
+                <TextInput
+                  style={[styles.input, !isEditing && styles.disabledInput]}
+                  editable={isEditing}
+                  placeholder="Enter your last name"
+                  placeholderTextColor="#aaa"
+                  value={lastname}
+                  onChangeText={setLastname}
+                  returnKeyType="done"
+                  autoCapitalize="words"
+                  testID="nameInput"
+                />
+                <Text style={styles.label}>Date of Birth:</Text>
+                <TextInput
+                  style={[styles.input, !isEditing && styles.disabledInput]}
+                  editable={isEditing}
+                  placeholder="YYYYMMDD"
+                  placeholderTextColor="#aaa"
+                  value={dob}
+                  onChangeText={setDob}
+                  returnKeyType="done"
+                  keyboardType="numeric"
+                  testID="dobInput"
+                />
+              </View>
+            </ScrollView>
+          )}
+
+          {step === 2 && (
+            <View>
+              <Text style={styles.label}>Current Location:</Text>
+              <TouchableOpacity
+                style={[styles.dropdownButton, !isEditing && styles.disabledDropdown]}
+                onPress={isEditing ? toggleCurrentLocationDropdown : undefined}
+                activeOpacity={isEditing ? 0.7 : 1}
+                testID="currentLocationDropdown"
+              >
+                <View style={styles.dropdownButtonContent}>
+                  <Text style={styles.dropdownButtonText}>
+                    {currentLocation || "Select Country"}
+                  </Text>
+                  <AntDesign
+                    name={isCurrentLocationDropdownOpen ? "up" : "down"}
+                    size={16}
+                    color="#333"
+                  />
+                </View>
+              </TouchableOpacity>
+              {isCurrentLocationDropdownOpen && (
+                <View style={[styles.dropdownList, { top: 123 }]}>
+                  <ScrollView style={styles.scrollView}>
+                    {countries.map((country, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.dropdownItem}
+                        onPress={() => selectCurrentLocation(country.name)}
+                      >
+                        <Text style={styles.dropdownItemText}>
+                          <CountryFlag isoCode={country.code} size={13} />
+                          {" " + country.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
+              <Text style={[styles.label, { marginTop: 20 }]}>
+                Passport's Country of Origin:
+              </Text>
+              <TouchableOpacity
+                style={[styles.dropdownButton, !isEditing && styles.disabledDropdown]}
+                onPress={isEditing ? togglePassportDropdown : undefined}
+                activeOpacity={isEditing ? 0.7 : 1}
+                testID="passportCountryDropdown"
+              >
+                <View style={styles.dropdownButtonContent}>
+                  <Text style={styles.dropdownButtonText}>
+                    {passportCountry || "Select Country"}
+                  </Text>
+                  <AntDesign
+                    name={isPassportDropdownOpen ? "up" : "down"}
+                    size={16}
+                    color="#333"
+                  />
+                </View>
+              </TouchableOpacity>
+              {isPassportDropdownOpen && (
+                <View style={[styles.dropdownList, { top: 255 }]}>
+                  <ScrollView style={styles.scrollView}>
+                    {countries.map((country, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.dropdownItem}
+                        onPress={() => selectPassportCountry(country.name)}
+                      >
+                        <Text style={styles.dropdownItemText}>
+                          <CountryFlag isoCode={country.code} size={13} />
+                          {" " + country.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+            </View>
+          )}
+
+          {step === 3 && (
+            <View>
+              <Text style={styles.label}>Passport Number:</Text>
+              <TextInput
+                style={[styles.input, !isEditing && styles.disabledInput]}
+                editable={isEditing}
+                placeholder="Enter your passport number"
+                placeholderTextColor="#aaa"
+                value={passportNumber}
+                onChangeText={setPassportNumber}
+                returnKeyType="done"
+                autoCapitalize="characters"
+                testID="passportNumberInput"
+              />
+            </View>
+          )}
+        </View>
+
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={[
+              styles.button,
+              !canProceedToNextStep() && styles.disabledButton,
+              isLoading && styles.loadingButton,
+            ]}
+            disabled={!canProceedToNextStep() || isLoading}
+            onPress={handleYes}
+            testID="yesButton"
+          >
+            <Text style={styles.buttonText}>
+              {isLoading
+                ? "Saving..."
+                : isEditing
+                ? "Done Editing"
+                : step === 3
+                ? "Confirm & Finish"
+                : "Yes"}
             </Text>
-            <AntDesign  
-              name={isLocationDropdownOpen ? "up" : "down"}
-              size={16}
-              color="#333"
-            />
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
 
-        {isPassportDropdownOpen && (
-          <View style={[styles.dropdownList, { top: 136 }]}>
-            <ScrollView style={styles.scrollView}>
-              {countries.map((country, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={styles.dropdownItem}
-                  onPress={() => selectPassport(country.name)}
-                >
-                  <Text style={styles.dropdownItemText}>
-                    <CountryFlag isoCode={country.code} size={13} />
-                    {" " + country.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        )}
-
-        <Text style={[styles.questionText, styles.marginTop]}>
-          Where are{"\n"}you Located?
-        </Text>
-
-        <TouchableOpacity
-          style={styles.dropdownButton}
-          onPress={toggleLocationDropdown}
-        >
-          <Text style={styles.dropdownButtonText}>
-            {selectedLocation || "Select Country"}
-          </Text>
-        </TouchableOpacity>
-
-        {isLocationDropdownOpen && (
-          <View style={[styles.dropdownList, { top: 325 }]}>
-            <ScrollView style={styles.scrollView}>
-              {countries.map((country, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={styles.dropdownItem}
-                  onPress={() => selectLocation(country.name)}
-                >
-                  <Text style={styles.dropdownItemText}>
-                    <CountryFlag isoCode={country.code} size={13} />
-                    {" " + country.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        )}
-
-        {/* TouchableOpacity for the continue button */}
-        <TouchableOpacity
-          style={[
-            styles.button,
-            isButtonDisabled && styles.disabledButton,
-            isLoading && styles.loadingButton,
-          ]}
-          onPress={handleContinue}
-          disabled={isButtonDisabled || isLoading}
-        >
-          <Text style={styles.buttonText}>
-            {isLoading ? "Saving..." : "Start Exploring"}
-          </Text>
-        </TouchableOpacity>
+          {!isEditing && (
+            <TouchableOpacity
+              style={[styles.button, styles.editButton]}
+              onPress={handleEdit}
+              disabled={isLoading}
+              testID="editButton"
+            >
+              <Text style={[styles.buttonText, styles.editButtonText]}>Edit</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-    padding: 24,
+    backgroundColor: "#25292e",
+    padding: 20,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 30,
+  },
+  backButton: {
+    width: 32,
+    height: 32,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: "bold",
+    textAlign: "center",
+    flex: 1,
+    color: "#fff",
   },
   main: {
     flex: 1,
-    alignItems: "center",
-    marginTop: 60,
   },
-  questionText: {
-    fontSize: 28,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: 20,
-    color: "#333",
+  label: {
+    fontSize: 18,
+    fontWeight: "600",
+    marginBottom: 12,
+    color: "#fff",
   },
-  marginTop: {
-    marginTop: 40,
+  input: {
+    borderWidth: 1,
+    borderColor: "#d3d3d3",
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    fontSize: 16,
+    marginBottom: 25,
+    color: "#fff",
+  },
+  disabledInput: {
+    backgroundColor: "#F5F5F5",
+    color: "#888",
   },
   dropdownButton: {
     backgroundColor: "#F0F0F0",
@@ -247,9 +427,17 @@ const styles = StyleSheet.create({
     borderColor: "#E0E0E0",
     marginBottom: 10,
   },
+  disabledDropdown: {
+    backgroundColor: "#EDEDED",
+  },
   dropdownButtonText: {
     fontSize: 16,
     color: "#333",
+  },
+  dropdownButtonContent: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   dropdownList: {
     position: "absolute",
@@ -262,7 +450,7 @@ const styles = StyleSheet.create({
     zIndex: 1000,
   },
   scrollView: {
-    maxHeight: 200, // Limit the height of the dropdown list to ensure scrolling
+    maxHeight: 200,
   },
   dropdownItem: {
     padding: 8,
@@ -275,15 +463,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  dropdownButtonContent: {
-    flexDirection: "row", 
-    justifyContent: "space-between", 
-    alignItems: "center",
+  footer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 20,
   },
   button: {
-    backgroundColor: "#C0C0C0",
+    backgroundColor: "#007AFF",
     paddingVertical: 15,
-    paddingHorizontal: 50,
+    paddingHorizontal: 30,
     borderRadius: 5,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
@@ -292,8 +480,12 @@ const styles = StyleSheet.create({
     elevation: 5,
     alignItems: "center",
     justifyContent: "center",
-    textDecorationLine: "none",
-    marginTop: 40,
+    marginHorizontal: 8,
+    minWidth: 120,
+  },
+  editButton: {
+    backgroundColor: "#00a86b",
+    borderWidth: 1,
   },
   buttonText: {
     fontSize: 16,
@@ -301,8 +493,11 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     textAlign: "center",
   },
+  editButtonText: {
+    color: "#000",
+  },
   disabledButton: {
-    backgroundColor: "#E0E0E0",
+    backgroundColor: "#808080",
   },
   loadingButton: {
     backgroundColor: "#A0A0A0",
