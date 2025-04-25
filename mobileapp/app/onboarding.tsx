@@ -18,6 +18,7 @@ import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import { AntDesign } from "@expo/vector-icons";
 
+
 interface Country {
   name: string;
   code: string;
@@ -43,6 +44,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1);
   const [isEditing, setIsEditing] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const { setPassportCountry } = useUser();
 
   // Step 1
   const [firstname, setFirstname] = useState("");
