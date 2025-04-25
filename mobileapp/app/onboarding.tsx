@@ -58,7 +58,6 @@ export default function OnboardingPage() {
 
   // Step 2
   const [currentLocation, setCurrentLocation] = useState("");
-  const [passportCountry, setPassportCountry] = useState("");
   const [isCurrentLocationDropdownOpen, setIsCurrentLocationDropdownOpen] =
     useState(false);
   const [isPassportDropdownOpen, setIsPassportDropdownOpen] = useState(false);
