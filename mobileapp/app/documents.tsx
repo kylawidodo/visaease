@@ -8,15 +8,20 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  SafeAreaView,
   Platform,
+  Image,
+  ActivityIndicator,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useNavigation, usePathname } from "expo-router";
+import { WebView } from "react-native-webview";
 import DocumentUploader from "../components/DocumentUploader";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import * as Print from "expo-print";
-import PrintModal from "@/components/PrintModal";
+import * as Sharing from "expo-sharing";
+import { Modal } from "react-native";
 
 // List of supported documents
 const documents = [
@@ -34,7 +39,21 @@ export default function DocumentsScreen() {
   const [previewVisible, setPreviewVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [pdfUri, setPdfUri] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"list" | "pdf">("list");
+  const [isPrintActionModalVisible, setIsPrintActionModalVisible] =
+    useState(false);
   const router = useRouter();
+
+  // // Override default back button behavior
+  // useEffect(() => {
+  //   navigation.setOptions({
+  //     headerLeft: () => (
+  //       <TouchableOpacity onPress={() => router.push("/profile")}>
+  //         <Text style={styles.backButtonText}>◀ Back</Text>
+  //       </TouchableOpacity>
+  //     ),
+  //   });
+  // }, [navigation]);
 
   // Load all documents from FIREBASE in real-time
   useFocusEffect(
@@ -215,11 +234,17 @@ export default function DocumentsScreen() {
       setIsPrintActionModalVisible(false); // Close the print action modal
     }
   };
-      
+
   // Count uploaded documents
   const uploadedDocumentsCount = Object.values(documentImages).filter(
     (url) => url !== null
   ).length;
+
+  // Handle second modal close
+  const handlePrintModalClose = () => {
+    // Just close the print action modal without affecting the preview modal
+    setIsPrintActionModalVisible(false);
+  };
 
   return (
     <View style={styles.mainContainer}>
@@ -269,7 +294,7 @@ export default function DocumentsScreen() {
             styles.printMainButton,
             uploadedDocumentsCount === 0 ? styles.printButtonDisabled : null,
           ]}
-          onPress={() => setPreviewVisible(true)}
+          onPress={handlePrintPreview}
           disabled={uploadedDocumentsCount === 0 || isLoading}
         >
           <Text style={styles.printButtonText}>
@@ -469,7 +494,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: 14,
   },
   printButtonContainer: {
     position: "absolute",

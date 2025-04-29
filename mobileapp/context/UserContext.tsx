@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/services/firebaseConfig';
-import { getCurrentUser } from '@/services/authService';
+import { db } from '../services/firebaseConfig';
+import { getCurrentUser } from '../services/authService';
 
 interface UserContextType {
   passportCountry: string;
