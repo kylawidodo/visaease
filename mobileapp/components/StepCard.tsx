@@ -10,7 +10,7 @@ import {
   Alert,
 } from "react-native";
 import { StepCardProps } from "@/types/StepCardProps";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "expo-router";
 import DocumentUploader from "./DocumentUploader";
 import { Ionicons, AntDesign } from "@expo/vector-icons";
@@ -39,9 +39,15 @@ export default function StepCard({
   uploadedDocs = [],
 }: StepCardProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedDropdown, setSelectedDropdown] = useState<string>("");
+  const [selectedDropdown, setSelectedDropdown] = useState<string>(dropdownResponse || "");
   const docUploaderRef = useRef<any>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    if (dropdownResponse !== selectedDropdown) {
+      setSelectedDropdown(dropdownResponse || "");
+    }
+  }, [dropdownResponse]);
 
   // helper function to open doc viewer if doc exists
   const handleViewPress = () => {
@@ -183,7 +189,7 @@ export default function StepCard({
                 key={index}
                 style={styles.dropdownItem}
                 onPress={() => {
-                  setSelectedDropdown(item);
+                  setSelectedDropdown(item)
                   setIsDropdownOpen(!isDropdownOpen);
                   if (onDropdownSelect) {
                     onDropdownSelect(item);

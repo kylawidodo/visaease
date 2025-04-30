@@ -41,7 +41,6 @@ export default function OnboardingPage() {
   const router = useRouter();
 
   const [step, setStep] = useState(1);
-  const [isEditing, setIsEditing] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
   // Step 1
@@ -51,7 +50,7 @@ export default function OnboardingPage() {
   const [dob, setDob] = useState("");
 
   useEffect(() => {
-    setName('${firstname} ${lastname}'.trim());
+    setName(`${firstname} ${lastname}`.trim());
   }, [firstname, lastname])
 
   // Step 2
@@ -93,31 +92,18 @@ export default function OnboardingPage() {
   const handleBack = () => {
     if (step > 1) {
       setStep((s) => s - 1);
-      setIsEditing(false);
       setIsCurrentLocationDropdownOpen(false);
       setIsPassportDropdownOpen(false);
     }
   };
 
   const handleYes = async () => {
-    if (!canProceedToNextStep()) {
-      Alert.alert("Error", "Please fill out all fields before continuing.");
-      return;
-    }
-    if (isEditing) {
-      setIsEditing(false);
-    } else {
+
       if (step < 3) {
         setStep((s) => s + 1);
-        setIsEditing(true);
       } else {
         await saveUserData();
       }
-    }
-  };
-
-  const handleEdit = () => {
-    setIsEditing(true);
   };
 
   const saveUserData = async () => {
@@ -177,6 +163,11 @@ export default function OnboardingPage() {
           ) : (
             <View style={{ width: 32 }} />
           )}
+
+          <TouchableOpacity onPress={handleYes} style={styles.skipButton}>
+            <Text style={styles.skipText}>{step < 3 ? "Skip" : "Finish"}</Text>
+          </TouchableOpacity>
+
           <Text style={styles.headerTitle}>Is this information correct?</Text>
           <View style={{ width: 32 }} />
         </View>
@@ -194,8 +185,7 @@ export default function OnboardingPage() {
               <View>
                 <Text style={styles.label}>First Name:</Text>
                 <TextInput
-                  style={[styles.input, !isEditing && styles.disabledInput]}
-                  editable={isEditing}
+                  style={[styles.input, styles.disabledInput]}
                   placeholder="Enter your first name"
                   placeholderTextColor="#aaa"
                   value={firstname}
@@ -206,8 +196,7 @@ export default function OnboardingPage() {
                 />
                 <Text style={styles.label}>Last Name:</Text>
                 <TextInput
-                  style={[styles.input, !isEditing && styles.disabledInput]}
-                  editable={isEditing}
+                  style={[styles.input, styles.disabledInput]}
                   placeholder="Enter your last name"
                   placeholderTextColor="#aaa"
                   value={lastname}
@@ -218,8 +207,8 @@ export default function OnboardingPage() {
                 />
                 <Text style={styles.label}>Date of Birth:</Text>
                 <TextInput
-                  style={[styles.input, !isEditing && styles.disabledInput]}
-                  editable={isEditing}
+                  style={[styles.input, styles.disabledInput]}
+                  editable={true}
                   placeholder="YYYYMMDD"
                   placeholderTextColor="#aaa"
                   value={dob}
@@ -236,9 +225,9 @@ export default function OnboardingPage() {
             <View>
               <Text style={styles.label}>Current Location:</Text>
               <TouchableOpacity
-                style={[styles.dropdownButton, !isEditing && styles.disabledDropdown]}
-                onPress={isEditing ? toggleCurrentLocationDropdown : undefined}
-                activeOpacity={isEditing ? 0.7 : 1}
+                style={[styles.dropdownButton, styles.disabledDropdown]}
+                onPress={toggleCurrentLocationDropdown}
+                activeOpacity={1}
                 testID="currentLocationDropdown"
               >
                 <View style={styles.dropdownButtonContent}>
@@ -275,9 +264,9 @@ export default function OnboardingPage() {
                 Passport's Country of Origin:
               </Text>
               <TouchableOpacity
-                style={[styles.dropdownButton, !isEditing && styles.disabledDropdown]}
-                onPress={isEditing ? togglePassportDropdown : undefined}
-                activeOpacity={isEditing ? 0.7 : 1}
+                style={[styles.dropdownButton, styles.disabledDropdown]}
+                onPress={togglePassportDropdown}
+                activeOpacity={1}
                 testID="passportCountryDropdown"
               >
                 <View style={styles.dropdownButtonContent}>
@@ -316,8 +305,8 @@ export default function OnboardingPage() {
             <View>
               <Text style={styles.label}>Passport Number:</Text>
               <TextInput
-                style={[styles.input, !isEditing && styles.disabledInput]}
-                editable={isEditing}
+                style={[styles.input, styles.disabledInput]}
+                editable={true}
                 placeholder="Enter your passport number"
                 placeholderTextColor="#aaa"
                 value={passportNumber}
@@ -344,24 +333,11 @@ export default function OnboardingPage() {
             <Text style={styles.buttonText}>
               {isLoading
                 ? "Saving..."
-                : isEditing
-                ? "Done Editing"
                 : step === 3
                 ? "Confirm & Finish"
                 : "Yes"}
             </Text>
           </TouchableOpacity>
-
-          {!isEditing && (
-            <TouchableOpacity
-              style={[styles.button, styles.editButton]}
-              onPress={handleEdit}
-              disabled={isLoading}
-              testID="editButton"
-            >
-              <Text style={[styles.buttonText, styles.editButtonText]}>Edit</Text>
-            </TouchableOpacity>
-          )}
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -385,6 +361,7 @@ const styles = StyleSheet.create({
     height: 32,
     justifyContent: "center",
     alignItems: "center",
+    left: -20,
   },
   headerTitle: {
     fontSize: 22,
@@ -392,6 +369,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     flex: 1,
     color: "#fff",
+    top: 10
   },
   main: {
     flex: 1,
@@ -410,11 +388,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     fontSize: 16,
     marginBottom: 25,
-    color: "#fff",
+    color: "#000",
   },
   disabledInput: {
     backgroundColor: "#F5F5F5",
-    color: "#888",
   },
   dropdownButton: {
     backgroundColor: "#F0F0F0",
@@ -500,4 +477,20 @@ const styles = StyleSheet.create({
   loadingButton: {
     backgroundColor: "#A0A0A0",
   },
+  skipButton: {
+    position: "absolute", 
+    top: 10,
+    right: -20, 
+    flexDirection: "row", 
+    alignItems: "center", 
+    paddingHorizontal: 10, 
+    paddingVertical: 5, 
+    zIndex: 10,
+  },
+  skipText: {
+    color:"#007AFF",
+    fontSize: 16,
+    marginRight: 5, 
+    fontWeight: "600",
+  }
 });

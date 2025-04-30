@@ -53,12 +53,19 @@ export default function Checklist() {
   const [isLoading, setIsLoading] = useState(false);
   const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [uploadedDocs, setUploadedDocs] = useState<any[]>([]);
-  const [dropdownResult, setDropdownResult] = useState<string | undefined>(
-    undefined
-  );
 
   // Keep track of templateKey if we have multiple possible templates
   const [templateKey, setTemplateKey] = useState<string | null>(null);
+
+  const haveStepsChanged = (oldSteps: StepCardProps[], newSteps: StepCardProps[]) => {
+    if (oldSteps.length !== newSteps.length) return true;
+    for (let i = 0; i < oldSteps.length; i++) {
+      if (oldSteps[i].completed !== newSteps[i].completed) return true;
+      if (oldSteps[i].visible !== newSteps[i].visible) return true;
+      if (oldSteps[i].dropdownResponse !== newSteps[i].dropdownResponse) return true;
+    }
+    return false;
+  }
 
   useEffect(() => {
     const loadApplicationData = async () => {
@@ -121,7 +128,8 @@ export default function Checklist() {
     const mainUnsubscribe = onSnapshot(
       stepsCollectionRef,
       async (stepsSnap) => {
-        const updated = [...localSteps];
+        let updated = [...localSteps];
+        const docFetchPromises: Array<Promise<void>> = [];
         // For each doc in stepsSnap, e.g. doc.id === "0" or "1"
         stepsSnap.forEach((stepDoc) => {
           const stepIndex = parseInt(stepDoc.id, 10);
@@ -211,7 +219,13 @@ export default function Checklist() {
             allDocs = [...allDocs, ...docsArr];
             setUploadedDocs(allDocs);
 
-            setSteps([...updated]);
+            //setSteps([...updated]);
+            setSteps((prevSteps) => {
+              if (haveStepsChanged(prevSteps, updated)) {
+                return updated;
+              }
+              return prevSteps
+            })
           });
 
           newSubs.push(unsubDocs);
@@ -432,21 +446,15 @@ export default function Checklist() {
   const handleDropdownSelect = async (index: number, selected: string) => {
     if (!steps[index].dropdown || !steps[index].childSteps) return;
 
-    const updatedSteps = [...steps];
-    updatedSteps[index].dropdownResponse = selected;
-    setSteps(updatedSteps);
-
     console.log("Selected dropdown option: ", selected);
 
     // the dependents of this step. get it? it's funny
-    const stepchildren = updatedSteps[index].childSteps!;
+    const stepchildren = steps[index].childSteps!;
     const targetValue = selected === "Yes";
 
     for (let i = 0; i < stepchildren.length; i++) {
       const childI = stepchildren[i];
-      const currentVisible = updatedSteps[childI].visible;
-
-      console.log("index is currently: ", stepchildren[i]);
+      const currentVisible = steps[childI].visible;
 
       if (currentVisible !== targetValue) {
         await toggleVisibility(childI);
@@ -552,7 +560,7 @@ export default function Checklist() {
                     dropdown={step.dropdown}
                     uploadedDocs={step.uploadedDocs}
                     onContinue={() => toggleStep(index)}
-                    dropdownResponse={dropdownResult}
+                    dropdownResponse={step.dropdownResponse || undefined}
                     onDropdownSelect={(selected) =>
                       handleDropdownSelect(index, selected)
                     }
