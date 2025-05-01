@@ -9,14 +9,18 @@ import {
   Alert,
   TextInput,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  ActivityIndicator,
+  Dimensions
 } from "react-native";
 import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
-import { AntDesign } from "@expo/vector-icons";
+import { AntDesign, MaterialIcons } from "@expo/vector-icons";
+import * as Location from "expo-location";
+import MapView, { Marker } from "react-native-maps";
 
 interface Country {
   name: string;
@@ -54,56 +58,129 @@ export default function OnboardingPage() {
   }, [firstname, lastname])
 
   // Step 2
-  const [currentLocation, setCurrentLocation] = useState("");
   const [passportCountry, setPassportCountry] = useState("");
-  const [isCurrentLocationDropdownOpen, setIsCurrentLocationDropdownOpen] =
-    useState(false);
+  const [passportNumber, setPassportNumber] = useState("");
   const [isPassportDropdownOpen, setIsPassportDropdownOpen] = useState(false);
 
   // Step 3
-  const [passportNumber, setPassportNumber] = useState("");
+  const [location, setLocation] = useState<{
+    latitude: number;
+    longitude: number;
+    country?: string;
+    city?: string;
+  } | null>(null);
+  const [locationPermission, setLocationPermission] = useState<string | null>(null);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(false);
+  const [geocodedAddress, setGeocodedAddress] = useState<string | null>(null);
 
-  // Dropdown toggles
-  const toggleCurrentLocationDropdown = () => {
-    setIsCurrentLocationDropdownOpen((v) => !v);
-    setIsPassportDropdownOpen(false);
-  };
+  // Dropdown toggle
   const togglePassportDropdown = () => {
     setIsPassportDropdownOpen((v) => !v);
-    setIsCurrentLocationDropdownOpen(false);
   };
 
-  const selectCurrentLocation = (country: string) => {
-    setCurrentLocation(country);
-    setIsCurrentLocationDropdownOpen(false);
-  };
   const selectPassportCountry = (country: string) => {
     setPassportCountry(country);
     setIsPassportDropdownOpen(false);
   };
 
+  // Location functions
+  const requestLocationPermission = async () => {
+    setIsLoadingLocation(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      setLocationPermission(status);
+
+      if (status === 'granted') {
+        await getCurrentLocation();
+      } else {
+        Alert.alert(
+          "Permission Denied",
+          "Please grant location permission to use this feature."
+        );
+      }
+    } catch (error) {
+      console.error("Error requesting location permission:", error);
+      Alert.alert("Error", "Failed to request location permission.");
+    } finally {
+      setIsLoadingLocation(false);
+    }
+  };
+
+  const getCurrentLocation = async () => {
+    setIsLoadingLocation(true);
+    try {
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+
+      const { latitude, longitude } = position.coords;
+      setLocation({ latitude, longitude });
+
+      // Reverse geocode to get address information
+      const addresses = await Location.reverseGeocodeAsync({ latitude, longitude });
+      if (addresses && addresses.length > 0) {
+        const address = addresses[0];
+        setGeocodedAddress(`${address.city || ''}, ${address.region || ''}, ${address.country || ''}`);
+        
+        // Update location with country and city
+        setLocation(prevLocation => ({
+          ...prevLocation!,
+          country: address.country || undefined,
+          city: address.city || undefined
+        }));
+      }
+    } catch (error) {
+      console.error("Error getting current location:", error);
+      Alert.alert("Error", "Failed to get your current location.");
+    } finally {
+      setIsLoadingLocation(false);
+    }
+  };
+
+  // Update map region when user moves marker
+  const onMarkerDrag = async (e: any) => {
+    const { latitude, longitude } = e.nativeEvent.coordinate;
+    setLocation({ latitude, longitude });
+    
+    try {
+      // Reverse geocode the new position
+      const addresses = await Location.reverseGeocodeAsync({ latitude, longitude });
+      if (addresses && addresses.length > 0) {
+        const address = addresses[0];
+        setGeocodedAddress(`${address.city || ''}, ${address.region || ''}, ${address.country || ''}`);
+        
+        // Update location with country and city
+        setLocation(prevLocation => ({
+          ...prevLocation!,
+          country: address.country || undefined,
+          city: address.city || undefined
+        }));
+      }
+    } catch (error) {
+      console.error("Error reverse geocoding:", error);
+    }
+  };
+
   const canProceedToNextStep = () => {
-    if (step === 1) return name.trim() !== "" && dob.trim() !== "";
-    if (step === 2) return currentLocation !== "" && passportCountry !== "";
-    if (step === 3) return passportNumber.trim() !== "";
+    if (step === 1) return firstname.trim() !== "" && lastname.trim() !== "" && dob.trim() !== "";
+    if (step === 2) return passportCountry !== "" && passportNumber.trim() !== "";
+    if (step === 3) return location !== null;
     return false;
   };
 
   const handleBack = () => {
     if (step > 1) {
       setStep((s) => s - 1);
-      setIsCurrentLocationDropdownOpen(false);
       setIsPassportDropdownOpen(false);
     }
   };
 
   const handleYes = async () => {
-
-      if (step < 3) {
-        setStep((s) => s + 1);
-      } else {
-        await saveUserData();
-      }
+    if (step < 3) {
+      setStep((s) => s + 1);
+    } else {
+      await saveUserData();
+    }
   };
 
   const saveUserData = async () => {
@@ -123,9 +200,15 @@ export default function OnboardingPage() {
         lastname: lastname, 
         name: (firstname + " " + lastname).trim(),
         dob: dob.trim(),
-        currentLocation,
         passportCountry,
         passportNumber: passportNumber.trim(),
+        location: location ? {
+          latitude: location.latitude,
+          longitude: location.longitude,
+          country: location.country || null,
+          city: location.city || null,
+          formattedAddress: geocodedAddress
+        } : null,
         updatedAt: new Date(),
       };
 
@@ -223,46 +306,7 @@ export default function OnboardingPage() {
 
           {step === 2 && (
             <View>
-              <Text style={styles.label}>Current Location:</Text>
-              <TouchableOpacity
-                style={[styles.dropdownButton, styles.disabledDropdown]}
-                onPress={toggleCurrentLocationDropdown}
-                activeOpacity={1}
-                testID="currentLocationDropdown"
-              >
-                <View style={styles.dropdownButtonContent}>
-                  <Text style={styles.dropdownButtonText}>
-                    {currentLocation || "Select Country"}
-                  </Text>
-                  <AntDesign
-                    name={isCurrentLocationDropdownOpen ? "up" : "down"}
-                    size={16}
-                    color="#333"
-                  />
-                </View>
-              </TouchableOpacity>
-              {isCurrentLocationDropdownOpen && (
-                <View style={[styles.dropdownList, { top: 123 }]}>
-                  <ScrollView style={styles.scrollView}>
-                    {countries.map((country, index) => (
-                      <TouchableOpacity
-                        key={index}
-                        style={styles.dropdownItem}
-                        onPress={() => selectCurrentLocation(country.name)}
-                      >
-                        <Text style={styles.dropdownItemText}>
-                          <CountryFlag isoCode={country.code} size={13} />
-                          {" " + country.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
-
-              <Text style={[styles.label, { marginTop: 20 }]}>
-                Passport's Country of Origin:
-              </Text>
+              <Text style={styles.label}>Passport's Country of Origin:</Text>
               <TouchableOpacity
                 style={[styles.dropdownButton, styles.disabledDropdown]}
                 onPress={togglePassportDropdown}
@@ -281,7 +325,7 @@ export default function OnboardingPage() {
                 </View>
               </TouchableOpacity>
               {isPassportDropdownOpen && (
-                <View style={[styles.dropdownList, { top: 255 }]}>
+                <View style={[styles.dropdownList, { top: 123 }]}>
                   <ScrollView style={styles.scrollView}>
                     {countries.map((country, index) => (
                       <TouchableOpacity
@@ -298,12 +342,10 @@ export default function OnboardingPage() {
                   </ScrollView>
                 </View>
               )}
-            </View>
-          )}
 
-          {step === 3 && (
-            <View>
-              <Text style={styles.label}>Passport Number:</Text>
+              <Text style={[styles.label, { marginTop: 20 }]}>
+                Passport Number:
+              </Text>
               <TextInput
                 style={[styles.input, styles.disabledInput]}
                 editable={true}
@@ -315,6 +357,78 @@ export default function OnboardingPage() {
                 autoCapitalize="characters"
                 testID="passportNumberInput"
               />
+            </View>
+          )}
+
+          {step === 3 && (
+            <View style={styles.locationContainer}>
+              <Text style={styles.label}>Current Location</Text>
+              
+              {!location ? (
+                <View style={styles.locationPromptContainer}>
+                  <Text style={styles.locationPromptText}>
+                    Allow access to your device's location to continue
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.locationButton}
+                    onPress={requestLocationPermission}
+                    disabled={isLoadingLocation}
+                  >
+                    {isLoadingLocation ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <>
+                        <MaterialIcons name="my-location" size={22} color="#fff" />
+                        <Text style={styles.locationButtonText}>Get My Location</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View style={styles.mapContainer}>
+                  <MapView
+                    style={styles.map}
+                    initialRegion={{
+                      latitude: location.latitude,
+                      longitude: location.longitude,
+                      latitudeDelta: 0.0922,
+                      longitudeDelta: 0.0421,
+                    }}
+                  >
+                    <Marker
+                      coordinate={{
+                        latitude: location.latitude,
+                        longitude: location.longitude,
+                      }}
+                      draggable
+                      onDragEnd={onMarkerDrag}
+                    />
+                  </MapView>
+                  
+                  {geocodedAddress && (
+                    <View style={styles.addressBox}>
+                      <Text style={styles.addressLabel}>Detected Location:</Text>
+                      <Text style={styles.addressText}>{geocodedAddress}</Text>
+                    </View>
+                  )}
+                  
+                  <TouchableOpacity
+                    style={styles.refreshLocationButton}
+                    onPress={getCurrentLocation}
+                    disabled={isLoadingLocation}
+                  >
+                    {isLoadingLocation ? (
+                      <ActivityIndicator color="#fff" size="small" />
+                    ) : (
+                      <MaterialIcons name="refresh" size={24} color="#fff" />
+                    )}
+                  </TouchableOpacity>
+                  
+                  <Text style={styles.dragInfoText}>
+                    Drag the marker to adjust your location if needed
+                  </Text>
+                </View>
+              )}
             </View>
           )}
         </View>
@@ -458,18 +572,11 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
     minWidth: 120,
   },
-  editButton: {
-    backgroundColor: "#00a86b",
-    borderWidth: 1,
-  },
   buttonText: {
     fontSize: 16,
     color: "#000000",
     fontWeight: "bold",
     textAlign: "center",
-  },
-  editButtonText: {
-    color: "#000",
   },
   disabledButton: {
     backgroundColor: "#808080",
@@ -492,5 +599,76 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginRight: 5, 
     fontWeight: "600",
-  }
+  },
+  // Location specific styles
+  locationContainer: {
+    flex: 1,
+  },
+  locationPromptContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  locationPromptText: {
+    fontSize: 16,
+    color: "#fff",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  locationButton: {
+    backgroundColor: "#007AFF",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+  },
+  locationButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+    marginLeft: 8,
+  },
+  mapContainer: {
+    flex: 1,
+    position: "relative",
+  },
+  map: {
+    width: "100%",
+    height: "75%",
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  addressBox: {
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 10,
+  },
+  addressLabel: {
+    fontWeight: "bold",
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  addressText: {
+    fontSize: 16,
+  },
+  refreshLocationButton: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    backgroundColor: "rgba(0, 122, 255, 0.8)",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dragInfoText: {
+    color: "#fff",
+    textAlign: "center",
+    marginTop: 10,
+    fontStyle: "italic",
+  },
 });
