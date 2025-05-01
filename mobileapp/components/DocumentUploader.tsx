@@ -93,6 +93,12 @@ function DocumentUploaderBase(
         {
           text: "Camera",
           onPress: async () => {
+            // Request camera permissions before launching camera
+            const { status } = await ImagePicker.requestCameraPermissionsAsync();
+            if (status !== "granted") {
+              Alert.alert("Camera Permission", "Camera access is needed to take photos.");
+              return;
+            }
             const result = await ImagePicker.launchCameraAsync({
               mediaTypes: ["images"],
               allowsEditing: true,
