@@ -1,5 +1,6 @@
 {
   "expo": {
+    "owner": "visaease",
     "name": "VisaEase",
     "slug": "visaease",
     "version": "1.0.0",
