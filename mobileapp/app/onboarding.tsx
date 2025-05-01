@@ -21,6 +21,7 @@ import { getCurrentUser } from "../services/authService";
 import { AntDesign, MaterialIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
+import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker"
 
 interface Country {
   name: string;
@@ -51,7 +52,9 @@ export default function OnboardingPage() {
   const [firstname, setFirstname] = useState("");
   const [lastname, setLastname] = useState("");
   const [name, setName] = useState("");
-  const [dob, setDob] = useState("");
+  const [dob, setDob] = useState<Date | null>(null);
+  const [mode, setMode] = useState<'date' | 'time' | 'datetime'>('date');
+  const [show, setShow] = useState(false);
 
   useEffect(() => {
     setName(`${firstname} ${lastname}`.trim());
@@ -161,11 +164,28 @@ export default function OnboardingPage() {
     }
   };
 
+  const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
+    setShow(false);
+    if (selectedDate) {
+      setDob(selectedDate);
+    }
+  };
+
   const canProceedToNextStep = () => {
-    if (step === 1) return firstname.trim() !== "" && lastname.trim() !== "" && dob.trim() !== "";
+    if (step === 1) return firstname.trim() !== "" && lastname.trim() !== "" && dob !== null;
     if (step === 2) return passportCountry !== "" && passportNumber.trim() !== "";
     if (step === 3) return location !== null;
+
     return false;
+  };
+
+  const showMode = (currentMode: 'date' | 'time' | 'datetime') => {
+    setShow(true);
+    setMode(currentMode);
+  };
+
+  const showDatepicker = () => {
+    showMode('date');
   };
 
   const handleBack = () => {
@@ -199,7 +219,7 @@ export default function OnboardingPage() {
         firstname: firstname,
         lastname: lastname, 
         name: (firstname + " " + lastname).trim(),
-        dob: dob.trim(),
+        dob: dob ? dob.toISOString().trim() : null,
         passportCountry,
         passportNumber: passportNumber.trim(),
         location: location ? {
@@ -289,17 +309,26 @@ export default function OnboardingPage() {
                   testID="nameInput"
                 />
                 <Text style={styles.label}>Date of Birth:</Text>
-                <TextInput
-                  style={[styles.input, styles.disabledInput]}
-                  editable={true}
-                  placeholder="YYYYMMDD"
-                  placeholderTextColor="#aaa"
-                  value={dob}
-                  onChangeText={setDob}
-                  returnKeyType="done"
-                  keyboardType="numeric"
-                  testID="dobInput"
-                />
+
+                <TouchableOpacity  style={styles.button} onPress={showDatepicker} >
+                  <Text>
+                    {dob 
+                      ? dob.toLocaleDateString(undefined, {
+                          year: "numeric", 
+                          month: "long", 
+                          day: "numeric",
+                      }) : "Select a date"}
+                  </Text>
+                </TouchableOpacity>
+                {show && (
+                  <DateTimePicker
+                    testID="dateTimePicker"
+                    value={dob ?? new Date()}
+                    mode={mode}
+                    onChange={onDateChange}
+                    />
+                )}
+
               </View>
             </ScrollView>
           )}
