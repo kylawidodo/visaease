@@ -57,15 +57,19 @@ export default function Checklist() {
   // Keep track of templateKey if we have multiple possible templates
   const [templateKey, setTemplateKey] = useState<string | null>(null);
 
-  const haveStepsChanged = (oldSteps: StepCardProps[], newSteps: StepCardProps[]) => {
+  const haveStepsChanged = (
+    oldSteps: StepCardProps[],
+    newSteps: StepCardProps[]
+  ) => {
     if (oldSteps.length !== newSteps.length) return true;
     for (let i = 0; i < oldSteps.length; i++) {
       if (oldSteps[i].completed !== newSteps[i].completed) return true;
       if (oldSteps[i].visible !== newSteps[i].visible) return true;
-      if (oldSteps[i].dropdownResponse !== newSteps[i].dropdownResponse) return true;
+      if (oldSteps[i].dropdownResponse !== newSteps[i].dropdownResponse)
+        return true;
     }
     return false;
-  }
+  };
 
   useEffect(() => {
     const loadApplicationData = async () => {
@@ -184,21 +188,26 @@ export default function Checklist() {
             });
 
             if (
-              docsArr.length === 0 &&                       // nothing under the step
-              typeof updated[idx].upload === 'string' &&
-              ['passport', 'birthCertificate', 'oldPassport', 'residenceProof', 'driversLicense']
-                .includes(updated[idx].upload!)
+              docsArr.length === 0 && // nothing under the step
+              typeof updated[idx].upload === "string" &&
+              [
+                "passport",
+                "birthCertificate",
+                "oldPassport",
+                "residenceProof",
+                "driversLicense",
+              ].includes(updated[idx].upload!)
             ) {
               const key = updated[idx].upload!;
               const gSnap = await getDoc(
-                doc(db, 'users', user.uid, 'documents', key)
+                doc(db, "users", user.uid, "documents", key)
               );
               if (gSnap.exists()) {
                 const g = gSnap.data();
                 const fallback = {
                   docId: key,
                   name: key,
-                  urls: g.urls || [g.url],                  // keep array shape
+                  urls: g.urls || [g.url], // keep array shape
                   type: key,
                   updatedAt: g.updatedAt,
                   referenceGlobal: true,
@@ -206,7 +215,10 @@ export default function Checklist() {
                 docsArr.push(fallback);
 
                 // keep print preview counters in sync
-                setDocumentImages(prev => ({ ...prev, [key]: fallback.urls }));
+                setDocumentImages((prev) => ({
+                  ...prev,
+                  [key]: fallback.urls,
+                }));
               }
             }
 
@@ -224,8 +236,8 @@ export default function Checklist() {
               if (haveStepsChanged(prevSteps, updated)) {
                 return updated;
               }
-              return prevSteps
-            })
+              return prevSteps;
+            });
           });
 
           newSubs.push(unsubDocs);
@@ -475,35 +487,6 @@ export default function Checklist() {
       await setDoc(stepRef, { dropdownResponse: selected }, { merge: true });
     }
   };
-
-  // Print Documents functionality from documents.tsx
-
-  // // Handle print preview
-  // const handlePrintPreview = async () => {
-  //   setIsLoading(true);
-  //   try {
-  //     const htmlContent = generatePrintContent();
-  //     if (htmlContent) {
-  //       // Generate a preview PDF
-  //       const { uri } = await Print.printToFileAsync({
-  //         html: htmlContent,
-  //         base64: false,
-  //       });
-  //       console.log("Preview PDF file created at:", uri);
-
-  //       // Format the PDF URI correctly for WebView
-  //       const formattedUri = Platform.OS === "ios" ? uri : `file://${uri}`;
-
-  //       setPdfUri(formattedUri);
-  //       setPreviewVisible(true);
-  //     }
-  //   } catch (error) {
-  //     console.error("Preview generation error:", error);
-  //     Alert.alert("Error", "Could not generate preview");
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
 
   // Count uploaded documents
   const uploadedDocumentsCount = Object.keys(documentImages).filter(

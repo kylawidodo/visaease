@@ -39,7 +39,9 @@ export default function StepCard({
   uploadedDocs = [],
 }: StepCardProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedDropdown, setSelectedDropdown] = useState<string>(dropdownResponse || "");
+  const [selectedDropdown, setSelectedDropdown] = useState<string>(
+    dropdownResponse || ""
+  );
   const docUploaderRef = useRef<any>(null);
   const router = useRouter();
 
@@ -189,7 +191,7 @@ export default function StepCard({
                 key={index}
                 style={styles.dropdownItem}
                 onPress={() => {
-                  setSelectedDropdown(item)
+                  setSelectedDropdown(item);
                   setIsDropdownOpen(!isDropdownOpen);
                   if (onDropdownSelect) {
                     onDropdownSelect(item);
@@ -235,7 +237,6 @@ export default function StepCard({
         documentType={upload || ""}
         onUploadComplete={!completed ? onContinue : undefined}
         hideDefaultButton
-        hidePreview={true}
       />
 
       {/* continue button, if no upload */}
