@@ -11,7 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Dimensions
+  Dimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
@@ -21,7 +21,10 @@ import { getCurrentUser } from "../services/authService";
 import { AntDesign, MaterialIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
-import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker"
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Country {
   name: string;
@@ -53,12 +56,12 @@ export default function OnboardingPage() {
   const [lastname, setLastname] = useState("");
   const [name, setName] = useState("");
   const [dob, setDob] = useState<Date | null>(null);
-  const [mode, setMode] = useState<'date' | 'time' | 'datetime'>('date');
+  const [mode, setMode] = useState<"date" | "time" | "datetime">("date");
   const [show, setShow] = useState(false);
 
   useEffect(() => {
     setName(`${firstname} ${lastname}`.trim());
-  }, [firstname, lastname])
+  }, [firstname, lastname]);
 
   // Step 2
   const [passportCountry, setPassportCountry] = useState("");
@@ -72,7 +75,9 @@ export default function OnboardingPage() {
     country?: string;
     city?: string;
   } | null>(null);
-  const [locationPermission, setLocationPermission] = useState<string | null>(null);
+  const [locationPermission, setLocationPermission] = useState<string | null>(
+    null
+  );
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
   const [geocodedAddress, setGeocodedAddress] = useState<string | null>(null);
 
@@ -93,7 +98,7 @@ export default function OnboardingPage() {
       const { status } = await Location.requestForegroundPermissionsAsync();
       setLocationPermission(status);
 
-      if (status === 'granted') {
+      if (status === "granted") {
         await getCurrentLocation();
       } else {
         Alert.alert(
@@ -120,16 +125,23 @@ export default function OnboardingPage() {
       setLocation({ latitude, longitude });
 
       // Reverse geocode to get address information
-      const addresses = await Location.reverseGeocodeAsync({ latitude, longitude });
+      const addresses = await Location.reverseGeocodeAsync({
+        latitude,
+        longitude,
+      });
       if (addresses && addresses.length > 0) {
         const address = addresses[0];
-        setGeocodedAddress(`${address.city || ''}, ${address.region || ''}, ${address.country || ''}`);
-        
+        setGeocodedAddress(
+          `${address.city || ""}, ${address.region || ""}, ${
+            address.country || ""
+          }`
+        );
+
         // Update location with country and city
-        setLocation(prevLocation => ({
+        setLocation((prevLocation) => ({
           ...prevLocation!,
           country: address.country || undefined,
-          city: address.city || undefined
+          city: address.city || undefined,
         }));
       }
     } catch (error) {
@@ -144,19 +156,26 @@ export default function OnboardingPage() {
   const onMarkerDrag = async (e: any) => {
     const { latitude, longitude } = e.nativeEvent.coordinate;
     setLocation({ latitude, longitude });
-    
+
     try {
       // Reverse geocode the new position
-      const addresses = await Location.reverseGeocodeAsync({ latitude, longitude });
+      const addresses = await Location.reverseGeocodeAsync({
+        latitude,
+        longitude,
+      });
       if (addresses && addresses.length > 0) {
         const address = addresses[0];
-        setGeocodedAddress(`${address.city || ''}, ${address.region || ''}, ${address.country || ''}`);
-        
+        setGeocodedAddress(
+          `${address.city || ""}, ${address.region || ""}, ${
+            address.country || ""
+          }`
+        );
+
         // Update location with country and city
-        setLocation(prevLocation => ({
+        setLocation((prevLocation) => ({
           ...prevLocation!,
           country: address.country || undefined,
-          city: address.city || undefined
+          city: address.city || undefined,
         }));
       }
     } catch (error) {
@@ -172,20 +191,22 @@ export default function OnboardingPage() {
   };
 
   const canProceedToNextStep = () => {
-    if (step === 1) return firstname.trim() !== "" && lastname.trim() !== "" && dob !== null;
-    if (step === 2) return passportCountry !== "" && passportNumber.trim() !== "";
+    if (step === 1)
+      return firstname.trim() !== "" && lastname.trim() !== "" && dob !== null;
+    if (step === 2)
+      return passportCountry !== "" && passportNumber.trim() !== "";
     if (step === 3) return location !== null;
 
     return false;
   };
 
-  const showMode = (currentMode: 'date' | 'time' | 'datetime') => {
+  const showMode = (currentMode: "date" | "time" | "datetime") => {
     setShow(true);
     setMode(currentMode);
   };
 
   const showDatepicker = () => {
-    showMode('date');
+    showMode("date");
   };
 
   const handleBack = () => {
@@ -217,18 +238,20 @@ export default function OnboardingPage() {
 
       const userData = {
         firstname: firstname,
-        lastname: lastname, 
+        lastname: lastname,
         name: (firstname + " " + lastname).trim(),
         dob: dob ? dob.toISOString().trim() : null,
         passportCountry,
         passportNumber: passportNumber.trim(),
-        location: location ? {
-          latitude: location.latitude,
-          longitude: location.longitude,
-          country: location.country || null,
-          city: location.city || null,
-          formattedAddress: geocodedAddress
-        } : null,
+        location: location
+          ? {
+              latitude: location.latitude,
+              longitude: location.longitude,
+              country: location.country || null,
+              city: location.city || null,
+              formattedAddress: geocodedAddress,
+            }
+          : null,
         updatedAt: new Date(),
       };
 
@@ -244,283 +267,296 @@ export default function OnboardingPage() {
       router.replace("/(tabs)/explore");
     } catch (error) {
       console.error("🔥 Error saving onboarding data:", error);
-      Alert.alert("Error", "Failed to save your information. Please try again.");
+      Alert.alert(
+        "Error",
+        "Failed to save your information. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
-    >
-      <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          {step > 1 ? (
-            <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-              <AntDesign name="left" size={24} color="#fff" />
+    <SafeAreaView style={styles.safeContainer}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+      >
+        <View style={styles.container}>
+          {/* Header */}
+          <View style={styles.header}>
+            {step > 1 ? (
+              <TouchableOpacity onPress={handleBack}>
+                <AntDesign name="left" size={24} color="#fff" />
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: 32 }} />
+            )}
+
+            <Text style={styles.headerTitle}>Is this information correct?</Text>
+            <TouchableOpacity onPress={handleYes} style={styles.skipButton}>
+              <Text style={styles.skipText}>
+                {step < 3 ? "Skip" : "Finish"}
+              </Text>
             </TouchableOpacity>
-          ) : (
-            <View style={{ width: 32 }} />
-          )}
+          </View>
 
-          <TouchableOpacity onPress={handleYes} style={styles.skipButton}>
-            <Text style={styles.skipText}>{step < 3 ? "Skip" : "Finish"}</Text>
-          </TouchableOpacity>
+          {/* <Text style={{ color: "#fff", fontSize: 18, marginBottom: 20 }}>
+            Step: {step}
+          </Text> */}
 
-          <Text style={styles.headerTitle}>Is this information correct?</Text>
-          <View style={{ width: 32 }} />
-        </View>
+          <View style={styles.main}>
+            {step === 1 && (
+              <ScrollView keyboardShouldPersistTaps="handled">
+                <View>
+                  <Text style={styles.label}>First Name:</Text>
+                  <TextInput
+                    style={[styles.input, styles.disabledInput]}
+                    placeholder="Enter your first name"
+                    placeholderTextColor="#aaa"
+                    value={firstname}
+                    onChangeText={setFirstname}
+                    returnKeyType="done"
+                    autoCapitalize="words"
+                    testID="nameInput"
+                  />
+                  <Text style={styles.label}>Last Name:</Text>
+                  <TextInput
+                    style={[styles.input, styles.disabledInput]}
+                    placeholder="Enter your last name"
+                    placeholderTextColor="#aaa"
+                    value={lastname}
+                    onChangeText={setLastname}
+                    returnKeyType="done"
+                    autoCapitalize="words"
+                    testID="nameInput"
+                  />
+                  <Text style={styles.label}>Date of Birth:</Text>
 
-        <Text style={{ color: "#fff", fontSize: 18, marginBottom: 20 }}>
-          Step: {step}
-        </Text>
+                  <TouchableOpacity
+                    style={[styles.button]}
+                    onPress={showDatepicker}
+                  >
+                    <Text>
+                      {dob
+                        ? dob.toLocaleDateString(undefined, {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          })
+                        : "Select a date"}
+                    </Text>
+                  </TouchableOpacity>
+                  {show ? (
+                    <View
+                      style={Platform.OS === "ios" ? styles.datepicker : null}
+                    >
+                      <DateTimePicker
+                        testID="dateTimePicker"
+                        value={dob ?? new Date()}
+                        mode={mode}
+                        display={Platform.OS === "ios" ? "inline" : "default"} // Optional: cleaner look
+                        onChange={onDateChange}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              </ScrollView>
+            )}
 
-        <View style={styles.main}>
-          {step === 1 && (
-            <ScrollView
-              contentContainerStyle={{ flexGrow: 1 }}
-              keyboardShouldPersistTaps="handled"
-            >
+            {step === 2 && (
               <View>
-                <Text style={styles.label}>First Name:</Text>
-                <TextInput
-                  style={[styles.input, styles.disabledInput]}
-                  placeholder="Enter your first name"
-                  placeholderTextColor="#aaa"
-                  value={firstname}
-                  onChangeText={setFirstname}
-                  returnKeyType="done"
-                  autoCapitalize="words"
-                  testID="nameInput"
-                />
-                <Text style={styles.label}>Last Name:</Text>
-                <TextInput
-                  style={[styles.input, styles.disabledInput]}
-                  placeholder="Enter your last name"
-                  placeholderTextColor="#aaa"
-                  value={lastname}
-                  onChangeText={setLastname}
-                  returnKeyType="done"
-                  autoCapitalize="words"
-                  testID="nameInput"
-                />
-                <Text style={styles.label}>Date of Birth:</Text>
-
-                <TouchableOpacity  style={styles.button} onPress={showDatepicker} >
-                  <Text>
-                    {dob 
-                      ? dob.toLocaleDateString(undefined, {
-                          year: "numeric", 
-                          month: "long", 
-                          day: "numeric",
-                      }) : "Select a date"}
-                  </Text>
-                </TouchableOpacity>
-                {show && (
-                  <DateTimePicker
-                    testID="dateTimePicker"
-                    value={dob ?? new Date()}
-                    mode={mode}
-                    onChange={onDateChange}
+                <Text style={styles.label}>Passport's Country of Origin:</Text>
+                <TouchableOpacity
+                  style={[styles.dropdownButton, styles.disabledDropdown]}
+                  onPress={togglePassportDropdown}
+                  activeOpacity={1}
+                  testID="passportCountryDropdown"
+                >
+                  <View style={styles.dropdownButtonContent}>
+                    <Text style={styles.dropdownButtonText}>
+                      {passportCountry || "Select Country"}
+                    </Text>
+                    <AntDesign
+                      name={isPassportDropdownOpen ? "up" : "down"}
+                      size={16}
+                      color="#333"
                     />
+                  </View>
+                </TouchableOpacity>
+                {isPassportDropdownOpen && (
+                  <View style={[styles.dropdownList, { top: 123 }]}>
+                    <ScrollView style={styles.scrollView}>
+                      {countries.map((country, index) => (
+                        <TouchableOpacity
+                          key={index}
+                          style={styles.dropdownItem}
+                          onPress={() => selectPassportCountry(country.name)}
+                        >
+                          <Text style={styles.dropdownItemText}>
+                            <CountryFlag isoCode={country.code} size={13} />
+                            {" " + country.name}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  </View>
                 )}
 
+                <Text style={[styles.label, { marginTop: 20 }]}>
+                  Passport Number:
+                </Text>
+                <TextInput
+                  style={[styles.input, styles.disabledInput]}
+                  editable={true}
+                  placeholder="Enter your passport number"
+                  placeholderTextColor="#aaa"
+                  value={passportNumber}
+                  onChangeText={setPassportNumber}
+                  returnKeyType="done"
+                  autoCapitalize="characters"
+                  testID="passportNumberInput"
+                />
               </View>
-            </ScrollView>
-          )}
+            )}
 
-          {step === 2 && (
-            <View>
-              <Text style={styles.label}>Passport's Country of Origin:</Text>
-              <TouchableOpacity
-                style={[styles.dropdownButton, styles.disabledDropdown]}
-                onPress={togglePassportDropdown}
-                activeOpacity={1}
-                testID="passportCountryDropdown"
-              >
-                <View style={styles.dropdownButtonContent}>
-                  <Text style={styles.dropdownButtonText}>
-                    {passportCountry || "Select Country"}
-                  </Text>
-                  <AntDesign
-                    name={isPassportDropdownOpen ? "up" : "down"}
-                    size={16}
-                    color="#333"
-                  />
-                </View>
-              </TouchableOpacity>
-              {isPassportDropdownOpen && (
-                <View style={[styles.dropdownList, { top: 123 }]}>
-                  <ScrollView style={styles.scrollView}>
-                    {countries.map((country, index) => (
-                      <TouchableOpacity
-                        key={index}
-                        style={styles.dropdownItem}
-                        onPress={() => selectPassportCountry(country.name)}
-                      >
-                        <Text style={styles.dropdownItemText}>
-                          <CountryFlag isoCode={country.code} size={13} />
-                          {" " + country.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
+            {step === 3 && (
+              <View style={styles.locationContainer}>
+                <Text style={styles.label}>Current Location</Text>
 
-              <Text style={[styles.label, { marginTop: 20 }]}>
-                Passport Number:
-              </Text>
-              <TextInput
-                style={[styles.input, styles.disabledInput]}
-                editable={true}
-                placeholder="Enter your passport number"
-                placeholderTextColor="#aaa"
-                value={passportNumber}
-                onChangeText={setPassportNumber}
-                returnKeyType="done"
-                autoCapitalize="characters"
-                testID="passportNumberInput"
-              />
-            </View>
-          )}
-
-          {step === 3 && (
-            <View style={styles.locationContainer}>
-              <Text style={styles.label}>Current Location</Text>
-              
-              {!location ? (
-                <View style={styles.locationPromptContainer}>
-                  <Text style={styles.locationPromptText}>
-                    Allow access to your device's location to continue
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.locationButton}
-                    onPress={requestLocationPermission}
-                    disabled={isLoadingLocation}
-                  >
-                    {isLoadingLocation ? (
-                      <ActivityIndicator color="#fff" />
-                    ) : (
-                      <>
-                        <MaterialIcons name="my-location" size={22} color="#fff" />
-                        <Text style={styles.locationButtonText}>Get My Location</Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <View style={styles.mapContainer}>
-                  <MapView
-                    style={styles.map}
-                    initialRegion={{
-                      latitude: location.latitude,
-                      longitude: location.longitude,
-                      latitudeDelta: 0.0922,
-                      longitudeDelta: 0.0421,
-                    }}
-                  >
-                    <Marker
-                      coordinate={{
+                {!location ? (
+                  <View style={styles.locationPromptContainer}>
+                    <Text style={styles.locationPromptText}>
+                      Allow access to your device's location to continue
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.locationButton}
+                      onPress={requestLocationPermission}
+                      disabled={isLoadingLocation}
+                    >
+                      {isLoadingLocation ? (
+                        <ActivityIndicator color="#fff" />
+                      ) : (
+                        <>
+                          <MaterialIcons
+                            name="my-location"
+                            size={22}
+                            color="#fff"
+                          />
+                          <Text style={styles.locationButtonText}>
+                            Get My Location
+                          </Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <View style={styles.mapContainer}>
+                    <MapView
+                      style={styles.map}
+                      initialRegion={{
                         latitude: location.latitude,
                         longitude: location.longitude,
+                        latitudeDelta: 0.0922,
+                        longitudeDelta: 0.0421,
                       }}
-                      draggable
-                      onDragEnd={onMarkerDrag}
-                    />
-                  </MapView>
-                  
-                  {geocodedAddress && (
-                    <View style={styles.addressBox}>
-                      <Text style={styles.addressLabel}>Detected Location:</Text>
-                      <Text style={styles.addressText}>{geocodedAddress}</Text>
-                    </View>
-                  )}
-                  
-                  <TouchableOpacity
-                    style={styles.refreshLocationButton}
-                    onPress={getCurrentLocation}
-                    disabled={isLoadingLocation}
-                  >
-                    {isLoadingLocation ? (
-                      <ActivityIndicator color="#fff" size="small" />
-                    ) : (
-                      <MaterialIcons name="refresh" size={24} color="#fff" />
-                    )}
-                  </TouchableOpacity>
-                  
-                  <Text style={styles.dragInfoText}>
-                    Drag the marker to adjust your location if needed
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
-        </View>
+                    >
+                      <Marker
+                        coordinate={{
+                          latitude: location.latitude,
+                          longitude: location.longitude,
+                        }}
+                        draggable
+                        onDragEnd={onMarkerDrag}
+                      />
+                    </MapView>
 
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={[
-              styles.button,
-              !canProceedToNextStep() && styles.disabledButton,
-              isLoading && styles.loadingButton,
-            ]}
-            disabled={!canProceedToNextStep() || isLoading}
-            onPress={handleYes}
-            testID="yesButton"
-          >
-            <Text style={styles.buttonText}>
-              {isLoading
-                ? "Saving..."
-                : step === 3
-                ? "Confirm & Finish"
-                : "Yes"}
-            </Text>
-          </TouchableOpacity>
+                    {geocodedAddress && (
+                      <View style={styles.addressBox}>
+                        <Text style={styles.addressLabel}>
+                          Detected Location:
+                        </Text>
+                        <Text style={styles.addressText}>
+                          {geocodedAddress}
+                        </Text>
+                      </View>
+                    )}
+
+                    <TouchableOpacity
+                      style={styles.refreshLocationButton}
+                      onPress={getCurrentLocation}
+                      disabled={isLoadingLocation}
+                    >
+                      {isLoadingLocation ? (
+                        <ActivityIndicator color="#fff" size="small" />
+                      ) : (
+                        <MaterialIcons name="refresh" size={24} color="#fff" />
+                      )}
+                    </TouchableOpacity>
+
+                    <Text style={styles.dragInfoText}>
+                      Drag the marker to adjust your location if needed
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+
+          <View style={styles.footer}>
+            <TouchableOpacity
+              style={[
+                styles.button,
+                !canProceedToNextStep() && styles.disabledButton,
+                isLoading && styles.loadingButton,
+              ]}
+              disabled={!canProceedToNextStep() || isLoading}
+              onPress={handleYes}
+              testID="yesButton"
+            >
+              <Text style={styles.buttonText}>
+                {isLoading
+                  ? "Saving..."
+                  : step === 3
+                  ? "Confirm & Finish"
+                  : "Yes"}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    width: "100%",
     backgroundColor: "#25292e",
-    padding: 20,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 30,
-  },
-  backButton: {
-    width: 32,
-    height: 32,
-    justifyContent: "center",
-    alignItems: "center",
-    left: -20,
+    marginBottom: 10,
+    width: "100%",
   },
   headerTitle: {
     fontSize: 22,
     fontWeight: "bold",
     textAlign: "center",
-    flex: 1,
     color: "#fff",
-    top: 10
   },
   main: {
     flex: 1,
+    padding: 15,
   },
   label: {
     fontSize: 18,
     fontWeight: "600",
-    marginBottom: 12,
+    marginBottom: 10,
     color: "#fff",
   },
   input: {
@@ -530,7 +566,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 15,
     fontSize: 16,
-    marginBottom: 25,
+    marginBottom: 15,
     color: "#000",
   },
   disabledInput: {
@@ -584,7 +620,7 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 20,
+    marginBottom: 15,
   },
   button: {
     backgroundColor: "#007AFF",
@@ -598,7 +634,6 @@ const styles = StyleSheet.create({
     elevation: 5,
     alignItems: "center",
     justifyContent: "center",
-    marginHorizontal: 8,
     minWidth: 120,
   },
   buttonText: {
@@ -614,19 +649,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#A0A0A0",
   },
   skipButton: {
-    position: "absolute", 
-    top: 10,
-    right: -20, 
-    flexDirection: "row", 
-    alignItems: "center", 
-    paddingHorizontal: 10, 
-    paddingVertical: 5, 
     zIndex: 10,
   },
   skipText: {
-    color:"#007AFF",
+    color: "#007AFF",
     fontSize: 16,
-    marginRight: 5, 
     fontWeight: "600",
   },
   // Location specific styles
@@ -699,5 +726,18 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 10,
     fontStyle: "italic",
+  },
+  datepicker: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 10,
+    flexDirection: "column",
+    justifyContent: "center",
+  },
+  safeContainer: {
+    flex: 1,
+    backgroundColor: "#25292e",
+    padding: 15,
   },
 });
