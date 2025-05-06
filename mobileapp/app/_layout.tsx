@@ -63,6 +63,7 @@ export default function Layout() {
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="documents" options={{ title: "My Documents" }} />
+        <Stack.Screen name="location" options={{ title: "Location" }} />
         <Stack.Screen
           name="document-viewer"
           options={{ headerTitle: "View Document" }}
