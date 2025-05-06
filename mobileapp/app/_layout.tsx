@@ -1,4 +1,5 @@
 // mobileapp/app/_layout.tsx
+"use client";
 import { useEffect, useState } from "react";
 import { Stack, router } from "expo-router";
 import { NavigationContainer } from "@react-navigation/native";
@@ -22,7 +23,6 @@ export default function Layout() {
         // No user logged in => go to signIn.tsx
         console.log("❌ No user, redirecting to /signIn");
         router.replace("/signIn");
-        setIsCheckingAuth(false);
       } else {
         // User is logged in, check if onboarded
         console.log("✅ User logged in:", user.uid);
@@ -37,8 +37,6 @@ export default function Layout() {
           }
         } catch (err) {
           console.error("Error checking onboarded status:", err);
-        } finally {
-          setIsCheckingAuth(false);
         }
       }
     });
@@ -59,7 +57,7 @@ export default function Layout() {
         }}
         initialRouteName="signIn"
       >
-        <Stack.Screen name="signIn" options={{ headerShown: false }} />
+        <Stack.Screen name="signIn" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="documents" options={{ title: "My Documents" }} />
