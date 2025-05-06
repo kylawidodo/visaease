@@ -48,11 +48,26 @@ export default function ProfileScreen() {
   const { setPassportCountry: setContextPassportCountry } = useUser();
 
   // Editable User Data (State)
-  const [user, setUser] = useState({
+  interface CurrentLocation {
+    latitude: number | null;
+    longitude: number | null;
+    country: string | null;
+    city: string | null;
+    formattedAddress: string | null;
+  }
+
+  interface User {
+    name: string;
+    passportNumber: string;
+    passportCountry: string;
+    currentLocation: CurrentLocation | null;
+  }
+
+  const [user, setUser] = useState<User>({
     name: "",
     passportNumber: "",
     passportCountry: "",
-    currentLocation: "",
+    currentLocation: null,
   });
   const [isPassportDropdownOpen, setIsPassportDropdownOpen] = useState(false);
   const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
@@ -83,7 +98,14 @@ export default function ProfileScreen() {
   };
 
   const selectLocation = (country: string) => {
-    handleChange("currentLocation", country);
+    handleChange("currentLocation", {
+      ...user.currentLocation,
+      country: country,
+      formattedAddress: country,
+      latitude: user.currentLocation?.latitude ?? null,
+      longitude: user.currentLocation?.longitude ?? null,
+      city: user.currentLocation?.city ?? null,
+    });
     setIsLocationDropdownOpen(false);
   };
 
@@ -114,7 +136,7 @@ export default function ProfileScreen() {
               name: userData.name || "",
               passportNumber: userData.passportNumber || "",
               passportCountry: userData.passportCountry || "",
-              currentLocation: userData.currentLocation || "",
+              currentLocation: userData.location || null,
             });
 
             // Check if user has a profile image
@@ -156,7 +178,7 @@ export default function ProfileScreen() {
               name: "John Doe",
               passportNumber: "",
               passportCountry: "",
-              currentLocation: "",
+              location: null,
               createdAt: new Date(),
             });
 
@@ -164,7 +186,7 @@ export default function ProfileScreen() {
               name: "John Doe",
               passportNumber: "",
               passportCountry: "",
-              currentLocation: "",
+              currentLocation: null,
             });
           }
         } catch (error) {
@@ -196,7 +218,10 @@ export default function ProfileScreen() {
   }, []);
 
   // Function to handle text input change
-  const handleChange = (field: keyof typeof user, value: string) => {
+  const handleChange = (
+    field: keyof typeof user,
+    value: string | CurrentLocation
+  ) => {
     setUser((prevUser) => ({ ...prevUser, [field]: value }));
   };
 
@@ -217,7 +242,7 @@ export default function ProfileScreen() {
         name: user.name,
         passportNumber: user.passportNumber,
         passportCountry: user.passportCountry,
-        currentLocation: user.currentLocation,
+        location: user.currentLocation,
         updatedAt: new Date(),
       });
 
@@ -448,47 +473,19 @@ export default function ProfileScreen() {
         <View style={styles.infoField}>
           <Text style={styles.boldText}>Current Location:</Text>
           {isEditing ? (
-            // <TextInput
-            //   style={styles.input}
-            //   value={user.currentLocation}
-            //   onChangeText={(text) => handleChange("currentLocation", text)}
-            // />
-            <View style={styles.dropdownContainer}>
-              <TouchableOpacity
-                style={[styles.dropdownSelection]}
-                onPress={toggleLocationDropdown}
-              >
-                <View style={styles.dropdownButtonContent}>
-                  <Text>{user.currentLocation}</Text>
-                  <AntDesign
-                    name={isLocationDropdownOpen ? "up" : "down"}
-                    size={16}
-                    color="#333"
-                  />
-                </View>
-              </TouchableOpacity>
-
-              {isLocationDropdownOpen && (
-                <View style={[styles.dropdownList]}>
-                  <ScrollView style={styles.scrollView}>
-                    {countries.map((country, index) => (
-                      <TouchableOpacity
-                        key={index}
-                        style={styles.dropdownItem}
-                        onPress={() => selectLocation(country.name)}
-                      >
-                        <Text style={styles.dropdownItemText}>
-                          <CountryFlag isoCode={country.code} size={13} />
-                          {" " + country.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
-            </View>
+            <TouchableOpacity
+              style={styles.locationInput}
+              onPress={() => router.push("/location")}
+              activeOpacity={0.7}
+            >
+              <MaterialIcons name="location-on" size={20} color="#888" style={{ marginRight: 6 }} />
+              <Text style={styles.locationInputText} numberOfLines={1}>
+                {user.currentLocation?.formattedAddress || "Set Location"}
+              </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#888" style={{ marginLeft: 'auto' }} />
+            </TouchableOpacity>
           ) : (
-            <Text style={styles.infoText}>{user.currentLocation}</Text>
+            <Text style={styles.infoText}>{user.currentLocation?.formattedAddress || "Not set"}</Text>
           )}
         </View>
       </View>
@@ -647,5 +644,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  locationInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    width: '50%',
+    minHeight: 40,
+  },
+  locationInputText: {
+    flex: 1,
+    color: '#333',
+    fontSize: 16,
   },
 });

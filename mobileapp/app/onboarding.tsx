@@ -191,22 +191,19 @@ export default function OnboardingPage() {
   };
 
   const canProceedToNextStep = () => {
-    if (step === 1)
-      return firstname.trim() !== "" && lastname.trim() !== "" && dob !== null;
-    if (step === 2)
-      return passportCountry !== "" && passportNumber.trim() !== "";
+    if (step === 1) return firstname.trim() !== "" && lastname.trim() !== "" && dob !== null;
+    if (step === 2) return passportCountry !== "" && passportNumber.trim() !== "";
     if (step === 3) return location !== null;
-
     return false;
   };
 
-  const showMode = (currentMode: "date" | "time" | "datetime") => {
+  const showMode = (currentMode: 'date' | 'time' | 'datetime') => {
     setShow(true);
     setMode(currentMode);
   };
 
   const showDatepicker = () => {
-    showMode("date");
+    showMode('date');
   };
 
   const handleBack = () => {
@@ -243,15 +240,13 @@ export default function OnboardingPage() {
         dob: dob ? dob.toISOString().trim() : null,
         passportCountry,
         passportNumber: passportNumber.trim(),
-        location: location
-          ? {
-              latitude: location.latitude,
-              longitude: location.longitude,
-              country: location.country || null,
-              city: location.city || null,
-              formattedAddress: geocodedAddress,
-            }
-          : null,
+        location: location ? {
+          latitude: location.latitude,
+          longitude: location.longitude,
+          country: location.country || null,
+          city: location.city || null,
+          formattedAddress: geocodedAddress || `${location.city || ''}, ${location.country || ''}`
+        } : null,
         updatedAt: new Date(),
       };
 
@@ -306,64 +301,62 @@ export default function OnboardingPage() {
             Step: {step}
           </Text> */}
 
-          <View style={styles.main}>
-            {step === 1 && (
-              <ScrollView keyboardShouldPersistTaps="handled">
-                <View>
-                  <Text style={styles.label}>First Name:</Text>
-                  <TextInput
-                    style={[styles.input, styles.disabledInput]}
-                    placeholder="Enter your first name"
-                    placeholderTextColor="#aaa"
-                    value={firstname}
-                    onChangeText={setFirstname}
-                    returnKeyType="done"
-                    autoCapitalize="words"
-                    testID="nameInput"
-                  />
-                  <Text style={styles.label}>Last Name:</Text>
-                  <TextInput
-                    style={[styles.input, styles.disabledInput]}
-                    placeholder="Enter your last name"
-                    placeholderTextColor="#aaa"
-                    value={lastname}
-                    onChangeText={setLastname}
-                    returnKeyType="done"
-                    autoCapitalize="words"
-                    testID="nameInput"
-                  />
-                  <Text style={styles.label}>Date of Birth:</Text>
-
-                  <TouchableOpacity
-                    style={[styles.button]}
-                    onPress={showDatepicker}
-                  >
-                    <Text>
-                      {dob
-                        ? dob.toLocaleDateString(undefined, {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })
-                        : "Select a date"}
-                    </Text>
-                  </TouchableOpacity>
-                  {show ? (
-                    <View
-                      style={Platform.OS === "ios" ? styles.datepicker : null}
-                    >
-                      <DateTimePicker
-                        testID="dateTimePicker"
-                        value={dob ?? new Date()}
-                        mode={mode}
-                        display={Platform.OS === "ios" ? "inline" : "default"} // Optional: cleaner look
-                        onChange={onDateChange}
-                      />
+        <View style={styles.main}>
+          {step === 1 && (
+            <ScrollView
+              contentContainerStyle={{ flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View>
+                <Text style={styles.label}>First Name:</Text>
+                <TextInput
+                  style={[styles.input, styles.disabledInput]}
+                  placeholder="Enter your first name"
+                  placeholderTextColor="#aaa"
+                  value={firstname}
+                  onChangeText={setFirstname}
+                  returnKeyType="done"
+                  autoCapitalize="words"
+                  testID="nameInput"
+                />
+                <Text style={styles.label}>Last Name:</Text>
+                <TextInput
+                  style={[styles.input, styles.disabledInput]}
+                  placeholder="Enter your last name"
+                  placeholderTextColor="#aaa"
+                  value={lastname}
+                  onChangeText={setLastname}
+                  returnKeyType="done"
+                  autoCapitalize="words"
+                  testID="nameInput"
+                />
+                <Text style={styles.label}>Date of Birth:</Text>
+                <TouchableOpacity  style={styles.button} onPress={showDatepicker} >
+                  <Text>
+                    {dob 
+                      ? dob.toLocaleDateString(undefined, {
+                          year: "numeric", 
+                          month: "long", 
+                          day: "numeric",
+                      }) : "Select a date"}                    </Text>
+                      </TouchableOpacity>
+                      {show ? (
+                        <View
+                          style={Platform.OS === "ios" ? styles.datepicker : null}
+                        >
+                          <DateTimePicker
+                            testID="dateTimePicker"
+                            value={dob ?? new Date()}
+                            mode={mode}
+                            display={Platform.OS === "ios" ? "inline" : "default"} // Optional: cleaner look
+                            onChange={onDateChange}
+                          />
+                        </View>
+                      ) : null}
                     </View>
-                  ) : null}
-                </View>
-              </ScrollView>
-            )}
+                  </ScrollView>
+                )}
+    
 
             {step === 2 && (
               <View>
