@@ -13,6 +13,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.ourteam.visaease",
       "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "VisaEase uses your location to pre-fill consulate addresses and suggest nearby offices.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -20,7 +21,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "package": "com.ourteam.visaease"
     },
     "web": {
       "bundler": "metro",

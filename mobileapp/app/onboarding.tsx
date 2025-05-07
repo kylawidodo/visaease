@@ -1,4 +1,4 @@
-// app/onboarding.tsx
+// mobileapp/app/onboarding.tsx
 import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
