@@ -65,6 +65,19 @@ export const checklist_steps_indo_china: StepCardProps[] = [
   },
   {
     completed: false,
+    title: "Visit Chinese Consulate",
+    subtitle: "Based on your location, visit the nearest Chinese consulate to submit your application in person. Here are the available consulates:\n\n" +
+      "• Embassy of China, Washington, D.C.: 3505 International Place NW, Washington, D.C.\n" +
+      "• Consulate General of China in New York: 3244 New York, NY\n" +
+      "• Consulate General of China in Chicago: One E. Erie, Street, Suite 500, Chicago, IL\n" +
+      "• Consulate General of China in Los Angeles: Los Angeles, CA\n" +
+      "• Consulate General of China in San Francisco: San Francisco, CA\n" +
+      "• Consulate General of China in Houston: Houston, TX\n\n" +
+      "Please bring all your original documents and photocopies for verification.",
+    visible: true,
+  },
+  {
+    completed: false,
     title: "Payment",
     subtitle:
       "Pay the visa fee using MasterCard, Visa card, money order, or cashier's check at the Visa Office during pick-up.",

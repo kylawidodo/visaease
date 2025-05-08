@@ -10,6 +10,7 @@ export interface StepCardProps {
   completed: boolean;
   title: string;
   subtitle?: string;
+  subtitleComponent?: React.ReactNode;
   downloadLink?: string;
   visitLink?: string;
   upload?: string;

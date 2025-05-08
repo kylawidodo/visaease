@@ -99,6 +99,13 @@ export const checklist_steps_indo_neth = [
   },
   {
     completed: false,
+    title: "Visit Dutch Consulate",
+    subtitle: "Based on your location, visit the nearest Dutch consulate to submit your application in person. The address and opening hours will be shown based on your city.",
+    visible: true,
+    uploadedDocs: [],
+  },
+  {
+    completed: false,
     title: "Payment",
     subtitle:
       "Payment of consular fees with the visa application: the counter value of EUR 60 in IDR at the consular rate of the diplomatic mission. Infants under 6 years of age free, from 6 to 12 years: 35 euros. Diplomats and holders of Service Passports who provide a Note Verbale specifying the purpose of their trip are free of charge.",
@@ -118,7 +125,7 @@ export const checklist_steps_indo_neth = [
     completed: false,
     title: "Additional Requirements for Minors",
     subtitle:
-      "The following are required for those under 18 travelling alone or with only one parent:\n\n - the minor’s birth certificate(photocopy)\n - An authorisation to travel (alone or with one parent) indicating the purpose of the trip and signed by both parents/legal guardians or from the parent/guardian who does not travel, with copy of their passports or national identification cards. The signature(s) should be legalised by a notary office, or the parents/legal guardians may lodge the application and authorisation in person.",
+      "The following are required for those under 18 travelling alone or with only one parent:\n\n - the minor's birth certificate(photocopy)\n - An authorisation to travel (alone or with one parent) indicating the purpose of the trip and signed by both parents/legal guardians or from the parent/guardian who does not travel, with copy of their passports or national identification cards. The signature(s) should be legalised by a notary office, or the parents/legal guardians may lodge the application and authorisation in person.",
     visible: true,
     uploadedDocs: [],
   },

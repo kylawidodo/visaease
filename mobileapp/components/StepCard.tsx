@@ -22,6 +22,7 @@ export default function StepCard({
   completed,
   title,
   subtitle,
+  subtitleComponent,
   downloadLink,
   visitLink,
   upload,
@@ -132,7 +133,9 @@ export default function StepCard({
       </View>
 
       {/* Subtitle */}
-      {subtitle && (
+      {subtitleComponent ? (
+        subtitleComponent
+      ) : subtitle && (
         <Text style={[styles.subtitle, completed && styles.textCompleted]}>
           {subtitle}
         </Text>
