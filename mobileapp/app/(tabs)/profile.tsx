@@ -491,7 +491,7 @@ export default function ProfileScreen() {
         onPress={async () => {
           try {
             await signOut(auth); // clears AsyncStorage token
-            router.replace("/signIn"); // immediate UX feedback
+            router.replace("/"); // immediate UX feedback
             // no need to clear AsyncStorage keys manually; signOut removed auth data.
           } catch (e) {
             Alert.alert("Logout failed", String(e));

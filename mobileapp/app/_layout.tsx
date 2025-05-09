@@ -20,9 +20,8 @@ export default function Layout() {
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (!user) {
-        // No user logged in => go to signIn.tsx
-        console.log("❌ No user, redirecting to /signIn");
-        router.replace("/signIn");
+        // No user logged in => stay on index (which is now the sign in page)
+        console.log("❌ No user, staying on index");
       } else {
         // User is logged in, check if onboarded
         console.log("✅ User logged in:", user.uid);
@@ -55,10 +54,10 @@ export default function Layout() {
           headerBackTitle: "Back",
           headerBackButtonMenuEnabled: false,
         }}
-        initialRouteName="signIn"
+        initialRouteName="index"
       >
-        <Stack.Screen name="signIn" options={{ headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="index" options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="documents" options={{ title: "My Documents" }} />
         <Stack.Screen name="location" options={{ title: "Location" }} />
