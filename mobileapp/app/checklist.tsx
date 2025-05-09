@@ -7,6 +7,7 @@ import {
   Alert,
   StyleSheet,
   Platform,
+  Linking,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { getDocs } from "firebase/firestore";
@@ -27,19 +28,43 @@ import { getCurrentUser } from "@/services/authService";
 // Local step definitions
 import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth";
 import { checklist_steps_indo_china } from "@/data/checklist_steps_indo_china";
+import { consulatesNetherlands } from "@/data/consulates_netherlands";
+import { consulatesChina } from "@/data/consulates_china";
 
 // UI components
 import StepCard from "@/components/StepCard";
 import { StepCardProps } from "@/types/StepCardProps";
 import { MaterialIcons } from "@expo/vector-icons";
 import PrintModal from "@/components/PrintModal";
+import { injectDynamicConsulateStep } from "@/utils/dynamicConsulateStep";
 
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
 
+type Consulate = {
+  city: string;
+  address: string;
+  openHours: string;
+  appointmentLink?: string;
+};
+
+export const getNearestConsulateGeneric = (
+  userLocation: { city?: string | null; country?: string | null },
+  consulates: Consulate[]
+): Consulate | null => {
+  if (!userLocation?.city || !userLocation?.country) return null;
+  const userCity = userLocation.city.toLowerCase();
+  const nearestConsulate = consulates.find(consulate =>
+    consulate.city.toLowerCase().includes(userCity) ||
+    userCity.includes(consulate.city.toLowerCase())
+  );
+  return nearestConsulate || consulates[0];
+};
+
 export default function Checklist() {
   const { applicationId } = useLocalSearchParams<{ applicationId?: string }>();
   const [lineX, setLineX] = useState(0);
+  const [userLocation, setUserLocation] = useState<{ city?: string | null; country?: string | null; latitude?: number | null; longitude?: number | null } | null>(null);
 
   // We'll store the final steps (merged from local + Firestore) in state
   const [steps, setSteps] = useState<StepCardProps[]>([]);
@@ -98,6 +123,33 @@ export default function Checklist() {
     loadApplicationData();
   }, [applicationId]);
 
+  useEffect(() => {
+    const loadUserLocation = async () => {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (userDocSnap.exists()) {
+          const userData = userDocSnap.data();
+          if (userData.location) {
+            setUserLocation({
+              city: userData.location.city,
+              country: userData.location.country,
+              latitude: typeof userData.location.latitude === 'number' ? userData.location.latitude : undefined,
+              longitude: typeof userData.location.longitude === 'number' ? userData.location.longitude : undefined
+            });
+          }
+        }
+      } catch (error) {
+        console.error("Error loading user location:", error);
+      }
+    };
+
+    loadUserLocation();
+  }, []);
+
   // 2️⃣ **Once we have `templateKey`, fetch local steps & Firestore data**
   useEffect(() => {
     if (!templateKey) return;
@@ -105,10 +157,29 @@ export default function Checklist() {
     let localSteps: StepCardProps[];
     switch (templateKey) {
       case "indo_neth":
-        localSteps = checklist_steps_indo_neth;
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_indo_neth,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
+          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+          consulatesNetherlands,
+          "Visit Dutch Consulate",
+          true
+        );
         break;
       case "china":
-        localSteps = checklist_steps_indo_china;
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_indo_china,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
+          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+          consulatesChina,
+          "Visit Chinese Consulate"
+        );
         break;
       default:
         console.warn("Unknown templateKey:", templateKey);
@@ -293,7 +364,7 @@ export default function Checklist() {
       mainUnsubscribe(); // unsub top-level steps
       subListeners.forEach((fn) => fn()); // unsub sub-collections
     };
-  }, [templateKey, applicationId]);
+  }, [templateKey, userLocation]);
 
   // 3️⃣ **Toggle Step Completion → Sync with Firestore**
   const toggleStep = async (index: number) => {
@@ -537,6 +608,7 @@ export default function Checklist() {
                     completed={step.completed}
                     title={step.title}
                     subtitle={step.subtitle}
+                    subtitleComponent={step.subtitleComponent}
                     downloadLink={step.downloadLink}
                     visitLink={step.visitLink}
                     upload={step.upload}

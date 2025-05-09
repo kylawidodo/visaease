@@ -25,25 +25,12 @@ import DateTimePicker, {
   DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { allCountries } from "../data/allCountries";
 
 interface Country {
   name: string;
   code: string;
 }
-const countries: Country[] = [
-  { name: "Australia", code: "AU" },
-  { name: "Brazil", code: "BR" },
-  { name: "Canada", code: "CA" },
-  { name: "Egypt", code: "EG" },
-  { name: "France", code: "FR" },
-  { name: "Indonesia", code: "ID" },
-  { name: "Netherlands", code: "NL" },
-  { name: "Panama", code: "PA" },
-  { name: "South Korea", code: "KR" },
-  { name: "Sweden", code: "SE" },
-  { name: "United Kingdom", code: "GB" },
-  { name: "United States", code: "US" },
-];
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -391,7 +378,7 @@ export default function OnboardingPage() {
                 {isPassportDropdownOpen && (
                   <View style={[styles.dropdownList, { top: 123 }]}>
                     <ScrollView style={styles.scrollView}>
-                      {countries.map((country, index) => (
+                      {allCountries.map((country, index) => (
                         <TouchableOpacity
                           key={index}
                           style={styles.dropdownItem}

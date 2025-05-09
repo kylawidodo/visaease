@@ -23,25 +23,12 @@ import { getCurrentUser } from "../../services/authService";
 import CountryFlag from "react-native-country-flag";
 import { AntDesign } from "@expo/vector-icons";
 import { useUser } from "../../context/UserContext";
+import { allCountries } from "../../data/allCountries";
 
 interface Country {
   name: string;
   code: string;
 }
-const countries: Country[] = [
-  { name: "Australia", code: "AU" },
-  { name: "Brazil", code: "BR" },
-  { name: "Canada", code: "CA" },
-  { name: "Egypt", code: "EG" },
-  { name: "France", code: "FR" },
-  { name: "Indonesia", code: "ID" },
-  { name: "Netherlands", code: "NL" },
-  { name: "Panama", code: "PA" },
-  { name: "South Korea", code: "KR" },
-  { name: "Sweden", code: "SE" },
-  { name: "United Kingdom", code: "GB" },
-  { name: "United States", code: "US" },
-];
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -449,7 +436,7 @@ export default function ProfileScreen() {
               {isPassportDropdownOpen && (
                 <View style={[styles.dropdownList]}>
                   <ScrollView style={styles.scrollView}>
-                    {countries.map((country, index) => (
+                    {allCountries.map((country, index) => (
                       <TouchableOpacity
                         key={index}
                         style={styles.dropdownItem}
