@@ -12,6 +12,7 @@ import {
   Platform,
   ActivityIndicator,
   Dimensions,
+  Button,
 } from "react-native";
 import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
@@ -26,17 +27,33 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { allCountries } from "../data/allCountries";
+import MRZScanner from "../components/MRZScanner";
 
 interface Country {
   name: string;
   code: string;
 }
+type MRZScannerResult = string | null;
 
 export default function OnboardingPage() {
   const router = useRouter();
 
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(Platform.OS === "ios" ? 0 : 1);
+
   const [isLoading, setIsLoading] = useState(false);
+
+  // Step 0
+  const [scanning, setScanning] = useState<boolean>(false); // Type state as boolean
+
+  // Function to handle the results of the scan
+  const showResults = (result: MRZScannerResult) => {
+    console.log("result");
+    console.log(result);
+    if (result) {
+      Alert.alert("MRZ Scanner", result); // Display the scanned result in an alert
+      setScanning(false); // Stop scanning after result
+    }
+  };
 
   // Step 1
   const [firstname, setFirstname] = useState("");
@@ -295,6 +312,21 @@ export default function OnboardingPage() {
           </Text> */}
 
           <View style={styles.main}>
+            {step === 0 && scanning ? (
+              <MRZScanner
+                onScanned={(results: MRZScannerResult) => showResults(results)} // Type the scanned result
+                onClosed={() => setScanning(false)} // Close the scanner and stop scanning
+              />
+            ) : (
+              <View style={{ alignItems: "center" }}>
+                <Text>Dynamsoft Label Recognizer Demo</Text>
+                <Button
+                  title="Start MRZ Scanner"
+                  onPress={() => setScanning(true)}
+                />
+              </View>
+            )}
+
             {step === 1 && (
               <ScrollView
                 contentContainerStyle={{ flexGrow: 1 }}
