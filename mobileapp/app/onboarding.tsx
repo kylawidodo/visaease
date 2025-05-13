@@ -346,7 +346,7 @@ export default function OnboardingPage() {
                         testID="dateTimePicker"
                         value={dob ?? new Date()}
                         mode={mode}
-                        display={Platform.OS === "ios" ? "inline" : "default"} // Optional: cleaner look
+                        display={Platform.OS === "ios" ? "inline" : "default"}
                         onChange={onDateChange}
                       />
                     </View>
@@ -718,7 +718,6 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
   datepicker: {
-    backgroundColor: "#fff",
     borderRadius: 8,
     borderWidth: 1,
     marginTop: 10,
