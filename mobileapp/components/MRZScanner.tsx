@@ -4,12 +4,36 @@ import { WebView } from "react-native-webview";
 import { StyleSheet, View, Text } from "react-native";
 import React, { useState, useEffect } from "react";
 import { relative } from "expo-file-system/src/next/pathUtilities/path";
+import { MRZData, parseMRZ } from "./MRZParser";
 //
 
 interface MRZScannerProps {
-  onScanned?: (data: string) => void;
+  onScanned?: (data: MRZData) => void;
   onClosed?: () => void;
   setScanning?: (scanning: boolean) => void;
+}
+
+function handleMRZMessage(
+  event: any,
+  onScanned?: (data: MRZData) => void,
+  onClosed?: () => void
+) {
+  if (event.nativeEvent.data === "close") {
+    if (onClosed) {
+      onClosed();
+    }
+  } else {
+    if (event.nativeEvent.data) {
+      if (onScanned) {
+        try {
+          const parsedMRZ: MRZData = parseMRZ(event.nativeEvent.data);
+          onScanned(parsedMRZ);
+        } catch (error) {
+          console.error("Error parsing MRZ data:", error);
+        }
+      }
+    }
+  }
 }
 
 const MRZScanner = ({ onScanned, onClosed, setScanning }: MRZScannerProps) => {
@@ -41,20 +65,7 @@ const MRZScanner = ({ onScanned, onClosed, setScanning }: MRZScannerProps) => {
         style={styles.container}
         allowsInlineMediaPlayback={true}
         mediaPlaybackRequiresUserAction={false}
-        onMessage={(event) => {
-          //console.log(event);
-          if (event.nativeEvent.data === "close") {
-            if (onClosed) {
-              onClosed();
-            }
-          } else {
-            if (event.nativeEvent.data) {
-              if (onScanned) {
-                onScanned(event.nativeEvent.data);
-              }
-            }
-          }
-        }}
+        onMessage={(event) => handleMRZMessage(event, onScanned, onClosed)}
         source={{
           uri: `https://tony-xlh.github.io/Vanilla-JS-MRZ-Scanner-Demos/React-Native-Webview/?startScan=true&license=${encodedLicense()}`,
         }}

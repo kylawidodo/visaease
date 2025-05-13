@@ -28,7 +28,7 @@ import DateTimePicker, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { allCountries } from "../data/allCountries";
 import MRZScanner from "../components/MRZScanner";
-import { parseMRZ } from "@/components/MRZParser";
+import { MRZData, parseMRZ } from "@/components/MRZParser";
 
 interface Country {
   name: string;
@@ -48,6 +48,7 @@ export default function OnboardingPage() {
 
   // Step 0
   const [scanning, setScanning] = useState<boolean>(true); // Type state as boolean
+  const [parsedData, setParsedData] = useState<MRZData | null>(null); // Type state as MRZData or null
 
   // Function to handle the results of the scan
   const showResults = (result: MRZScannerResult) => {
@@ -231,6 +232,26 @@ export default function OnboardingPage() {
     }
   };
 
+  useEffect(() => {
+    if (parsedData) {
+      console.log("Parsed MRZ Data:", parsedData);
+      // When parsedData updates, transfer it to the corresponding states
+
+      // Step 1: Set the name and date of birth from the MRZ data
+      setFirstname(parsedData.first_name);
+      setLastname(parsedData.last_name);
+      setDob(new Date(parsedData.date_of_birth));
+
+      // Step 2: Set passport info
+      if (parsedData.type === "TD3") {
+        setPassportCountry(parsedData.issuing_country);
+        setPassportNumber(parsedData.passport_number);
+      }
+
+      // Optional: You can set location or other data based on parsed MRZ if needed
+    }
+  }, [parsedData]);
+
   const saveUserData = async () => {
     setIsLoading(true);
     const currentUser = getCurrentUser();
@@ -332,9 +353,10 @@ export default function OnboardingPage() {
           {step === 0 ? (
             scanning ? (
               <MRZScanner
-                onScanned={(results: MRZScannerResult) =>
-                  console.log(parseMRZ(results!))
-                } // Type the scanned result
+                onScanned={(parsedMRZ: MRZData) => {
+                  console.log(parsedMRZ);
+                  setParsedData(parsedMRZ);
+                }} // Type the scanned result
                 onClosed={() => setScanning(false)} // Close the scanner and stop scanning
                 setScanning={setScanning} // Set scanning state
               />

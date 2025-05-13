@@ -1,137 +1,64 @@
-// //created by ChatGPT
-// // This code is a parser for Machine Readable Zone (MRZ) data from passports.
-// // It supports two formats: TD3 (44 characters, 2 lines) and TD1 (30 characters, 3 lines).
+// // //created by ChatGPT
+// // // This code is a parser for Machine Readable Zone (MRZ) data from passports.
+// // // It supports two formats: TD3 (44 characters, 2 lines) and TD1 (30 characters, 3 lines).
+export type MRZData = TD3 | TD1;
 
-// export function parseMRZ(raw: string) {
-//   const lines = raw
-//     .trim()
-//     .split(/\n|\r/)
-//     .map((l) => l.trim());
+export interface TD3 {
+  type: "TD3";
+  document_type: string;
+  issuing_country: string;
+  last_name: string;
+  first_name: string;
+  passport_number: string;
+  passport_number_check_digit: string;
+  nationality: string;
+  date_of_birth: string;
+  date_of_birth_check_digit: string;
+  sex: string;
+  expiration_date: string;
+  expiration_date_check_digit: string;
+  personal_number: string;
+  personal_number_check_digit: string;
+  final_check_digit: string;
+}
 
-//   if (lines.length === 2 && lines[0].length === 44 && lines[1].length === 44) {
-//     return parseTD3(lines);
-//   } else if (lines.length === 3 && lines.every((l) => l.length === 30)) {
-//     return parseTD1(lines);
-//   } else {
-//     throw new Error("Unrecognized MRZ format (expected TD3 or TD1).");
-//   }
-// }
+export interface TD1 {
+  type: "TD1";
+  document_type: string;
+  issuing_country: string;
+  document_number: string;
+  document_number_check_digit: string;
+  optional_data_1: string;
+  date_of_birth: string;
+  date_of_birth_check_digit: string;
+  sex: string;
+  expiration_date: string;
+  expiration_date_check_digit: string;
+  nationality: string;
+  optional_data_2: string;
+  final_check_digit: string;
+  last_name: string;
+  first_name: string;
+}
 
-// function parseTD3([l1, l2]: string[]) {
-//   const [lastNameRaw, firstNameRaw] = l1.substring(5).split("<<");
-//   const passportNumber = l2.substring(0, 9);
-//   const dob = l2.substring(13, 19);
-//   const expiry = l2.substring(21, 27);
-//   const personalNumber = l2.substring(28, 42);
-
-//   return {
-//     format: "TD3",
-//     document_type: l1.substring(0, 1),
-//     issuing_country: l1.substring(2, 5),
-//     last_name: lastNameRaw.replace(/</g, " ").trim(),
-//     first_name: firstNameRaw.replace(/</g, " ").trim(),
-//     passport_number: passportNumber.replace(/</g, ""),
-//     passport_number_check_digit: l2[9],
-//     passport_number_valid: checkDigit(passportNumber) === l2[9],
-//     nationality: l2.substring(10, 13),
-//     date_of_birth: formatDate(dob),
-//     date_of_birth_check_digit: l2[19],
-//     date_of_birth_valid: checkDigit(dob) === l2[19],
-//     sex: l2[20],
-//     expiration_date: formatDate(expiry),
-//     expiration_date_check_digit: l2[27],
-//     expiration_date_valid: checkDigit(expiry) === l2[27],
-//     personal_number: personalNumber.replace(/</g, ""),
-//     personal_number_check_digit: l2[42],
-//     personal_number_valid: checkDigit(personalNumber) === l2[42],
-//     final_check_digit: l2[43],
-//     final_check_digit_valid:
-//       checkDigit(
-//         passportNumber +
-//           l2[9] +
-//           l2.substring(13, 20) +
-//           expiry +
-//           l2[27] +
-//           personalNumber +
-//           l2[42]
-//       ) === l2[43],
-//   };
-// }
-
-// function parseTD1([l1, l2, l3]: string[]) {
-//   const [lastNameRaw, firstNameRaw] = l1.substring(5).split("<<");
-//   const documentNumber = l2.substring(0, 9);
-//   const dob = l3.substring(0, 6);
-//   const expiry = l3.substring(8, 14);
-
-//   return {
-//     format: "TD1",
-//     document_type: l1.substring(0, 1),
-//     issuing_country: l1.substring(2, 5),
-//     last_name: lastNameRaw.replace(/</g, " ").trim(),
-//     first_name: firstNameRaw.replace(/</g, " ").trim(),
-//     document_number: documentNumber.replace(/</g, ""),
-//     document_number_check_digit: l2[9],
-//     document_number_valid: checkDigit(documentNumber) === l2[9],
-//     optional_data_1: l2.substring(10, 20).replace(/</g, ""),
-//     birth_date: formatDate(dob),
-//     birth_date_check_digit: l3[6],
-//     birth_date_valid: checkDigit(dob) === l3[6],
-//     sex: l3[7],
-//     expiration_date: formatDate(expiry),
-//     expiration_date_check_digit: l3[14],
-//     expiration_date_valid: checkDigit(expiry) === l3[14],
-//     nationality: l3.substring(15, 18),
-//     optional_data_2: l3.substring(18, 29).replace(/</g, ""),
-//     final_check_digit: l3[29],
-//     final_check_digit_valid:
-//       checkDigit(
-//         documentNumber +
-//           l2[9] +
-//           l2.substring(10, 20) +
-//           dob +
-//           l3[6] +
-//           expiry +
-//           l3[14] +
-//           l3.substring(18, 29)
-//       ) === l3[29],
-//   };
-// }
-
-// function formatDate(d: string): string {
-//   const year = parseInt(d.substring(0, 2), 10);
-//   const month = d.substring(2, 4);
-//   const day = d.substring(4, 6);
-//   const fullYear = year > 30 ? `19${year}` : `20${year}`;
-//   return `${fullYear}-${month}-${day}`;
-// }
-
-// // ICAO 9303 MRZ check digit algorithm
-// function checkDigit(data: string): string {
-//   const weights = [7, 3, 1];
-//   const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<";
-//   let sum = 0;
-//   for (let i = 0; i < data.length; i++) {
-//     const c = data[i];
-//     const val = chars.indexOf(c);
-//     sum += (val >= 0 ? val : 0) * weights[i % 3];
-//   }
-//   return (sum % 10).toString();
-// }
-
-export function parseMRZ(mrz: string) {
+export function parseMRZ(mrz: string): MRZData {
   const lines = mrz
     .trim()
     .split(/\n|\r/)
     .map((line) => line.trim());
 
-  if (lines.length !== 2 || lines[0].length !== 44 || lines[1].length !== 44) {
-    throw new Error("Invalid MRZ format for TD3 (2 lines of 44 characters)");
+  if (lines.length === 2 && lines[0].length === 44 && lines[1].length === 44) {
+    return parseTD3(lines);
+  } else if (lines.length === 3 && lines.every((line) => line.length === 30)) {
+    return parseTD1(lines);
+  } else {
+    throw new Error(
+      "Unsupported MRZ format. Expected TD3 (2×44) or TD1 (3×30)"
+    );
   }
+}
 
-  const [line1, line2] = lines;
-
-  // Line 1
+function parseTD3([line1, line2]: string[]): TD3 {
   const documentType = line1.substring(0, 1);
   const issuingCountry = line1.substring(2, 5);
   const nameSection = line1.substring(5);
@@ -139,7 +66,6 @@ export function parseMRZ(mrz: string) {
   const lastName = lastNameRaw.replace(/</g, " ").trim();
   const firstName = firstNameRaw.replace(/</g, " ").trim();
 
-  // Line 2
   const passportNumber = line2.substring(0, 9).replace(/</g, "");
   const passportNumberCheckDigit = line2.substring(9, 10);
   const nationality = line2.substring(10, 13);
@@ -153,13 +79,14 @@ export function parseMRZ(mrz: string) {
   const finalCheckDigit = line2.substring(43, 44);
 
   return {
+    type: "TD3",
     document_type: documentType,
     issuing_country: issuingCountry,
-    last_name: lastName,
-    first_name: firstName,
+    last_name: toTitleCase(lastName),
+    first_name: toTitleCase(firstName),
     passport_number: passportNumber,
     passport_number_check_digit: passportNumberCheckDigit,
-    nationality: nationality,
+    nationality,
     date_of_birth: birthDate,
     date_of_birth_check_digit: birthCheckDigit,
     sex: sex,
@@ -171,11 +98,61 @@ export function parseMRZ(mrz: string) {
   };
 }
 
-// Helper to format YYMMDD → YYYY-MM-DD
+function parseTD1([line1, line2, line3]: string[]): TD1 {
+  const documentType = line1.substring(0, 1);
+  const issuingCountry = line1.substring(2, 5);
+  const documentNumber = line1.substring(5, 14).replace(/</g, "");
+  const documentNumberCheckDigit = line1.substring(14, 15);
+  const optionalData1 = line1.substring(15, 30).replace(/</g, "");
+
+  const birthDate = formatDate(line2.substring(0, 6));
+  const birthCheckDigit = line2.substring(6, 7);
+  const sex = line2.substring(7, 8);
+  const expiryDate = formatDate(line2.substring(8, 14));
+  const expiryCheckDigit = line2.substring(14, 15);
+  const nationality = line2.substring(15, 18);
+  const optionalData2 = line2.substring(18, 29).replace(/</g, "");
+  const finalCheckDigit = line2.substring(29, 30);
+
+  const [lastNameRaw, firstNameRaw] = line3.split("<<");
+  const lastName = lastNameRaw.replace(/</g, " ").trim();
+  const firstName = firstNameRaw.replace(/</g, " ").trim();
+
+  return {
+    type: "TD1",
+    document_type: documentType,
+    issuing_country: issuingCountry,
+    document_number: documentNumber,
+    document_number_check_digit: documentNumberCheckDigit,
+    optional_data_1: optionalData1,
+    date_of_birth: birthDate,
+    date_of_birth_check_digit: birthCheckDigit,
+    sex: sex,
+    expiration_date: expiryDate,
+    expiration_date_check_digit: expiryCheckDigit,
+    nationality,
+    optional_data_2: optionalData2,
+    final_check_digit: finalCheckDigit,
+    last_name: toTitleCase(lastName),
+    first_name: toTitleCase(firstName),
+  };
+}
+
+// Formats YYMMDD to YYYY-MM-DD
 function formatDate(d: string): string {
   const year = parseInt(d.substring(0, 2), 10);
   const month = d.substring(2, 4);
   const day = d.substring(4, 6);
   const fullYear = year > 30 ? `19${year}` : `20${year}`;
   return `${fullYear}-${month}-${day}`;
+}
+
+function toTitleCase(str: string): string {
+  return str
+    .toLowerCase()
+    .split(" ")
+    .map((word) =>
+      word.length > 0 ? word[0].toUpperCase() + word.slice(1) : ""
+    )
+    .join(" ");
 }
