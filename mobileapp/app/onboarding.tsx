@@ -26,8 +26,11 @@ import DateTimePicker, {
   DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { allCountries } from "../data/allCountries";
-import MRZScanner from "../components/MRZScanner";
+import { allCountries, getCountryNameFromISO } from "../data/allCountries";
+import MRZScanner, {
+  MRZErrorModal,
+  MRZSuccessModal,
+} from "../components/MRZScanner";
 import { MRZData, parseMRZ } from "@/components/MRZParser";
 
 interface Country {
@@ -49,6 +52,8 @@ export default function OnboardingPage() {
   // Step 0
   const [scanning, setScanning] = useState<boolean>(true); // Type state as boolean
   const [parsedData, setParsedData] = useState<MRZData | null>(null); // Type state as MRZData or null
+  const [MRZErrorModalVisible, setMRZErrorModalVisible] = useState(false);
+  const [MRZSuccessModalVisible, setMRZSuccessModalVisible] = useState(false);
 
   // Function to handle the results of the scan
   const showResults = (result: MRZScannerResult) => {
@@ -244,11 +249,16 @@ export default function OnboardingPage() {
 
       // Step 2: Set passport info
       if (parsedData.type === "TD3") {
-        setPassportCountry(parsedData.issuing_country);
+        const countryName = getCountryNameFromISO(parsedData.issuing_country);
+        console.log("Country Name from ISO:", countryName);
+        if (countryName) {
+          console.log("Country Name:", countryName);
+          setPassportCountry(countryName);
+        } else {
+          setPassportCountry(parsedData.issuing_country);
+        }
         setPassportNumber(parsedData.passport_number);
       }
-
-      // Optional: You can set location or other data based on parsed MRZ if needed
     }
   }, [parsedData]);
 
@@ -351,23 +361,42 @@ export default function OnboardingPage() {
           </Text> */}
 
           {step === 0 ? (
-            scanning ? (
-              <MRZScanner
-                onScanned={(parsedMRZ: MRZData) => {
-                  console.log(parsedMRZ);
-                  setParsedData(parsedMRZ);
-                }} // Type the scanned result
-                onClosed={() => setScanning(false)} // Close the scanner and stop scanning
-                setScanning={setScanning} // Set scanning state
-              />
-            ) : (
-              <View style={{ alignItems: "center" }}>
-                <Button
-                  title="Start MRZ Scanner"
-                  onPress={() => setScanning(true)}
+            <>
+              {scanning ? (
+                <MRZScanner
+                  onScanned={(parsedMRZ: MRZData) => {
+                    console.log(parsedMRZ);
+                    setParsedData(parsedMRZ);
+                    setMRZSuccessModalVisible(true);
+                    setTimeout(() => {
+                      setMRZSuccessModalVisible(false);
+                      setStep(1); // Move to the next step after scanning
+                      setScanning(true);
+                    }, 2000);
+                  }} // Type the scanned result
+                  onClosed={() => setScanning(false)} // Close the scanner and stop scanning
+                  setScanning={setScanning} // Set scanning state
+                  onError={(error: string) => {
+                    setScanning(false);
+                    setMRZErrorModalVisible(true);
+                  }} // Handle any errors
                 />
-              </View>
-            )
+              ) : null}
+              <MRZErrorModal
+                visible={MRZErrorModalVisible}
+                onRetry={() => {
+                  setMRZErrorModalVisible(false);
+                  setScanning(true);
+                }}
+                onSkip={() => {
+                  setMRZErrorModalVisible(false);
+                  setStep(1);
+                  setScanning(true);
+                }}
+                onClose={() => setMRZErrorModalVisible(false)}
+              />
+              <MRZSuccessModal visible={MRZSuccessModalVisible} />
+            </>
           ) : null}
 
           {step > 0 ? (
@@ -471,7 +500,10 @@ export default function OnboardingPage() {
                               }
                             >
                               <Text style={styles.dropdownItemText}>
-                                <CountryFlag isoCode={country.code} size={13} />
+                                <CountryFlag
+                                  isoCode={country.isoCode2}
+                                  size={13}
+                                />
                                 {" " + country.name}
                               </Text>
                             </TouchableOpacity>
