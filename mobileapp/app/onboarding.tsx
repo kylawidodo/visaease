@@ -12,6 +12,7 @@ import {
   Platform,
   ActivityIndicator,
   Dimensions,
+  Button,
 } from "react-native";
 import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
@@ -25,18 +26,50 @@ import DateTimePicker, {
   DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { allCountries } from "../data/allCountries";
+import { allCountries, getCountryNameFromISO } from "../data/allCountries";
+import MRZScanner, {
+  MRZErrorModal,
+  MRZSuccessModal,
+} from "../components/MRZScanner";
+import { MRZData, parseMRZ } from "@/components/MRZParser";
 
 interface Country {
   name: string;
   code: string;
 }
+type MRZScannerResult = string | null;
 
 export default function OnboardingPage() {
   const router = useRouter();
 
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(0);
+
   const [isLoading, setIsLoading] = useState(false);
+
+  // header width calculation
+  const [rightWidth, setRightWidth] = useState(0);
+
+  // Step 0
+  const [scanning, setScanning] = useState<boolean>(true); // Type state as boolean
+  const [parsedData, setParsedData] = useState<MRZData | null>(null); // Type state as MRZData or null
+  const [MRZErrorModalVisible, setMRZErrorModalVisible] = useState(false);
+  const [MRZSuccessModalVisible, setMRZSuccessModalVisible] = useState(false);
+  const [scannerKey, setScannerKey] = useState(Date.now());
+
+  const startScanning = () => {
+    setScannerKey(Date.now()); // 👈 generate a fresh key
+    setScanning(true);
+  };
+
+  // Function to handle the results of the scan
+  // const showResults = (result: MRZScannerResult) => {
+  //   console.log("result");
+  //   console.log(result);
+  //   if (result) {
+  //     Alert.alert("MRZ Scanner", result); // Display the scanned result in an alert
+  //     setScanning(false); // Stop scanning after result
+  //   }
+  // };
 
   // Step 1
   const [firstname, setFirstname] = useState("");
@@ -196,7 +229,7 @@ export default function OnboardingPage() {
   };
 
   const handleBack = () => {
-    if (step > 1) {
+    if (step > 0) {
       setStep((s) => s - 1);
       setIsPassportDropdownOpen(false);
     }
@@ -209,6 +242,31 @@ export default function OnboardingPage() {
       await saveUserData();
     }
   };
+
+  useEffect(() => {
+    if (parsedData) {
+      console.log("Parsed MRZ Data:", parsedData);
+      // When parsedData updates, transfer it to the corresponding states
+
+      // Step 1: Set the name and date of birth from the MRZ data
+      setFirstname(parsedData.first_name);
+      setLastname(parsedData.last_name);
+      setDob(new Date(parsedData.date_of_birth));
+
+      // Step 2: Set passport info
+      if (parsedData.type === "TD3") {
+        const countryName = getCountryNameFromISO(parsedData.issuing_country);
+        console.log("Country Name from ISO:", countryName);
+        if (countryName) {
+          console.log("Country Name:", countryName);
+          setPassportCountry(countryName);
+        } else {
+          setPassportCountry(parsedData.issuing_country);
+        }
+        setPassportNumber(parsedData.passport_number);
+      }
+    }
+  }, [parsedData]);
 
   const saveUserData = async () => {
     setIsLoading(true);
@@ -274,16 +332,30 @@ export default function OnboardingPage() {
         <View style={styles.container}>
           {/* Header */}
           <View style={styles.header}>
-            {step > 1 ? (
-              <TouchableOpacity onPress={handleBack}>
+            {step > 0 ? (
+              <TouchableOpacity
+                onPress={handleBack}
+                style={{ width: rightWidth }}
+              >
                 <AntDesign name="left" size={24} color="#fff" />
               </TouchableOpacity>
             ) : (
-              <View style={{ width: 32 }} />
+              <View style={{ width: rightWidth }} />
             )}
 
-            <Text style={styles.headerTitle}>Is this information correct?</Text>
-            <TouchableOpacity onPress={handleYes} style={styles.skipButton}>
+            <Text style={styles.headerTitle}>
+              {step === 0
+                ? "Scan your passport or ID"
+                : "Is this information correct?"}
+            </Text>
+            <TouchableOpacity
+              onPress={handleYes}
+              style={styles.skipButton}
+              onLayout={(event) => {
+                const { width } = event.nativeEvent.layout;
+                setRightWidth(width);
+              }}
+            >
               <Text style={styles.skipText}>
                 {step < 3 ? "Skip" : "Finish"}
               </Text>
@@ -294,226 +366,287 @@ export default function OnboardingPage() {
             Step: {step}
           </Text> */}
 
-          <View style={styles.main}>
-            {step === 1 && (
-              <ScrollView
-                contentContainerStyle={{ flexGrow: 1 }}
-                keyboardShouldPersistTaps="handled"
-              >
-                <View>
-                  <Text style={styles.label}>First Name:</Text>
-                  <TextInput
-                    style={[styles.input, styles.disabledInput]}
-                    placeholder="Enter your first name"
-                    placeholderTextColor="#aaa"
-                    value={firstname}
-                    onChangeText={setFirstname}
-                    returnKeyType="done"
-                    autoCapitalize="words"
-                    testID="nameInput"
-                  />
-                  <Text style={styles.label}>Last Name:</Text>
-                  <TextInput
-                    style={[styles.input, styles.disabledInput]}
-                    placeholder="Enter your last name"
-                    placeholderTextColor="#aaa"
-                    value={lastname}
-                    onChangeText={setLastname}
-                    returnKeyType="done"
-                    autoCapitalize="words"
-                    testID="nameInput"
-                  />
-                  <Text style={styles.label}>Date of Birth:</Text>
-                  <TouchableOpacity
-                    style={styles.button}
-                    onPress={showDatepicker}
-                  >
-                    <Text>
-                      {dob
-                        ? dob.toLocaleDateString(undefined, {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })
-                        : "Select a date"}
-                    </Text>
-                  </TouchableOpacity>
-                  {show ? (
-                    <View
-                      style={Platform.OS === "ios" ? styles.datepicker : null}
-                    >
-                      <DateTimePicker
-                        testID="dateTimePicker"
-                        value={dob ?? new Date()}
-                        mode={mode}
-                        display={Platform.OS === "ios" ? "inline" : "default"}
-                        onChange={onDateChange}
-                      />
-                    </View>
-                  ) : null}
-                </View>
-              </ScrollView>
-            )}
+          {step === 0 ? (
+            <>
+              {scanning ? (
+                <MRZScanner
+                  key={scannerKey} // Use the key to force re-render
+                  onScanned={(parsedMRZ: MRZData) => {
+                    console.log(parsedMRZ);
+                    setParsedData(parsedMRZ);
+                    setMRZSuccessModalVisible(true);
+                    setTimeout(() => {
+                      setMRZSuccessModalVisible(false);
+                      setStep(1); // Move to the next step after scanning
+                      setScanning(true);
+                    }, 2000);
+                  }} // Type the scanned result
+                  onClosed={() => setScanning(false)} // Close the scanner and stop scanning
+                  setScanning={setScanning} // Set scanning state
+                  onError={(error: string) => {
+                    setScanning(false);
+                    setMRZErrorModalVisible(true);
+                  }} // Handle any errors
+                />
+              ) : null}
+              <MRZErrorModal
+                visible={MRZErrorModalVisible}
+                onRetry={() => {
+                  setMRZErrorModalVisible(false);
+                  setTimeout(() => {
+                    startScanning(); // Restart scanning after a short delay
+                  }, 100);
+                }}
+                onSkip={() => {
+                  setMRZErrorModalVisible(false);
+                  setStep(1);
+                  setScanning(true);
+                }}
+                onClose={() => setMRZErrorModalVisible(false)}
+              />
+              <MRZSuccessModal visible={MRZSuccessModalVisible} />
+            </>
+          ) : null}
 
-            {step === 2 && (
-              <View>
-                <Text style={styles.label}>Passport's Country of Origin:</Text>
-                <TouchableOpacity
-                  style={[styles.dropdownButton, styles.disabledDropdown]}
-                  onPress={togglePassportDropdown}
-                  activeOpacity={1}
-                  testID="passportCountryDropdown"
-                >
-                  <View style={styles.dropdownButtonContent}>
-                    <Text style={styles.dropdownButtonText}>
-                      {passportCountry || "Select Country"}
-                    </Text>
-                    <AntDesign
-                      name={isPassportDropdownOpen ? "up" : "down"}
-                      size={16}
-                      color="#333"
-                    />
-                  </View>
-                </TouchableOpacity>
-                {isPassportDropdownOpen && (
-                  <View style={[styles.dropdownList, { top: 123 }]}>
-                    <ScrollView style={styles.scrollView}>
-                      {allCountries.map((country, index) => (
-                        <TouchableOpacity
-                          key={index}
-                          style={styles.dropdownItem}
-                          onPress={() => selectPassportCountry(country.name)}
+          {step > 0 ? (
+            <>
+              <View style={styles.main}>
+                {step === 1 && (
+                  <ScrollView
+                    contentContainerStyle={{ flexGrow: 1 }}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    <View>
+                      <Text style={styles.label}>First Name:</Text>
+                      <TextInput
+                        style={[styles.input, styles.disabledInput]}
+                        placeholder="Enter your first name"
+                        placeholderTextColor="#aaa"
+                        value={firstname}
+                        onChangeText={setFirstname}
+                        returnKeyType="done"
+                        autoCapitalize="words"
+                        testID="nameInput"
+                      />
+                      <Text style={styles.label}>Last Name:</Text>
+                      <TextInput
+                        style={[styles.input, styles.disabledInput]}
+                        placeholder="Enter your last name"
+                        placeholderTextColor="#aaa"
+                        value={lastname}
+                        onChangeText={setLastname}
+                        returnKeyType="done"
+                        autoCapitalize="words"
+                        testID="nameInput"
+                      />
+                      <Text style={styles.label}>Date of Birth:</Text>
+                      <TouchableOpacity
+                        style={styles.button}
+                        onPress={showDatepicker}
+                      >
+                        <Text>
+                          {dob
+                            ? dob.toLocaleDateString(undefined, {
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                              })
+                            : "Select a date"}
+                        </Text>
+                      </TouchableOpacity>
+                      {show ? (
+                        <View
+                          style={
+                            Platform.OS === "ios" ? styles.datepicker : null
+                          }
                         >
-                          <Text style={styles.dropdownItemText}>
-                            <CountryFlag isoCode={country.code} size={13} />
-                            {" " + country.name}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </ScrollView>
-                  </View>
+                          <DateTimePicker
+                            testID="dateTimePicker"
+                            value={dob ?? new Date()}
+                            mode={mode}
+                            display={
+                              Platform.OS === "ios" ? "inline" : "default"
+                            } // Optional: cleaner look
+                            onChange={onDateChange}
+                          />
+                        </View>
+                      ) : null}
+                    </View>
+                  </ScrollView>
                 )}
 
-                <Text style={[styles.label, { marginTop: 20 }]}>
-                  Passport Number:
-                </Text>
-                <TextInput
-                  style={[styles.input, styles.disabledInput]}
-                  editable={true}
-                  placeholder="Enter your passport number"
-                  placeholderTextColor="#aaa"
-                  value={passportNumber}
-                  onChangeText={setPassportNumber}
-                  returnKeyType="done"
-                  autoCapitalize="characters"
-                  testID="passportNumberInput"
-                />
-              </View>
-            )}
-
-            {step === 3 && (
-              <View style={styles.locationContainer}>
-                <Text style={styles.label}>Current Location</Text>
-
-                {!location ? (
-                  <View style={styles.locationPromptContainer}>
-                    <Text style={styles.locationPromptText}>
-                      Allow access to your device's location to continue
+                {step === 2 && (
+                  <View>
+                    <Text style={styles.label}>
+                      Passport's Country of Origin:
                     </Text>
                     <TouchableOpacity
-                      style={styles.locationButton}
-                      onPress={requestLocationPermission}
-                      disabled={isLoadingLocation}
+                      style={[styles.dropdownButton, styles.disabledDropdown]}
+                      onPress={togglePassportDropdown}
+                      activeOpacity={1}
+                      testID="passportCountryDropdown"
                     >
-                      {isLoadingLocation ? (
-                        <ActivityIndicator color="#fff" />
-                      ) : (
-                        <>
-                          <MaterialIcons
-                            name="my-location"
-                            size={22}
-                            color="#fff"
-                          />
-                          <Text style={styles.locationButtonText}>
-                            Get My Location
-                          </Text>
-                        </>
-                      )}
+                      <View style={styles.dropdownButtonContent}>
+                        <Text style={styles.dropdownButtonText}>
+                          {passportCountry || "Select Country"}
+                        </Text>
+                        <AntDesign
+                          name={isPassportDropdownOpen ? "up" : "down"}
+                          size={16}
+                          color="#333"
+                        />
+                      </View>
                     </TouchableOpacity>
-                  </View>
-                ) : (
-                  <View style={styles.mapContainer}>
-                    <MapView
-                      style={styles.map}
-                      initialRegion={{
-                        latitude: location.latitude,
-                        longitude: location.longitude,
-                        latitudeDelta: 0.0922,
-                        longitudeDelta: 0.0421,
-                      }}
-                    >
-                      <Marker
-                        coordinate={{
-                          latitude: location.latitude,
-                          longitude: location.longitude,
-                        }}
-                        draggable
-                        onDragEnd={onMarkerDrag}
-                      />
-                    </MapView>
-
-                    {geocodedAddress && (
-                      <View style={styles.addressBox}>
-                        <Text style={styles.addressLabel}>
-                          Detected Location:
-                        </Text>
-                        <Text style={styles.addressText}>
-                          {geocodedAddress}
-                        </Text>
+                    {isPassportDropdownOpen && (
+                      <View style={[styles.dropdownList, { top: 123 }]}>
+                        <ScrollView style={styles.scrollView}>
+                          {allCountries.map((country, index) => (
+                            <TouchableOpacity
+                              key={index}
+                              style={styles.dropdownItem}
+                              onPress={() =>
+                                selectPassportCountry(country.name)
+                              }
+                            >
+                              <Text style={styles.dropdownItemText}>
+                                <CountryFlag
+                                  isoCode={country.isoCode2}
+                                  size={13}
+                                />
+                                {" " + country.name}
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
+                        </ScrollView>
                       </View>
                     )}
 
-                    <TouchableOpacity
-                      style={styles.refreshLocationButton}
-                      onPress={getCurrentLocation}
-                      disabled={isLoadingLocation}
-                    >
-                      {isLoadingLocation ? (
-                        <ActivityIndicator color="#fff" size="small" />
-                      ) : (
-                        <MaterialIcons name="refresh" size={24} color="#fff" />
-                      )}
-                    </TouchableOpacity>
-
-                    <Text style={styles.dragInfoText}>
-                      Drag the marker to adjust your location if needed
+                    <Text style={[styles.label, { marginTop: 20 }]}>
+                      Passport Number:
                     </Text>
+                    <TextInput
+                      style={[styles.input, styles.disabledInput]}
+                      editable={true}
+                      placeholder="Enter your passport number"
+                      placeholderTextColor="#aaa"
+                      value={passportNumber}
+                      onChangeText={setPassportNumber}
+                      returnKeyType="done"
+                      autoCapitalize="characters"
+                      testID="passportNumberInput"
+                    />
+                  </View>
+                )}
+
+                {step === 3 && (
+                  <View style={styles.locationContainer}>
+                    <Text style={styles.label}>Current Location</Text>
+
+                    {!location ? (
+                      <View style={styles.locationPromptContainer}>
+                        <Text style={styles.locationPromptText}>
+                          Allow access to your device's location to continue
+                        </Text>
+                        <TouchableOpacity
+                          style={styles.locationButton}
+                          onPress={requestLocationPermission}
+                          disabled={isLoadingLocation}
+                        >
+                          {isLoadingLocation ? (
+                            <ActivityIndicator color="#fff" />
+                          ) : (
+                            <>
+                              <MaterialIcons
+                                name="my-location"
+                                size={22}
+                                color="#fff"
+                              />
+                              <Text style={styles.locationButtonText}>
+                                Get My Location
+                              </Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+                    ) : (
+                      <View style={styles.mapContainer}>
+                        <MapView
+                          style={styles.map}
+                          initialRegion={{
+                            latitude: location.latitude,
+                            longitude: location.longitude,
+                            latitudeDelta: 0.0922,
+                            longitudeDelta: 0.0421,
+                          }}
+                        >
+                          <Marker
+                            coordinate={{
+                              latitude: location.latitude,
+                              longitude: location.longitude,
+                            }}
+                            draggable
+                            onDragEnd={onMarkerDrag}
+                          />
+                        </MapView>
+
+                        {geocodedAddress && (
+                          <View style={styles.addressBox}>
+                            <Text style={styles.addressLabel}>
+                              Detected Location:
+                            </Text>
+                            <Text style={styles.addressText}>
+                              {geocodedAddress}
+                            </Text>
+                          </View>
+                        )}
+
+                        <TouchableOpacity
+                          style={styles.refreshLocationButton}
+                          onPress={getCurrentLocation}
+                          disabled={isLoadingLocation}
+                        >
+                          {isLoadingLocation ? (
+                            <ActivityIndicator color="#fff" size="small" />
+                          ) : (
+                            <MaterialIcons
+                              name="refresh"
+                              size={24}
+                              color="#fff"
+                            />
+                          )}
+                        </TouchableOpacity>
+
+                        <Text style={styles.dragInfoText}>
+                          Drag the marker to adjust your location if needed
+                        </Text>
+                      </View>
+                    )}
                   </View>
                 )}
               </View>
-            )}
-          </View>
 
-          <View style={styles.footer}>
-            <TouchableOpacity
-              style={[
-                styles.button,
-                !canProceedToNextStep() && styles.disabledButton,
-                isLoading && styles.loadingButton,
-              ]}
-              disabled={!canProceedToNextStep() || isLoading}
-              onPress={handleYes}
-              testID="yesButton"
-            >
-              <Text style={styles.buttonText}>
-                {isLoading
-                  ? "Saving..."
-                  : step === 3
-                  ? "Confirm & Finish"
-                  : "Yes"}
-              </Text>
-            </TouchableOpacity>
-          </View>
+              <View style={styles.footer}>
+                <TouchableOpacity
+                  style={[
+                    styles.button,
+                    !canProceedToNextStep() && styles.disabledButton,
+                    isLoading && styles.loadingButton,
+                  ]}
+                  disabled={!canProceedToNextStep() || isLoading}
+                  onPress={handleYes}
+                  testID="yesButton"
+                >
+                  <Text style={styles.buttonText}>
+                    {isLoading
+                      ? "Saving..."
+                      : step === 3
+                      ? "Confirm & Finish"
+                      : "Yes"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -443,7 +443,7 @@ export default function ProfileScreen() {
                         onPress={() => selectPassport(country.name)}
                       >
                         <Text style={styles.dropdownItemText}>
-                          <CountryFlag isoCode={country.code} size={13} />
+                          <CountryFlag isoCode={country.isoCode2} size={13} />
                           {" " + country.name}
                         </Text>
                       </TouchableOpacity>
@@ -465,14 +465,26 @@ export default function ProfileScreen() {
               onPress={() => router.push("/location")}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="location-on" size={20} color="#888" style={{ marginRight: 6 }} />
+              <MaterialIcons
+                name="location-on"
+                size={20}
+                color="#888"
+                style={{ marginRight: 6 }}
+              />
               <Text style={styles.locationInputText} numberOfLines={1}>
                 {user.currentLocation?.formattedAddress || "Set Location"}
               </Text>
-              <MaterialIcons name="chevron-right" size={22} color="#888" style={{ marginLeft: 'auto' }} />
+              <MaterialIcons
+                name="chevron-right"
+                size={22}
+                color="#888"
+                style={{ marginLeft: "auto" }}
+              />
             </TouchableOpacity>
           ) : (
-            <Text style={styles.infoText}>{user.currentLocation?.formattedAddress || "Not set"}</Text>
+            <Text style={styles.infoText}>
+              {user.currentLocation?.formattedAddress || "Not set"}
+            </Text>
           )}
         </View>
       </View>
@@ -633,20 +645,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   locationInput: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f5f5f5",
     borderRadius: 5,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
     paddingVertical: 10,
     paddingHorizontal: 10,
-    width: '50%',
+    width: "50%",
     minHeight: 40,
   },
   locationInputText: {
     flex: 1,
-    color: '#333',
+    color: "#333",
     fontSize: 16,
   },
 });
