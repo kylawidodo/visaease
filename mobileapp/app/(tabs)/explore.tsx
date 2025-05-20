@@ -8,6 +8,7 @@ import CountryCard from "@/components/CountryCard";
 import destinationCountries from "@/data/countries";
 import { Country, CountryDisplay, VisaType } from "@/types/Country";
 import { useUser } from "../../context/UserContext";
+import { AntDesign } from "@expo/vector-icons";
 
 const visaTypes: VisaType[] = ["Visa-Free", "Visa on Arrival", "eVisa", "Visa Required"];
 const allVisaTypes = ["All", ...visaTypes];
@@ -90,9 +91,16 @@ export default function ExploreScreen() {
         style={styles.dropdownButton} 
         onPress={toggleDropdown}
       >
-        <Text style={styles.dropdownButtonText}>
-          {selectedFilter}
-        </Text>
+        <View style={styles.dropdownButtonContent}>
+          <Text style={styles.dropdownButtonText}>
+            {selectedFilter}
+          </Text>
+          <AntDesign
+            name={isDropdownOpen ? "up" : "down"}
+            size={16}
+            color="#333"
+          />
+        </View>
       </TouchableOpacity>
 
       {isDropdownOpen && (
@@ -155,6 +163,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#333",
     textAlign: "center",
+  },
+  dropdownButtonContent: {
+    flexDirection: "row", 
+    justifyContent: "space-between", 
+    alignItems: "center",
   },
   dropdownList: {
     position: "absolute",
