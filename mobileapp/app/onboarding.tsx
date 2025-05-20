@@ -43,6 +43,7 @@ export default function OnboardingPage() {
   const router = useRouter();
 
   const [step, setStep] = useState(Platform.OS === "ios" ? 0 : 1);
+  const [firstStep, setFirstStep] = useState(Platform.OS === "ios" ? 0 : 1);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -230,11 +231,12 @@ export default function OnboardingPage() {
   };
 
   const handleBack = () => {
-    if (step > 0) {
+
+    if (step > firstStep) {
       setStep((s) => s - 1);
       setIsPassportDropdownOpen(false);
     }
-    if (step === 1) {
+    if (step === 1 && firstStep === 0) {
       setSkippedMRZ(false)
     }
   };
@@ -266,6 +268,20 @@ export default function OnboardingPage() {
       else {
         return "Is this information correct?"
       }
+    }
+  }
+
+  const setConfirmText = (step: number) => {
+    if (isLoading) {
+      return "Saving...";
+    }
+    if (step === 3) {
+      return "Confirm & Finish";
+    }
+    if (skippedMRZ) {
+      return "Continue";
+    } else {
+      return "Yes"
     }
   }
 
@@ -358,7 +374,7 @@ export default function OnboardingPage() {
         <View style={styles.container}>
           {/* Header */}
           <View style={styles.header}>
-            {step > 0 ? (
+            {step > firstStep ? (
               <TouchableOpacity
                 onPress={handleBack}
                 style={{ width: rightWidth }}
@@ -661,11 +677,7 @@ export default function OnboardingPage() {
                   testID="yesButton"
                 >
                   <Text style={styles.buttonText}>
-                    {isLoading
-                      ? "Saving..."
-                      : step === 3
-                      ? "Confirm & Finish"
-                      : "Yes"}
+                    {setConfirmText(step)}
                   </Text>
                 </TouchableOpacity>
               </View>
