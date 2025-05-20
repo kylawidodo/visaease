@@ -851,7 +851,6 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
   datepicker: {
-    backgroundColor: "#fff",
     borderRadius: 8,
     borderWidth: 1,
     marginTop: 10,

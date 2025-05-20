@@ -28,8 +28,10 @@ import { getCurrentUser } from "@/services/authService";
 // Local step definitions
 import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth";
 import { checklist_steps_indo_china } from "@/data/checklist_steps_indo_china";
+import { checklist_steps_usa_vietnam } from "@/data/checklist_steps_usa_vietnam";
 import { consulatesNetherlands } from "@/data/consulates_netherlands";
 import { consulatesChina } from "@/data/consulates_china";
+import { consulatesVietnam } from "@/data/consulates_vietnam";
 
 // UI components
 import StepCard from "@/components/StepCard";
@@ -179,6 +181,18 @@ export default function Checklist() {
           } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
           consulatesChina,
           "Visit Chinese Consulate"
+        );
+        break;
+      case "usa_vietnam":
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_usa_vietnam,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
+          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+          consulatesVietnam,
+          "Visit Vietnamese Consulate"
         );
         break;
       default:
