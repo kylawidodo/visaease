@@ -42,7 +42,7 @@ type MRZScannerResult = string | null;
 export default function OnboardingPage() {
   const router = useRouter();
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(Platform.OS === "ios" ? 0 : 1);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -78,7 +78,7 @@ export default function OnboardingPage() {
   const [dob, setDob] = useState<Date | null>(null);
   const [mode, setMode] = useState<"date" | "time" | "datetime">("date");
   const [show, setShow] = useState(false);
-  const [skippedMRZ, setSkippedMRZ] = useState(false)
+  const [skippedMRZ, setSkippedMRZ] = useState(Platform.OS === "ios" ? false : true)
 
   useEffect(() => {
     setName(`${firstname} ${lastname}`.trim());
