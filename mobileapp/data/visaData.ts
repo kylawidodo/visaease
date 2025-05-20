@@ -91,12 +91,43 @@ export const visaData: Record<string, { name: string; description: string }[]> =
     {
       name: "D: Permanent Residence Visa",
       description:
-        "Issued to those intending to reside permanently in China. Requires a Confirmation Form for Foreigner’s Permanent Residence Status.",
+        "Issued to those intending to reside permanently in China. Requires a Confirmation Form for Foreigner's Permanent Residence Status.",
     },
     {
       name: "G: Transit Visa",
       description:
         "Issued to those transiting through China. Requires proof of an onward ticket with a confirmed seat.",
+    },
+  ],
+
+  Vietnam: [
+    {
+      name: "Tourist Visa (DL)",
+      description: "Issued to foreigners visiting Vietnam for tourism purposes. Valid for 30 days with single or multiple entry options. Can be obtained through e-visa system or at Vietnamese embassies/consulates.",
+    },
+    {
+      name: "Business Visa (DN)",
+      description: "Issued to foreigners visiting Vietnam for business purposes. Requires an invitation letter from a Vietnamese company. Valid for 1-12 months with single or multiple entry options.",
+    },
+    {
+      name: "Work Visa (LD)",
+      description: "Issued to foreigners working in Vietnam. Requires a work permit and approval from the Department of Labor. Valid for up to 2 years.",
+    },
+    {
+      name: "Student Visa (DH)",
+      description: "Issued to foreigners studying in Vietnam. Requires an acceptance letter from a Vietnamese educational institution. Valid for the duration of the study program.",
+    },
+    {
+      name: "Family Visit Visa (TT)",
+      description: "Issued to foreigners visiting family members in Vietnam. Requires an invitation letter from the Vietnamese family member. Valid for up to 6 months.",
+    },
+    {
+      name: "E-Visa",
+      description: "Electronic visa available for tourism and business purposes. Valid for 30 days with single entry. Can be applied online through the official Vietnam Immigration website.",
+    },
+    {
+      name: "Visa on Arrival (VOA)",
+      description: "Pre-approved visa that can be picked up upon arrival at Vietnamese international airports. Requires pre-approval letter from a Vietnamese travel agency or sponsor.",
     },
   ],
 };
