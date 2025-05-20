@@ -17,6 +17,38 @@ interface MRZScannerProps {
   onClosed?: () => void;
   setScanning?: (scanning: boolean) => void;
   onError?: (error: string) => void;
+  key?: string | number; // allow key to be passed in
+}
+
+export default function MRZScanner({
+  onScanned,
+  onClosed,
+  setScanning,
+  onError,
+  key,
+}: MRZScannerProps) {
+  const encodedLicense = (): string => {
+    return encodeURIComponent(
+      "DLS2eyJoYW5kc2hha2VDb2RlIjoiMTA0MDEwMDYyLVRYbFhaV0pRY205cSIsIm1haW5TZXJ2ZXJVUkwiOiJodHRwczovL21kbHMuZHluYW1zb2Z0b25saW5lLmNvbSIsIm9yZ2FuaXphdGlvbklEIjoiMTA0MDEwMDYyIiwic3RhbmRieVNlcnZlclVSTCI6Imh0dHBzOi8vc2Rscy5keW5hbXNvZnRvbmxpbmUuY29tIiwiY2hlY2tDb2RlIjotMjAxMTcxMzMzMn0="
+    );
+  };
+
+  return (
+    <View style={styles.clipContainer} pointerEvents="none">
+      <WebView
+        key={key}
+        style={styles.container}
+        allowsInlineMediaPlayback={true}
+        mediaPlaybackRequiresUserAction={false}
+        onMessage={(event) =>
+          handleMRZMessage(event, onScanned, onClosed, onError)
+        }
+        source={{
+          uri: `https://tony-xlh.github.io/Vanilla-JS-MRZ-Scanner-Demos/React-Native-Webview/?startScan=true&license=${encodedLicense()}&ts=${Date.now()}`,
+        }}
+      />
+    </View>
+  );
 }
 
 function handleMRZMessage(
@@ -42,35 +74,6 @@ function handleMRZMessage(
       }
     }
   }
-}
-
-export default function MRZScanner({
-  onScanned,
-  onClosed,
-  setScanning,
-  onError,
-}: MRZScannerProps) {
-  const encodedLicense = (): string => {
-    return encodeURIComponent(
-      "DLS2eyJoYW5kc2hha2VDb2RlIjoiMTA0MDEwMDYyLVRYbFhaV0pRY205cSIsIm1haW5TZXJ2ZXJVUkwiOiJodHRwczovL21kbHMuZHluYW1zb2Z0b25saW5lLmNvbSIsIm9yZ2FuaXphdGlvbklEIjoiMTA0MDEwMDYyIiwic3RhbmRieVNlcnZlclVSTCI6Imh0dHBzOi8vc2Rscy5keW5hbXNvZnRvbmxpbmUuY29tIiwiY2hlY2tDb2RlIjotMjAxMTcxMzMzMn0="
-    );
-  };
-
-  return (
-    <View style={styles.clipContainer} pointerEvents="none">
-      <WebView
-        style={styles.container}
-        allowsInlineMediaPlayback={true}
-        mediaPlaybackRequiresUserAction={false}
-        onMessage={(event) =>
-          handleMRZMessage(event, onScanned, onClosed, onError)
-        }
-        source={{
-          uri: `https://tony-xlh.github.io/Vanilla-JS-MRZ-Scanner-Demos/React-Native-Webview/?startScan=true&license=${encodedLicense()}`,
-        }}
-      />
-    </View>
-  );
 }
 
 export function MRZErrorModal({

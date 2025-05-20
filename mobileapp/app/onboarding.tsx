@@ -54,16 +54,22 @@ export default function OnboardingPage() {
   const [parsedData, setParsedData] = useState<MRZData | null>(null); // Type state as MRZData or null
   const [MRZErrorModalVisible, setMRZErrorModalVisible] = useState(false);
   const [MRZSuccessModalVisible, setMRZSuccessModalVisible] = useState(false);
+  const [scannerKey, setScannerKey] = useState(Date.now());
+
+  const startScanning = () => {
+    setScannerKey(Date.now()); // 👈 generate a fresh key
+    setScanning(true);
+  };
 
   // Function to handle the results of the scan
-  const showResults = (result: MRZScannerResult) => {
-    console.log("result");
-    console.log(result);
-    if (result) {
-      Alert.alert("MRZ Scanner", result); // Display the scanned result in an alert
-      setScanning(false); // Stop scanning after result
-    }
-  };
+  // const showResults = (result: MRZScannerResult) => {
+  //   console.log("result");
+  //   console.log(result);
+  //   if (result) {
+  //     Alert.alert("MRZ Scanner", result); // Display the scanned result in an alert
+  //     setScanning(false); // Stop scanning after result
+  //   }
+  // };
 
   // Step 1
   const [firstname, setFirstname] = useState("");
@@ -364,6 +370,7 @@ export default function OnboardingPage() {
             <>
               {scanning ? (
                 <MRZScanner
+                  key={scannerKey} // Use the key to force re-render
                   onScanned={(parsedMRZ: MRZData) => {
                     console.log(parsedMRZ);
                     setParsedData(parsedMRZ);
@@ -386,7 +393,9 @@ export default function OnboardingPage() {
                 visible={MRZErrorModalVisible}
                 onRetry={() => {
                   setMRZErrorModalVisible(false);
-                  setScanning(true);
+                  setTimeout(() => {
+                    startScanning(); // Restart scanning after a short delay
+                  }, 100);
                 }}
                 onSkip={() => {
                   setMRZErrorModalVisible(false);
