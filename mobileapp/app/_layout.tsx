@@ -8,9 +8,14 @@ import { collection, getDocs } from "firebase/firestore";
 import { auth } from "../services/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import { testLogin, isUserOnboarded } from "../services/authService";
-import { View, ActivityIndicator } from "react-native";
+import { View, ActivityIndicator, LogBox } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { UserProvider } from "../context/UserContext";
+
+// Suppress specific warnings
+LogBox.ignoreLogs([
+  "Text strings must be rendered within a <Text> component",
+]);
 
 export default function Layout() {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
