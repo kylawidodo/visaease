@@ -78,6 +78,7 @@ export default function OnboardingPage() {
   const [dob, setDob] = useState<Date | null>(null);
   const [mode, setMode] = useState<"date" | "time" | "datetime">("date");
   const [show, setShow] = useState(false);
+  const [skippedMRZ, setSkippedMRZ] = useState(false)
 
   useEffect(() => {
     setName(`${firstname} ${lastname}`.trim());
@@ -233,6 +234,9 @@ export default function OnboardingPage() {
       setStep((s) => s - 1);
       setIsPassportDropdownOpen(false);
     }
+    if (step === 1) {
+      setSkippedMRZ(false)
+    }
   };
 
   const handleYes = async () => {
@@ -242,6 +246,28 @@ export default function OnboardingPage() {
       await saveUserData();
     }
   };
+
+  const handleSkip = async () => {
+    handleYes()
+
+    if (step === 0) {
+      setSkippedMRZ(true)
+    }
+  }
+
+  const setTitle = (step: number) => {
+    if (step === 0) {
+      return "Scan your passport or ID";
+    }
+    else {
+      if (skippedMRZ) {
+        return "Enter your information"
+      }
+      else {
+        return "Is this information correct?"
+      }
+    }
+  }
 
   useEffect(() => {
     if (parsedData) {
@@ -344,12 +370,10 @@ export default function OnboardingPage() {
             )}
 
             <Text style={styles.headerTitle}>
-              {step === 0
-                ? "Scan your passport or ID"
-                : "Is this information correct?"}
+              {setTitle(step)}
             </Text>
             <TouchableOpacity
-              onPress={handleYes}
+              onPress={handleSkip}
               style={styles.skipButton}
               onLayout={(event) => {
                 const { width } = event.nativeEvent.layout;
