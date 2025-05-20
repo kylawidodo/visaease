@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { MRZData, parseMRZ } from "./MRZParser";
+import { useEffect, useState } from "react";
 //
 
 interface MRZScannerProps {
@@ -17,7 +18,6 @@ interface MRZScannerProps {
   onClosed?: () => void;
   setScanning?: (scanning: boolean) => void;
   onError?: (error: string) => void;
-  key?: string | number; // allow key to be passed in
 }
 
 export default function MRZScanner({
@@ -25,7 +25,6 @@ export default function MRZScanner({
   onClosed,
   setScanning,
   onError,
-  key,
 }: MRZScannerProps) {
   const encodedLicense = (): string => {
     return encodeURIComponent(
@@ -33,18 +32,25 @@ export default function MRZScanner({
     );
   };
 
+  const [isReady, setIsReady] = useState(false);
+
   return (
     <View style={styles.clipContainer} pointerEvents="none">
+      {!isReady && (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+        </View>
+      )}
       <WebView
-        key={key}
-        style={styles.container}
+        style={[styles.container, !isReady && styles.hidden]}
         allowsInlineMediaPlayback={true}
         mediaPlaybackRequiresUserAction={false}
+        onLoad={() => setIsReady(true)}
         onMessage={(event) =>
           handleMRZMessage(event, onScanned, onClosed, onError)
         }
         source={{
-          uri: `https://tony-xlh.github.io/Vanilla-JS-MRZ-Scanner-Demos/React-Native-Webview/?startScan=true&license=${encodedLicense()}&ts=${Date.now()}`,
+          uri: `https://tony-xlh.github.io/Vanilla-JS-MRZ-Scanner-Demos/React-Native-Webview/?startScan=true&license=${encodedLicense()}`,
         }}
       />
     </View>
@@ -208,5 +214,18 @@ const styles = StyleSheet.create({
   },
   skipText: {
     color: "#007AFF",
+  },
+  loadingContainer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#25292e",
+  },
+  hidden: {
+    opacity: 0,
   },
 });

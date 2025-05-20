@@ -11,8 +11,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Dimensions,
-  Button,
 } from "react-native";
 import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
@@ -54,12 +52,7 @@ export default function OnboardingPage() {
   const [parsedData, setParsedData] = useState<MRZData | null>(null); // Type state as MRZData or null
   const [MRZErrorModalVisible, setMRZErrorModalVisible] = useState(false);
   const [MRZSuccessModalVisible, setMRZSuccessModalVisible] = useState(false);
-  const [scannerKey, setScannerKey] = useState(Date.now());
-
-  const startScanning = () => {
-    setScannerKey(Date.now()); // 👈 generate a fresh key
-    setScanning(true);
-  };
+  const [scannerKey, setScannerKey] = useState(0); // Add a key state for forcing remount
 
   // Function to handle the results of the scan
   // const showResults = (result: MRZScannerResult) => {
@@ -370,7 +363,7 @@ export default function OnboardingPage() {
             <>
               {scanning ? (
                 <MRZScanner
-                  key={scannerKey} // Use the key to force re-render
+                  key={scannerKey} // Add key prop to force remount
                   onScanned={(parsedMRZ: MRZData) => {
                     console.log(parsedMRZ);
                     setParsedData(parsedMRZ);
@@ -380,22 +373,22 @@ export default function OnboardingPage() {
                       setStep(1); // Move to the next step after scanning
                       setScanning(true);
                     }, 2000);
-                  }} // Type the scanned result
-                  onClosed={() => setScanning(false)} // Close the scanner and stop scanning
-                  setScanning={setScanning} // Set scanning state
+                  }}
+                  onClosed={() => setScanning(false)}
+                  setScanning={setScanning}
                   onError={(error: string) => {
-                    setScanning(false);
                     setMRZErrorModalVisible(true);
-                  }} // Handle any errors
+                  }}
                 />
               ) : null}
               <MRZErrorModal
                 visible={MRZErrorModalVisible}
                 onRetry={() => {
                   setMRZErrorModalVisible(false);
+                  setScanning(false);
                   setTimeout(() => {
-                    startScanning(); // Restart scanning after a short delay
-                  }, 100);
+                    setScanning(true);
+                  }, 500);
                 }}
                 onSkip={() => {
                   setMRZErrorModalVisible(false);
