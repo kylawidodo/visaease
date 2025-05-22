@@ -105,6 +105,10 @@ export default function ChecklistPreview() {
       return "indo_neth";
     } else if (country === "China" && visaType.includes("Tourist Visa")) {
       return "china";
+    } else if (country === "Netherlands" && visaType.includes("Airport Transit Visa")) {
+      return "indo_neth_airport_transit";
+    } else if (country === "Netherlands" && visaType.includes("Orange Carpet Visa Facility")) {
+      return "indo_neth_orange_carpet"
     }
     return null;
   };
