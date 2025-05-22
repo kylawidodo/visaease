@@ -41,8 +41,8 @@ export async function isUserOnboarded() {
   }
 
   const data = userDocSnap.data();
-  // Check if both fields are populated
-  if (data.passportCountry && data.currentLocation) {
+  // Check if user has completed onboarding by entering firstname, lastname, passportCountry
+  if (data.firstname && data.lastname && data.passportCountry) {
     return true;
   }
   return false;
