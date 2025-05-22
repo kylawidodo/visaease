@@ -1,3 +1,5 @@
+import React from "react";
+
 export interface UploadedDoc {
   docId: string;
   name: string;
@@ -15,7 +17,7 @@ export interface StepCardProps {
   visitLink?: string;
   upload?: string;
   dropdown?: string[];
-  onContinue?: () => void;
+  onContinue?: (completed?: boolean) => void;
   onDownload?: () => void;
   onLink?: () => void;
   onUpload?: () => void;

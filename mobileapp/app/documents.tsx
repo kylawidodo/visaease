@@ -15,15 +15,13 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import PrintModal from "@/components/PrintModal";
+import { documentNameMap } from "../utils/documentNames";
 
 // List of supported documents
-const documents = [
-  { name: "Passport", key: "passport" },
-  { name: "Birth Certificate", key: "birthCertificate" },
-  { name: "Old Passport", key: "oldPassport" },
-  { name: "Proof of Residence", key: "residenceProof" },
-  { name: "Driver’s License / ID", key: "driversLicense" },
-];
+const documents = Object.entries(documentNameMap).map(([key, name]) => ({
+  name,
+  key,
+}));
 
 export default function DocumentsScreen() {
   const [documentImages, setDocumentImages] = useState<{
