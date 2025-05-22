@@ -34,6 +34,8 @@ import { checklist_steps_china_business } from "@/data/checklist_steps_china_bus
 import { checklist_steps_china_exchange } from "@/data/checklist_steps_china_exchange";
 import { checklist_steps_china_work } from "@/data/checklist_steps_china_work";
 import { checklist_steps_china_study } from "@/data/checklist_steps_china_study";
+import { checklist_steps_indo_neth_airport_transit } from "@/data/checklist_steps_indo_neth_airporttransitvisa"
+import { checklist_steps_indo_neth_orange_carpet } from "@/data/checklist_steps_indo_neth_orange_carpet";
 import { consulatesNetherlands } from "@/data/consulates_netherlands";
 import { consulatesChina } from "@/data/consulates_china";
 import { consulatesVietnam } from "@/data/consulates_vietnam";
@@ -246,6 +248,32 @@ export default function Checklist() {
           } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
           consulatesVietnam,
           "Visit Vietnamese Consulate"
+        );
+        break;
+      case "indo_neth_airport_transit":
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_indo_neth_airport_transit,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === "number" ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === "number" ? userLocation.longitude : undefined,
+          }, 
+          consulatesNetherlands,
+          "Visit Dutch Consulate", 
+          true
+        );
+        break;
+      case "indo_neth_orange_carpet":
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_indo_neth_orange_carpet,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === "number" ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === "number" ? userLocation.longitude : undefined,
+          }, 
+          consulatesNetherlands,
+          "Visit Dutch Consulate", 
+          true
         );
         break;
       default:

@@ -121,6 +121,10 @@ export default function ChecklistPreview() {
       return "china_work";
     } else if (country === "China" && (visaType.includes("Study Visa") || visaType.includes("Study Visa (X1)") || visaType.includes("Study Visa (X2)"))) {
       return "china_study";
+    } else if (country === "Netherlands" && visaType.includes("Airport Transit Visa")) {
+      return "indo_neth_airport_transit";
+    } else if (country === "Netherlands" && visaType.includes("Orange Carpet Visa Facility")) {
+      return "indo_neth_orange_carpet"
     }
     return null;
   };

@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { AntDesign } from "@expo/vector-icons";
 
 import { visaData } from "@/data/visaData";
+import { visaChecklists } from "@/data/visaChecklists";
 import destinationCountries from "@/data/countries";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/services/firebaseConfig";
@@ -129,6 +130,8 @@ export default function VisaSelectionScreen() {
 
   // If e-visa
   if (visaRequirement?.visaType === "eVisa") {
+    const hasChecklist = visaChecklists[country]?.["E-Visa"]?.length > 0;
+    
     return (
       <View style={styles.container}>
         <Text style={styles.title}>E-Visa for {country}</Text>
@@ -147,6 +150,14 @@ export default function VisaSelectionScreen() {
             You can apply for your e-visa online before your trip.
           </Text>
         </View>
+        {hasChecklist && (
+          <TouchableOpacity 
+            style={styles.applicationButton}
+            onPress={() => router.push({ pathname: "/checklist-preview", params: { country, visaType: "E-Visa" } })}
+          >
+            <Text style={styles.applicationButtonText}>Next</Text>
+          </TouchableOpacity>
+        )}
       </View>
     );
   }
