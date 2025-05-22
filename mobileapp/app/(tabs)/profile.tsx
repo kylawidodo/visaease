@@ -10,7 +10,7 @@ import {
   Alert,
   ScrollView,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useNavigation } from "expo-router";
 import { signOut } from "firebase/auth";
 import { auth } from "../../services/firebaseConfig";
 import { useFocusEffect } from "@react-navigation/native";
@@ -32,6 +32,7 @@ interface Country {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { setPassportCountry: setContextPassportCountry } = useUser();
 
   // Editable User Data (State)
@@ -342,6 +343,22 @@ export default function ProfileScreen() {
     }
   };
 
+  // Configure header right button
+  useEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity
+          onPress={() => router.push("/settings")}
+          style={{ marginRight: 15 }} // Add some right margin
+        >
+          <MaterialIcons name="settings" size={24} color="#fff" />
+        </TouchableOpacity>
+      ),
+      headerTintColor: "#fff", // Set icon color to white if header background is dark
+      headerStyle: { backgroundColor: "#25292e" }, // Match header background to screen background
+    });
+  }, [navigation, router]); // Depend on navigation and router
+
   if (isLoading) {
     return (
       <View style={[styles.container, { justifyContent: "center" }]}>
@@ -378,6 +395,7 @@ export default function ProfileScreen() {
       <View style={styles.infoBox}>
         <View style={styles.headerRow}>
           <Text style={styles.sectionTitle}>My Information</Text>
+          {/* Edit/Save button remains here */}
           <TouchableOpacity onPress={handleEditToggle}>
             <Text style={styles.editButton}>{isEditing ? "Save" : "Edit"}</Text>
           </TouchableOpacity>
@@ -460,27 +478,29 @@ export default function ProfileScreen() {
         <View style={styles.infoField}>
           <Text style={styles.boldText}>Current Location:</Text>
           {isEditing ? (
-            <TouchableOpacity
-              style={styles.locationInput}
-              onPress={() => router.push("/location")}
-              activeOpacity={0.7}
-            >
-              <MaterialIcons
-                name="location-on"
-                size={20}
-                color="#888"
-                style={{ marginRight: 6 }}
-              />
-              <Text style={styles.locationInputText} numberOfLines={1}>
-                {user.currentLocation?.formattedAddress || "Set Location"}
-              </Text>
-              <MaterialIcons
-                name="chevron-right"
-                size={22}
-                color="#888"
-                style={{ marginLeft: "auto" }}
-              />
-            </TouchableOpacity>
+            <View style={styles.locationInputContainer}>
+              <TouchableOpacity
+                style={styles.locationInputEdited}
+                onPress={() => router.push("/location")}
+                activeOpacity={0.7}
+              >
+                <MaterialIcons
+                  name="location-on"
+                  size={20}
+                  color="#888"
+                  style={{ marginRight: 6 }}
+                />
+                <Text style={styles.locationInputTextEdited} numberOfLines={1}>
+                  {user.currentLocation?.formattedAddress || "Set Location"}
+                </Text>
+                <MaterialIcons
+                  name="chevron-right"
+                  size={22}
+                  color="#888"
+                  style={{ marginLeft: "auto" }}
+                />
+              </TouchableOpacity>
+            </View>
           ) : (
             <Text style={styles.infoText}>
               {user.currentLocation?.formattedAddress || "Not set"}
@@ -495,22 +515,6 @@ export default function ProfileScreen() {
         onPress={() => router.push("/documents")}
       >
         <Text style={styles.buttonText}>My Documents ▶</Text>
-      </TouchableOpacity>
-
-      {/* LOGOUT Button */}
-      <TouchableOpacity
-        style={[styles.button, { backgroundColor: "#FF6961" }]} // red logout
-        onPress={async () => {
-          try {
-            await signOut(auth); // clears AsyncStorage token
-            router.replace("/"); // immediate UX feedback
-            // no need to clear AsyncStorage keys manually; signOut removed auth data.
-          } catch (e) {
-            Alert.alert("Logout failed", String(e));
-          }
-        }}
-      >
-        <Text style={[styles.buttonText, { color: "#fff" }]}>Log Out</Text>
       </TouchableOpacity>
     </View>
   );
@@ -568,14 +572,22 @@ const styles = StyleSheet.create({
   infoField: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
     marginVertical: 5,
+  },
+  locationInputContainer: {
+    flexDirection: "column",
+    alignItems: "flex-end",
+    flex: 1,
+    marginLeft: 10,
   },
   boldText: {
     fontWeight: "bold",
   },
   infoText: {
     fontSize: 16,
+    flexShrink: 1,
+    textAlign: 'right',
   },
   input: {
     backgroundColor: "#ddd",
@@ -644,7 +656,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  locationInput: {
+  locationInputEdited: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#f5f5f5",
@@ -653,12 +665,12 @@ const styles = StyleSheet.create({
     borderColor: "#ddd",
     paddingVertical: 10,
     paddingHorizontal: 10,
-    width: "50%",
     minHeight: 40,
+    justifyContent: "space-between",
   },
-  locationInputText: {
-    flex: 1,
+  locationInputTextEdited: {
     color: "#333",
     fontSize: 16,
+    flexShrink: 1,
   },
 });

@@ -79,6 +79,10 @@ export default function Layout() {
           name="checklist-preview"
           options={{ title: "Checklist Preview" }}
         />
+        <Stack.Screen
+          name="settings"
+          options={{ title: "Settings" }}
+        />
         <Stack.Screen name="+not-found" />
       </Stack>
     </GestureHandlerRootView>
