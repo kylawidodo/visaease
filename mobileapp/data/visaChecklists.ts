@@ -2,6 +2,8 @@ import { StepCardProps } from "@/types/StepCardProps";
 import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth"; // Import Indonesia-Netherlands checklist
 import { checklist_steps_indo_china } from "../data/checklist_steps_indo_china"; //  Import China checklist
 import { checklist_steps_usa_vietnam } from "../data/checklist_steps_usa_vietnam";
+import { checklist_steps_indo_neth_airport_transit } from "./checklist_steps_indo_neth_airporttransitvisa";
+import { checklist_steps_indo_neth_orange_carpet } from "./checklist_steps_indo_neth_orange_carpet";
 
 export type VisaChecklist = {
   [country: string]: {
@@ -13,52 +15,14 @@ export type VisaChecklist = {
 export const visaChecklists: VisaChecklist = {
   Netherlands: {
     "Short-stay Schengen Visa": [
-      {
-        title: "Download Schengen Visa Form",
-        subtitle: "Download and fill out the application form.",
-        downloadLink: "https://consular.mfaservices.nl/?lang=en",
-        completed: false,
-      },
-      {
-        title: "Book Appointment",
-        subtitle: "Schedule an appointment at the consulate.",
-        completed: false,
-      },
-      {
-        title: "Prepare Documents",
-        subtitle: "Gather all necessary documents such as passport, photos, and bank statements.",
-        completed: false,
-      },
-      {
-        title: "Submit Application",
-        subtitle: "Visit the consulate and submit your application.",
-        completed: false,
-      },
       ...checklist_steps_indo_neth, // ✅ Merge in the additional Indonesia-Netherlands checklist steps
     ],
     "Airport Transit Visa": [
-      {
-        title: "Check Eligibility",
-        subtitle: "Ensure you need an airport transit visa.",
-        completed: false,
-      },
-      {
-        title: "Download Visa Form",
-        subtitle: "Fill out the required transit visa form.",
-        downloadLink: "https://consular.mfaservices.nl/?lang=en",
-        completed: false,
-      },
-      {
-        title: "Prepare Documents",
-        subtitle: "Gather passport, flight tickets, and visa for final destination.",
-        completed: false,
-      },
-      {
-        title: "Submit Application",
-        subtitle: "Visit the Dutch consulate or embassy to submit the application.",
-        completed: false,
-      },
+      ...checklist_steps_indo_neth_airport_transit,
     ],
+    "Orange Carpet Visa Facility": [
+      ...checklist_steps_indo_neth_orange_carpet,
+    ]
   },
 
   China: {
