@@ -1,7 +1,8 @@
 import { StepCardProps } from "@/types/StepCardProps";
-import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth"; // Import Indonesia-Netherlands checklist
-import { checklist_steps_indo_china } from "../data/checklist_steps_indo_china"; //  Import China checklist
+import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_short_stay"; // Import Indonesia-Netherlands checklist
+import { checklist_steps_indo_china } from "../data/checklist_steps_china_tourist"; //  Import China checklist
 import { checklist_steps_usa_vietnam } from "../data/checklist_steps_usa_vietnam";
+import { checklist_steps_china_business } from "../data/checklist_steps_china_business"; // Import China business checklist
 
 export type VisaChecklist = {
   [country: string]: {
@@ -96,6 +97,74 @@ export const visaChecklists: VisaChecklist = {
       },
       ...checklist_steps_indo_china,
     ],
+    
+    "M: Business Visa": checklist_steps_china_business,
+
+    "F: Exchange/Visit Visa": [
+      {
+        title: "Fill COVA Visa Form",
+        subtitle: "Complete the online COVA application and print it.",
+        visitLink: "https://cova.mfa.gov.cn",
+        completed: false,
+      },
+      {
+        title: "Obtain Invitation Letter",
+        subtitle: "From a relevant Chinese organization or individual for your visit.",
+        completed: false,
+      },
+      {
+        title: "Prepare Required Documents",
+        subtitle: "Include passport, photo, proof of residence, and invitation letter.",
+        completed: false,
+      },
+      {
+        title: "Book Appointment",
+        subtitle: "Schedule a time slot at your nearest Chinese visa office.",
+        completed: false,
+      },
+      {
+        title: "Submit Application",
+        subtitle: "Submit your printed form and documents in person.",
+        completed: false,
+      },
+      {
+        title: "Pay Fees",
+        subtitle: "Pay during your in-person appointment.",
+        completed: false,
+      },
+    ],
+    "Z: Work Visa": [
+      {
+        title: "COVA Form & Print",
+        subtitle: "Fill and print the COVA form.",
+        completed: false,
+      },
+      {
+        title: "Obtain Work Permit Notice",
+        subtitle: "Secure your official work permit notice from Chinese authorities.",
+        completed: false,
+      },
+      {
+        title: "Gather Required Docs",
+        subtitle: "Include passport, COVA form, proof of residence, and work permit.",
+        completed: false,
+      },
+      {
+        title: "Schedule Visa Appointment",
+        subtitle: "Book a time at the visa center.",
+        completed: false,
+      },
+      {
+        title: "Submit Application",
+        subtitle: "Bring and submit all documents in person.",
+        completed: false,
+      },
+      {
+        title: "Pay Visa Fee",
+        subtitle: "Complete payment at submission.",
+        completed: false,
+      },
+    ],
   },
 
   Vietnam: {
@@ -157,32 +226,31 @@ export const visaChecklists: VisaChecklist = {
     ],
     "E-Visa": [
       {
-        title: "Access E-Visa Portal",
-        subtitle: "Visit the official Vietnam Immigration website.",
+        title: "Visit Official Website",
+        subtitle: "Go to the Vietnam Immigration website to apply for e-visa.",
         visitLink: "https://evisa.xuatnhapcanh.gov.vn",
         completed: false,
       },
       {
-        title: "Fill Online Application",
-        subtitle: "Complete the e-visa application form with personal and travel details.",
+        title: "Fill Application Form",
+        subtitle: "Complete the online application form with your personal and travel details.",
         completed: false,
       },
       {
         title: "Upload Documents",
-        subtitle: "Upload passport photo and passport data page.",
+        subtitle: "Upload required documents including passport photo and passport copy.",
         completed: false,
       },
       {
-        title: "Pay E-Visa Fee",
+        title: "Pay Processing Fee",
         subtitle: "Pay the e-visa processing fee online.",
         completed: false,
       },
       {
-        title: "Download E-Visa",
-        subtitle: "Download and print your e-visa once approved.",
+        title: "Receive E-Visa",
+        subtitle: "Download your e-visa once approved (usually within 3-5 business days).",
         completed: false,
       },
-      ...checklist_steps_usa_vietnam,
     ],
   },
 };

@@ -24,6 +24,14 @@ import { getCurrentUser } from "../services/authService";
 import uuid from "react-native-uuid";
 import { visaChecklists } from "@/data/visaChecklists";
 import destinationCountries from "@/data/countries";
+import { checklist_steps_china_study } from "@/data/checklist_steps_china_study";
+import { StepCardProps } from "@/types/StepCardProps";
+
+// Import all China visa checklists
+import { checklist_steps_indo_china } from "@/data/checklist_steps_china_tourist";
+import { checklist_steps_china_business } from "@/data/checklist_steps_china_business";
+import { checklist_steps_china_exchange } from "@/data/checklist_steps_china_exchange";
+import { checklist_steps_china_work } from "@/data/checklist_steps_china_work";
 
 export default function ChecklistPreview() {
   const { country: countryParam, visaType: visaTypeParam } =
@@ -105,9 +113,61 @@ export default function ChecklistPreview() {
       return "indo_neth";
     } else if (country === "China" && visaType.includes("Tourist Visa")) {
       return "china";
+    } else if (country === "China" && visaType.includes("Business Visa")) {
+      return "china_business";
+    } else if (country === "China" && visaType.includes("Exchange/Visit Visa")) {
+      return "china_exchange";
+    } else if (country === "China" && (visaType.includes("Work Visa"))) {
+      return "china_work";
+    } else if (country === "China" && (visaType.includes("Study Visa") || visaType.includes("Study Visa (X1)") || visaType.includes("Study Visa (X2)"))) {
+      return "china_study";
     }
     return null;
   };
+
+  // Add console logs to debug
+  console.log("Country:", country);
+  console.log("Visa Type:", visaType);
+  const templateKey = getTemplateKey();
+  console.log("Template Key:", templateKey);
+  console.log("Available Checklists:", Object.keys(visaChecklists));
+  console.log("China Checklists:", Object.keys(visaChecklists.China || {}));
+
+  // Get the checklist based on the templateKey
+  let checklist: StepCardProps[] = [];
+  switch (templateKey) {
+    case "indo_neth":
+      checklist = visaChecklists.Netherlands["Short-stay Schengen Visa"];
+      break;
+    case "china":
+      checklist = checklist_steps_indo_china;
+      break;
+    case "china_business":
+      checklist = checklist_steps_china_business;
+      break;
+    case "china_exchange":
+      checklist = checklist_steps_china_exchange;
+      break;
+    case "china_work":
+      checklist = checklist_steps_china_work;
+      break;
+    case "china_study":
+      checklist = checklist_steps_china_study;
+      break;
+    default:
+      checklist = visaChecklists?.[country]?.[visaType] || [];
+      break;
+  }
+
+  console.log("Selected Checklist:", visaChecklists?.[country]?.[visaType]);
+  console.log("Checklist Steps for Preview:", checklist);
+  
+  // Separate steps into general and upload based on the 'upload' property
+  const generalSteps = checklist.filter((step) => !step.upload);
+  const uploadSteps = checklist.filter((step) => step.upload);
+
+  console.log("General Steps for Preview:", generalSteps);
+  console.log("Upload Steps for Preview:", uploadSteps);
 
   const startNewApplication = async () => {
     try {
@@ -183,11 +243,6 @@ export default function ChecklistPreview() {
     );
   }
 
-  // If visa is required, show the checklist
-  const checklist = visaChecklists?.[country]?.[visaType] || [];
-  const generalSteps = checklist.filter((step) => !step.upload).slice(0, 6);
-  const uploadSteps = checklist.filter((step) => step.upload);
-
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>
@@ -198,9 +253,10 @@ export default function ChecklistPreview() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>General Steps</Text>
           {generalSteps.map((step, index) => (
-            <Text key={index} style={styles.stepText}>
-              {index + 1}. {step.title}
-            </Text>
+            <View key={index} style={styles.stepItemContainer}>
+              <Text style={styles.stepNumber}>{index + 1}.</Text>
+              <Text style={styles.stepText}>{step.title}</Text>
+            </View>
           ))}
         </View>
       )}
@@ -209,8 +265,8 @@ export default function ChecklistPreview() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Documents to Upload</Text>
           {uploadSteps.map((step, index) => (
-            <View key={index} style={styles.uploadItem}>
-              <Text style={styles.uploadNumber}>{index + 1}</Text>
+            <View key={index} style={styles.uploadItemContainer}>
+              <Text style={styles.uploadNumber}>{index + 1}.</Text>
               <Text style={styles.uploadText}>{step.upload}</Text>
             </View>
           ))}
@@ -271,15 +327,27 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   sectionTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 10 },
-  stepText: { fontSize: 16, marginBottom: 5 },
-  uploadItem: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
+  stepText: {
+    fontSize: 16,
+    color: "#333",
+    flexShrink: 1,
+  },
+  uploadItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
   uploadNumber: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#007AFF",
-    marginRight: 8,
+    marginRight: 5,
+    color: "#3498db",
   },
-  uploadText: { fontSize: 16 },
+  uploadText: {
+    fontSize: 16,
+    color: "#333",
+    flexShrink: 1,
+  },
   appButton: { padding: 10, borderRadius: 5, marginBottom: 10 },
   appButtonText: {
     fontSize: 16,
@@ -305,4 +373,19 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   loadingText: { marginTop: 10, color: "#fff", fontSize: 16 },
+  stepNumber: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#3498db",
+    marginRight: 5,
+  },
+  stepItemContainer: {
+    flexDirection: 'row',
+    marginBottom: 10,
+  },
+  uploadItemContainer: {
+    flexDirection: 'row',
+    alignItems: "center",
+    marginBottom: 10,
+  },
 });

@@ -26,9 +26,14 @@ import { db } from "@/services/firebaseConfig";
 import { getCurrentUser } from "@/services/authService";
 
 // Local step definitions
-import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_neth";
-import { checklist_steps_indo_china } from "@/data/checklist_steps_indo_china";
+import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_short_stay";
+
+import { checklist_steps_indo_china } from "@/data/checklist_steps_china_tourist";
 import { checklist_steps_usa_vietnam } from "@/data/checklist_steps_usa_vietnam";
+import { checklist_steps_china_business } from "@/data/checklist_steps_china_business";
+import { checklist_steps_china_exchange } from "@/data/checklist_steps_china_exchange";
+import { checklist_steps_china_work } from "@/data/checklist_steps_china_work";
+import { checklist_steps_china_study } from "@/data/checklist_steps_china_study";
 import { consulatesNetherlands } from "@/data/consulates_netherlands";
 import { consulatesChina } from "@/data/consulates_china";
 import { consulatesVietnam } from "@/data/consulates_vietnam";
@@ -174,6 +179,54 @@ export default function Checklist() {
       case "china":
         localSteps = injectDynamicConsulateStep(
           checklist_steps_indo_china,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
+          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+          consulatesChina,
+          "Visit Chinese Consulate"
+        );
+        break;
+      case "china_business":
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_china_business,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
+          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+          consulatesChina,
+          "Visit Chinese Consulate"
+        );
+        break;
+      case "china_exchange":
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_china_exchange,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
+          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+          consulatesChina,
+          "Visit Chinese Consulate"
+        );
+        break;
+      case "china_work":
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_china_work,
+          {
+            ...(userLocation || {}),
+            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
+            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
+          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+          consulatesChina,
+          "Visit Chinese Consulate"
+        );
+        break;
+      case "china_study":
+        localSteps = injectDynamicConsulateStep(
+          checklist_steps_china_study,
           {
             ...(userLocation || {}),
             latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
