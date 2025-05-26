@@ -14,6 +14,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "expo-router";
 import DocumentUploader from "./DocumentUploader";
 import { Ionicons, AntDesign } from "@expo/vector-icons";
+import { documentNameMap } from "../utils/documentNames";
 import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
@@ -45,6 +46,7 @@ export default function StepCard({
   );
   const docUploaderRef = useRef<any>(null);
   const router = useRouter();
+  const displayUploadName = upload ? documentNameMap[upload] || upload : "";
 
   useEffect(() => {
     if (dropdownResponse !== selectedDropdown) {
@@ -63,7 +65,7 @@ export default function StepCard({
         applicationId,
         stepIndex,
         docKey: upload,
-        documentName: upload,
+        documentName: displayUploadName,
       },
     });
   };
@@ -73,6 +75,10 @@ export default function StepCard({
       console.error("Failed to open the link:", err)
     );
     onContinue!(); // Call onContinue after attempting to open the link
+  };
+
+  const handleUploadComplete = () => {
+    if (onContinue) onContinue(true);
   };
 
   const handleDownload = async (url: string) => {
@@ -217,7 +223,7 @@ export default function StepCard({
               style={styles.viewButton}
               onPress={handleViewPress}
             >
-              <Text style={styles.statusText}>View {upload}</Text>
+              <Text style={styles.statusText}>View {displayUploadName}</Text>
             </TouchableOpacity>
           ) : (
             // "Upload" if no doc yet
@@ -225,7 +231,7 @@ export default function StepCard({
               style={styles.uploadButton}
               onPress={() => docUploaderRef.current?.selectDocument()}
             >
-              <Text style={styles.uploadText}>Upload {upload}</Text>
+              <Text style={styles.uploadText}>Upload {displayUploadName}</Text>
             </TouchableOpacity>
           )}
         </>
@@ -238,7 +244,7 @@ export default function StepCard({
         stepIndex={stepIndex}
         docName={upload}
         documentType={upload || ""}
-        onUploadComplete={!completed ? onContinue : undefined}
+        onUploadComplete={handleUploadComplete}
         hideDefaultButton
       />
 

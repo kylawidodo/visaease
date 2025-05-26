@@ -15,6 +15,7 @@ import {
 import WebView from "react-native-webview";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import { documentNameMap } from "../utils/documentNames";
 
 type PrintModalProps = {
   previewVisible: boolean;
@@ -34,14 +35,10 @@ export default function PrintModal({
     useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
 
-  const documents = [
-    { name: "Passport", key: "passport" },
-    { name: "Birth Certificate", key: "birthCertificate" },
-    { name: "Old Passport", key: "oldPassport" },
-    { name: "Proof of Residence", key: "residenceProof" },
-    { name: "I-20", key: "i20" },
-    { name: "I-94", key: "i94" },
-  ];
+  const documents = Object.entries(documentNameMap).map(([key, name]) => ({
+    name,
+    key,
+  }));
 
   useEffect(() => {
     if (!previewVisible) {

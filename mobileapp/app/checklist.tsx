@@ -462,7 +462,7 @@ export default function Checklist() {
   }, [templateKey, userLocation]);
 
   // 3️⃣ **Toggle Step Completion → Sync with Firestore**
-  const toggleStep = async (index: number) => {
+  const toggleStep = async (index: number, completedValue?: boolean) => {
     const user = getCurrentUser();
     if (!user || !applicationId) return;
 
@@ -489,7 +489,10 @@ export default function Checklist() {
         "steps",
         String(index)
       );
-      const newCompletedValue = !steps[index].completed;
+      const newCompletedValue =
+        completedValue !== undefined
+          ? completedValue
+          : !steps[index].completed;
 
       console.log(`🔄 Toggling step ${index}, new value: ${newCompletedValue}`);
       await setDoc(stepRef, { completed: newCompletedValue }, { merge: true });
@@ -611,7 +614,7 @@ export default function Checklist() {
         const step = steps[i];
         // `step` operation here
         if (!steps[i].completed) {
-          await toggleStep(i);
+          await toggleStep(i, true);
         }
       }
 
@@ -709,7 +712,7 @@ export default function Checklist() {
                     upload={step.upload}
                     dropdown={step.dropdown}
                     uploadedDocs={step.uploadedDocs}
-                    onContinue={() => toggleStep(index)}
+                    onContinue={(val) => toggleStep(index, val)}
                     dropdownResponse={step.dropdownResponse || undefined}
                     onDropdownSelect={(selected) =>
                       handleDropdownSelect(index, selected)
