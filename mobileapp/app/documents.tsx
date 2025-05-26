@@ -15,23 +15,13 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import PrintModal from "@/components/PrintModal";
-import { useAppTheme } from "@/app/hooks/useAppTheme";
-import { MaterialIcons } from "@expo/vector-icons";
+import { documentNameMap } from "../utils/documentNames";
 
 // List of supported documents
-const documents = [
-  { name: "Passport", key: "passport" },
-  { name: "Birth Certificate", key: "birthCertificate" },
-  { name: "Old Passport", key: "oldPassport" },
-  { name: "Proof of Residence", key: "residenceProof" },
-  { name: "Driver's License / ID", key: "driversLicense" },
-  { name: "Bank Statements", key: "bankStatements" },
-  { name: "Employment Letter", key: "employmentLetter" },
-  { name: "Travel Insurance", key: "travelInsurance" },
-  { name: "Marriage Certificate", key: "marriageCertificate" },
-  { name: "Educational Certificates", key: "educationalCertificates" },
-  { name: "Vaccination Records", key: "vaccinationRecords" },
-];
+const documents = Object.entries(documentNameMap).map(([key, name]) => ({
+  name,
+  key,
+}));
 
 export default function DocumentsScreen() {
   const { colors } = useAppTheme();

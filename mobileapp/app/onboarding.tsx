@@ -209,8 +209,8 @@ export default function OnboardingPage() {
     if (step === 1)
       return firstname.trim() !== "" && lastname.trim() !== "" && dob !== null;
     if (step === 2)
-      return passportCountry !== "" && passportNumber.trim() !== "";
-    if (step === 3) return location !== null;
+      return passportCountry !== "";
+    if (step === 3) return true;
     return false;
   };
 
@@ -381,18 +381,22 @@ export default function OnboardingPage() {
             <Text style={styles.headerTitle}>
               {setTitle(step)}
             </Text>
-            <TouchableOpacity
-              onPress={handleSkip}
-              style={styles.skipButton}
-              onLayout={(event) => {
-                const { width } = event.nativeEvent.layout;
-                setRightWidth(width);
-              }}
-            >
-              <Text style={styles.skipText}>
-                {step < 3 ? "Skip" : "Finish"}
-              </Text>
-            </TouchableOpacity>
+            {step === 0 || step === 3 ? (
+              <TouchableOpacity
+                onPress={handleSkip}
+                style={styles.skipButton}
+                onLayout={(event) => {
+                  const { width } = event.nativeEvent.layout;
+                  setRightWidth(width);
+                }}
+              >
+                <Text style={styles.skipText}>
+                  {step < 3 ? "Skip" : "Finish"}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: rightWidth }} />
+            )}
           </View>
 
           {/* <Text style={{ color: "#fff", fontSize: 18, marginBottom: 20 }}>

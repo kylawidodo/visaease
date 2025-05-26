@@ -17,12 +17,14 @@ import { WebView } from "react-native-webview";
 import { useAppTheme } from "@/app/hooks/useAppTheme";
 
 import DocumentUploader from "../components/DocumentUploader";
+import { documentNameMap } from "../utils/documentNames";
 
 import {
   doc,
   getDoc,
   onSnapshot,
   deleteDoc,
+  setDoc,
 } from "firebase/firestore";
 import { db, storage } from "../services/firebaseConfig";
 import { ref as storageRef, deleteObject } from "firebase/storage";
@@ -45,6 +47,10 @@ export default function DocumentViewerScreen() {
     Array.isArray(applicationId) ? applicationId[0] : applicationId;
   const stepIndexNum =
     stepIndex !== undefined ? Number(stepIndex) : undefined;
+  const displayName =
+    docKeyStr && documentNameMap[docKeyStr]
+      ? documentNameMap[docKeyStr]
+      : documentNameStr;
 
   const [documentUrl, setDocumentUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -103,6 +109,23 @@ export default function DocumentViewerScreen() {
    *  Replace handler from Uploader
    * -------------------------------- */
   const handleReplace = (newUrl: string) => setDocumentUrl(newUrl);
+
+  const markStepComplete = async () => {
+    if (applicationIdStr && stepIndexNum !== undefined) {
+      const user = getCurrentUser();
+      if (!user) return;
+      const stepRef = doc(
+        db,
+        "users",
+        user.uid,
+        "applications",
+        applicationIdStr,
+        "steps",
+        String(stepIndexNum)
+      );
+      await setDoc(stepRef, { completed: true }, { merge: true });
+    }
+  };
 
   /** -----------------------
    *  Delete entire document
@@ -210,6 +233,7 @@ export default function DocumentViewerScreen() {
           applicationId={applicationIdStr}
           stepIndex={stepIndexNum}
           onUpload={handleReplace}
+          onUploadComplete={markStepComplete}
         />
 
         {/* Delete */}
