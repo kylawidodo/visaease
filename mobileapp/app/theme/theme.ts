@@ -1,8 +1,8 @@
 export const lightTheme = {
   background: '#F8F9FA',
   text: '#1A1A1A',
-  primary: '#3B82F6',
-  secondary: '#2563EB',
+  primary: '#2563EB',
+  secondary: '#1D4ED8',
   error: '#EF4444',
   border: '#E2E8F0',
   card: '#FFFFFF',
@@ -66,8 +66,8 @@ export const lightTheme = {
 export const darkTheme = {
   background: '#1A1A1A',
   text: '#F8F9FA',
-  primary: '#60A5FA',
-  secondary: '#3A86FF',
+  primary: '#3B82F6',
+  secondary: '#2563EB',
   error: '#FF6B6B',
   border: '#2C2C2C',
   card: '#ffffff',

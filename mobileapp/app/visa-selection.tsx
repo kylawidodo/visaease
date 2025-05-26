@@ -85,22 +85,48 @@ export default function VisaSelectionScreen() {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <Text style={[styles.title, { color: colors.text }]}>Visa-Free Entry to {country}</Text>
-        <View style={[styles.section, { backgroundColor: colors.cardAccent }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Good News!</Text>
-          <Text style={[styles.descriptionText, { color: colors.text }]}>
-            As a holder of a {passportCountry} passport, you are eligible for
-            visa-free entry to {country}.
-          </Text>
-          {visaRequirement.stayDuration && (
-            <Text style={[styles.descriptionText, { color: colors.text }]}>
-              You can stay for up to {visaRequirement.stayDuration} days.
+        <ScrollView style={styles.scrollView}>
+          <View style={[styles.section, { backgroundColor: "#FFFFFF" }]}>
+            <Text style={[styles.sectionTitle, { color: "#000000" }]}>Good News!</Text>
+            <Text style={[styles.descriptionText, { color: "#000000" }]}>
+              As a holder of a {passportCountry} passport, you are eligible for
+              visa-free entry to {country}.
             </Text>
-          )}
-          <Text style={[styles.descriptionText, { color: colors.text }]}>
-            No additional visa application is required. You're all set to
-            travel!
-          </Text>
-        </View>
+            {visaRequirement.stayDuration && (
+              <Text style={[styles.descriptionText, { color: "#000000" }]}>
+                You can stay for up to {visaRequirement.stayDuration} days.
+              </Text>
+            )}
+
+            <Text style={[styles.sectionSubtitle, { color: "#000000" }]}>Entry Requirements:</Text>
+            <View style={styles.bulletPoints}>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Valid passport with sufficient validity period</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Return or onward flight ticket</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Proof of sufficient funds for your stay</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Proof of accommodation (if required)</Text>
+            </View>
+
+            <Text style={[styles.sectionSubtitle, { color: "#000000" }]}>Important Notes:</Text>
+            <View style={styles.bulletPoints}>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Entry is at the discretion of immigration officers</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• You may be asked to show proof of funds and accommodation</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Overstaying is not permitted and may result in fines or future entry restrictions</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Some countries require registration with local authorities for longer stays</Text>
+            </View>
+
+            <Text style={[styles.sectionSubtitle, { color: "#000000" }]}>Travel Tips:</Text>
+            <View style={styles.bulletPoints}>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Keep copies of important documents (passport, tickets, accommodation)</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Check if you need any specific vaccinations</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Verify if you need to register with local authorities</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Consider purchasing travel insurance</Text>
+            </View>
+
+            <Text style={[styles.descriptionText, { color: "#000000", marginTop: 10 }]}>
+              While visa-free entry is available, requirements may vary and can change without notice. We recommend checking the official immigration website of {country} for the most up-to-date information before your travel.
+            </Text>
+          </View>
+        </ScrollView>
       </View>
     );
   }
@@ -110,21 +136,34 @@ export default function VisaSelectionScreen() {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <Text style={[styles.title, { color: colors.text }]}>Visa on Arrival for {country}</Text>
-        <View style={[styles.section, { backgroundColor: colors.cardAccent }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Visa on Arrival Available</Text>
-          <Text style={[styles.descriptionText, { color: colors.text }]}>
-            As a holder of a {passportCountry} passport, you can obtain a visa
-            upon arrival in {country}.
-          </Text>
-          {visaRequirement.stayDuration && (
-            <Text style={[styles.descriptionText, { color: colors.text }]}>
-              You can stay for up to {visaRequirement.stayDuration} days.
+        <ScrollView style={styles.scrollView}>
+          <View style={[styles.section, { backgroundColor: "#FFFFFF" }]}>
+            <Text style={[styles.sectionTitle, { color: "#000000" }]}>Visa on Arrival Available</Text>
+            <Text style={[styles.descriptionText, { color: "#000000" }]}>
+              As a holder of a {passportCountry} passport, you can obtain a visa
+              upon arrival in {country}.
             </Text>
-          )}
-          <Text style={[styles.descriptionText, { color: colors.text }]}>
-            Make sure to have all necessary documents ready for immigration.
-          </Text>
-        </View>
+            {visaRequirement.stayDuration && (
+              <Text style={[styles.descriptionText, { color: "#000000" }]}>
+                You can stay for up to {visaRequirement.stayDuration} days.
+              </Text>
+            )}
+            
+            <Text style={[styles.sectionSubtitle, { color: "#000000" }]}>Important Information:</Text>
+            <Text style={[styles.descriptionText, { color: "#000000" }]}>
+              For the most accurate and up-to-date requirements, please:
+            </Text>
+            <View style={styles.bulletPoints}>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Visit the official immigration website of {country}</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Contact the nearest embassy or consulate of {country}</Text>
+              <Text style={[styles.bulletPoint, { color: "#000000" }]}>• Check with your airline for any specific requirements</Text>
+            </View>
+
+            <Text style={[styles.descriptionText, { color: "#000000", marginTop: 10 }]}>
+              While Visa on Arrival is available, requirements may vary and can change without notice. It's recommended to verify all requirements before your travel.
+            </Text>
+          </View>
+        </ScrollView>
       </View>
     );
   }
@@ -169,63 +208,80 @@ export default function VisaSelectionScreen() {
       <Text style={[styles.title, { color: colors.text }]}>Visas for {country}</Text>
 
       {visas.length > 0 ? (
-        <>
-          <TouchableOpacity
-            style={[styles.dropdownButton, { backgroundColor: colors.cardAccent }]}
-            onPress={() => setIsDropdownOpen(!isDropdownOpen)}
-          >
-            <View style={styles.dropdownButtonContent}>
-              <Text style={[styles.dropdownButtonText, { color: colors.text }]}>
-                {selectedVisa || "Tap to select your Visa type"}
-              </Text>
-              <AntDesign
-                name={isDropdownOpen ? "up" : "down"}
-                size={16}
-                color={colors.text}
-              />
-            </View>
-          </TouchableOpacity>
+        <ScrollView style={styles.scrollView}>
+          <View style={styles.dropdownContainer}>
+            <TouchableOpacity
+              style={[styles.dropdownButton, { backgroundColor: "#FFFFFF" }]}
+              onPress={() => setIsDropdownOpen(!isDropdownOpen)}
+            >
+              <View style={styles.dropdownButtonContent}>
+                <Text style={[styles.dropdownButtonText, { color: "#000000" }]}>
+                  {selectedVisa || "Tap to select your Visa type"}
+                </Text>
+                <AntDesign
+                  name={isDropdownOpen ? "up" : "down"}
+                  size={16}
+                  color="#000000"
+                />
+              </View>
+            </TouchableOpacity>
 
-          {isDropdownOpen && (
-            <View style={[styles.dropdownList, { backgroundColor: colors.cardAccent }]}>
-              <ScrollView nestedScrollEnabled={true} style={styles.scrollView}>
-                {visas.map((visa, index) => (
-                  <TouchableOpacity
-                    key={index}
-                    style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
-                    onPress={() => {
-                      setSelectedVisa(visa.name);
-                      setIsDropdownOpen(!isDropdownOpen);
-                    }}
-                  >
-                    <Text style={{ color: colors.text }}>{visa.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+            {isDropdownOpen && (
+              <View style={[styles.dropdownList, { backgroundColor: "#FFFFFF" }]}>
+                <ScrollView nestedScrollEnabled={true} style={styles.dropdownScrollView}>
+                  {visas.map((visa, index) => (
+                    <TouchableOpacity
+                      key={index}
+                      style={[styles.dropdownItem, { borderBottomColor: "#E5E5E5" }]}
+                      onPress={() => {
+                        setSelectedVisa(visa.name);
+                        setIsDropdownOpen(false);
+                      }}
+                    >
+                      <Text style={{ color: "#000000" }}>{visa.name}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+          </View>
 
-          <View style={[styles.descriptionBox, { backgroundColor: colors.cardAccent }]}>
-            <Text style={[styles.descriptionText, { color: colors.text }]}>
+          <View style={[styles.descriptionBox, { backgroundColor: "#FFFFFF" }]}>
+            <Text style={[styles.descriptionText, { color: "#000000" }]}>
               {visas.find(v => v.name === selectedVisa)?.description || "Information about your selected Visa type will appear here"}
             </Text>
           </View>
 
           <TouchableOpacity 
-            disabled={visas.find(v => v.name === selectedVisa) ? false : true}
+            disabled={!selectedVisa}
             style={[
               styles.applicationButton,
-              { backgroundColor: visas.find(v => v.name === selectedVisa) ? colors.primary : colors.disabled }
+              { backgroundColor: selectedVisa ? colors.primary : colors.disabled }
             ]} 
-            onPress={visas.find(v => v.name === selectedVisa) ? () => router.push({ pathname: "/checklist-preview", params: { country, visaType: selectedVisa } }) : undefined}
+            onPress={() => router.push({ pathname: "/checklist-preview", params: { country, visaType: selectedVisa } })}
           >
             <Text style={styles.applicationButtonText}>Next</Text>
           </TouchableOpacity>
-        </>
+        </ScrollView>
       ) : (
-        <Text style={[styles.noDataText, { color: colors.text }]}>
-          No visa information available for this country.
-        </Text>
+        <View style={[styles.section, { backgroundColor: colors.cardAccent }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Visa Information Not Available</Text>
+          <Text style={[styles.descriptionText, { color: colors.text }]}>
+            We currently don't have detailed visa information for {country} in our database.
+          </Text>
+          <Text style={[styles.descriptionText, { color: colors.text }]}>
+            Here's what you can do:
+          </Text>
+          <View style={styles.bulletPoints}>
+            <Text style={[styles.bulletPoint, { color: colors.text }]}>• Visit the official embassy or consulate website of {country}</Text>
+            <Text style={[styles.bulletPoint, { color: colors.text }]}>• Contact the nearest embassy or consulate of {country}</Text>
+            <Text style={[styles.bulletPoint, { color: colors.text }]}>• Check with your travel agency for the most up-to-date requirements</Text>
+            <Text style={[styles.bulletPoint, { color: colors.text }]}>• Review travel advisories from your government</Text>
+          </View>
+          <Text style={[styles.descriptionText, { color: colors.text, marginTop: 10 }]}>
+            We're constantly updating our database. Please check back later for more information.
+          </Text>
+        </View>
       )}
     </View>
   );
@@ -257,12 +313,16 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     lineHeight: 24,
   },
+  dropdownContainer: {
+    width: "100%",
+    marginBottom: 10,
+  },
   dropdownButton: {
     width: "100%",
-    padding: 10,
+    padding: 15,
     borderRadius: 8,
     borderWidth: 1,
-    marginBottom: 10,
+    borderColor: "#E5E5E5",
   },
   dropdownButtonText: {
     fontSize: 16,
@@ -271,19 +331,21 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: 8,
     borderWidth: 1,
-    maxHeight: 100,
-    zIndex: 1000,
-    elevation: 5,
+    borderColor: "#E5E5E5",
+    maxHeight: 300,
     marginBottom: 10,
   },
   dropdownItem: {
-    padding: 10,
+    padding: 15,
     borderBottomWidth: 1,
   },
   dropdownButtonContent: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  dropdownScrollView: {
+    maxHeight: 300,
   },
   descriptionBox: {
     padding: 15,
@@ -301,10 +363,21 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   scrollView: {
-    maxHeight: 100,
+    flex: 1,
   },
-  noDataText: {
+  bulletPoints: {
+    marginTop: 10,
+    marginLeft: 10,
+  },
+  bulletPoint: {
+    fontSize: 14,
+    marginBottom: 8,
+    lineHeight: 20,
+  },
+  sectionSubtitle: {
     fontSize: 16,
-    textAlign: "center",
+    fontWeight: "600",
+    marginTop: 15,
+    marginBottom: 8,
   },
 });

@@ -49,7 +49,10 @@ function RootLayoutNav() {
         />
         <Stack.Screen
           name="visa-selection"
-          options={{ title: "Choose Your Visa Type" }}
+          options={{
+            headerTitle: "",
+            headerBackTitle: "Back",
+          }}
         />
         <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
         <Stack.Screen
@@ -59,6 +62,27 @@ function RootLayoutNav() {
         <Stack.Screen
           name="settings"
           options={{ title: "Settings" }}
+        />
+        <Stack.Screen
+          name="help-center"
+          options={{
+            headerTitle: "",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="privacy-policy"
+          options={{
+            headerTitle: "",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="terms-of-service"
+          options={{
+            headerTitle: "",
+            headerBackTitle: "Back",
+          }}
         />
         <Stack.Screen name="+not-found" />
       </Stack>
