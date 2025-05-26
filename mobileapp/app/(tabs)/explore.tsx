@@ -9,11 +9,13 @@ import destinationCountries from "@/data/countries";
 import { Country, CountryDisplay, VisaType } from "@/types/Country";
 import { useUser } from "../../context/UserContext";
 import { AntDesign } from "@expo/vector-icons";
+import { useAppTheme } from "../hooks/useAppTheme";
 
 const visaTypes: VisaType[] = ["Visa-Free", "Visa on Arrival", "eVisa", "Visa Required"];
 const allVisaTypes = ["All", ...visaTypes];
 
 export default function ExploreScreen() {
+  const { colors } = useAppTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<string>("All");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -61,58 +63,68 @@ export default function ExploreScreen() {
 
   if (isLoadingPassportCountry) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.loadingText}>Loading passport information...</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.loadingText, { color: colors.text }]}>Loading passport information...</Text>
       </View>
     );
   }
 
   if (!passportCountry) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.loadingText}>Please set your passport country in the profile page.</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.loadingText, { color: colors.text }]}>Please set your passport country in the profile page.</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search Bar */}
       <TextInput
-        style={styles.searchBar}
+        style={[styles.searchBar, { 
+          backgroundColor: colors.card,
+          color: '#000000',
+          borderColor: colors.border
+        }]}
         placeholder="Search country..."
-        placeholderTextColor="#aaa"
+        placeholderTextColor={colors.placeholder}
         value={searchQuery}
         onChangeText={setSearchQuery}
       />
 
       {/* Custom Dropdown for Filter */}
       <TouchableOpacity 
-        style={styles.dropdownButton} 
+        style={[styles.dropdownButton, { 
+          backgroundColor: colors.card,
+          borderColor: colors.border
+        }]} 
         onPress={toggleDropdown}
       >
         <View style={styles.dropdownButtonContent}>
-          <Text style={styles.dropdownButtonText}>
+          <Text style={[styles.dropdownButtonText, { color: '#000000' }]}>
             {selectedFilter}
           </Text>
           <AntDesign
             name={isDropdownOpen ? "up" : "down"}
             size={16}
-            color="#333"
+            color={colors.text}
           />
         </View>
       </TouchableOpacity>
 
       {isDropdownOpen && (
-        <View style={styles.dropdownList}>
+        <View style={[styles.dropdownList, { 
+          backgroundColor: colors.card,
+          borderColor: colors.border
+        }]}>
           <ScrollView style={styles.scrollView}>
             {allVisaTypes.map((type, index) => (
               <TouchableOpacity
                 key={index}
-                style={styles.dropdownItem}
+                style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
                 onPress={() => selectFilter(type)}
               >
-                <Text style={styles.dropdownItemText}>{type}</Text>
+                <Text style={[styles.dropdownItemText, { color: '#000000' }]}>{type}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -134,34 +146,29 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#25292e",
     padding: 20,
   },
   loadingText: {
-    color: "#fff",
     fontSize: 16,
     textAlign: "center",
     marginTop: 20,
   },
   searchBar: {
-    backgroundColor: "#fff",
     padding: 10,
     borderRadius: 8,
     fontSize: 16,
     marginBottom: 5, 
+    borderWidth: 1,
   },
   dropdownButton: {
-    backgroundColor: "#F0F0F0",
     width: "100%",
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E0E0E0",
     marginBottom: 10,
   },
   dropdownButtonText: {
     fontSize: 16,
-    color: "#333",
     textAlign: "center",
   },
   dropdownButtonContent: {
@@ -174,10 +181,8 @@ const styles = StyleSheet.create({
     top: 105,
     transform: [{ translateX: 20 }],
     width: "100%",
-    backgroundColor: "#FFFFFF",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E0E0E0",
     maxHeight: 200,
     zIndex: 1000,
     shadowColor: "#000",
@@ -190,11 +195,9 @@ const styles = StyleSheet.create({
   dropdownItem: {
     padding: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#E0E0E0",
     alignItems: "center",
   },
   dropdownItemText: {
     fontSize: 17,
-    color: "#333",
   },
 });

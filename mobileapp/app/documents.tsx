@@ -15,6 +15,8 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import PrintModal from "@/components/PrintModal";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
+import { MaterialIcons } from "@expo/vector-icons";
 
 // List of supported documents
 const documents = [
@@ -22,10 +24,17 @@ const documents = [
   { name: "Birth Certificate", key: "birthCertificate" },
   { name: "Old Passport", key: "oldPassport" },
   { name: "Proof of Residence", key: "residenceProof" },
-  { name: "Driver’s License / ID", key: "driversLicense" },
+  { name: "Driver's License / ID", key: "driversLicense" },
+  { name: "Bank Statements", key: "bankStatements" },
+  { name: "Employment Letter", key: "employmentLetter" },
+  { name: "Travel Insurance", key: "travelInsurance" },
+  { name: "Marriage Certificate", key: "marriageCertificate" },
+  { name: "Educational Certificates", key: "educationalCertificates" },
+  { name: "Vaccination Records", key: "vaccinationRecords" },
 ];
 
 export default function DocumentsScreen() {
+  const { colors } = useAppTheme();
   const [documentImages, setDocumentImages] = useState<{
     [key: string]: string | null;
   }>({});
@@ -95,18 +104,19 @@ export default function DocumentsScreen() {
   ).length;
 
   return (
-    <View style={styles.mainContainer}>
+    <View style={[styles.mainContainer, { backgroundColor: colors.background }]}>
+      {/* Scrollable document list */}
       <ScrollView
-        style={styles.container}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollViewContent}
       >
         {documents.map((doc, index) => {
           const isUploaded =
             documentImages[doc.key] !== null &&
             documentImages[doc.key] !== undefined;
           return (
-            <View key={index} style={styles.documentRow}>
-              <Text style={styles.documentText}>{doc.name}</Text>
+            <View key={index} style={[styles.documentRow, { backgroundColor: colors.card }]}>
+              <Text style={[styles.documentText, { color: '#000000' }]}>{doc.name}</Text>
 
               {!isUploaded ? (
                 <DocumentUploader
@@ -115,7 +125,7 @@ export default function DocumentsScreen() {
                 />
               ) : (
                 <TouchableOpacity
-                  style={styles.viewButton}
+                  style={[styles.viewButton, { backgroundColor: '#2ecc71' }]}
                   onPress={() =>
                     router.push({
                       pathname: "/document-viewer",
@@ -135,18 +145,21 @@ export default function DocumentsScreen() {
         })}
       </ScrollView>
 
-      {/* Print button at the bottom */}
+      {/* Fixed Print button at the bottom */}
       <View style={styles.printButtonContainer}>
         <TouchableOpacity
           style={[
             styles.printMainButton,
-            uploadedDocumentsCount === 0 ? styles.printButtonDisabled : null,
+            { backgroundColor: colors.primary },
+            uploadedDocumentsCount === 0 ? { backgroundColor: colors.disabled } : null,
           ]}
           onPress={() => {
             setPreviewVisible(true);
           }}
           disabled={uploadedDocumentsCount === 0 || isLoading}
+          activeOpacity={0.8}
         >
+          <MaterialIcons name="print" size={24} color="#FFFFFF" style={styles.printIcon} />
           <Text style={styles.printButtonText}>
             {isLoading
               ? "Processing..."
@@ -172,12 +185,14 @@ export default function DocumentsScreen() {
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
-    backgroundColor: "#25292e",
+    flexDirection: 'column',
   },
-  container: {
+  scrollView: {
     flex: 1,
-    backgroundColor: "#25292e",
     padding: 20,
+  },
+  scrollViewContent: {
+    paddingBottom: 20,
   },
   backButtonText: {
     fontSize: 16,
@@ -187,17 +202,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#fff",
     padding: 15,
-    borderRadius: 8,
-    marginBottom: 10,
+    borderRadius: 12,
+    marginBottom: 12,
+    backgroundColor: '#FFFFFF',
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 8,
   },
   documentText: {
     fontSize: 16,
     flex: 1,
   },
   viewButton: {
-    backgroundColor: "#00a86b",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,
@@ -206,35 +228,33 @@ const styles = StyleSheet.create({
   },
   statusText: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: 16,
+    fontWeight: "500",
   },
   printButtonContainer: {
-    position: "absolute",
-    bottom: 20,
-    left: 0,
-    right: 0,
     backgroundColor: "transparent",
     paddingHorizontal: 20,
+    paddingBottom: 20,
   },
   printMainButton: {
-    backgroundColor: "#3498db",
-    padding: 18,
-    borderRadius: 10,
+    padding: 16,
+    borderRadius: 12,
     alignItems: "center",
-    elevation: 5,
+    flexDirection: "row",
+    justifyContent: "center",
+    elevation: 8,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
-  printButtonDisabled: {
-    backgroundColor: "#95a5a6",
-    opacity: 0.7,
+  printIcon: {
+    marginRight: 8,
   },
   printButtonText: {
     color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
+    fontSize: 16,
+    fontWeight: "600",
   },
   // Modal styles
   modalContainer: {

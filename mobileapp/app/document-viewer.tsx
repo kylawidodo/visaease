@@ -14,6 +14,7 @@ import Pdf from "react-native-pdf";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Platform } from "react-native";
 import { WebView } from "react-native-webview";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
 
 import DocumentUploader from "../components/DocumentUploader";
 
@@ -28,6 +29,7 @@ import { ref as storageRef, deleteObject } from "firebase/storage";
 import { getCurrentUser } from "../services/authService";
 
 export default function DocumentViewerScreen() {
+  const { colors } = useAppTheme();
   const router = useRouter();
   const {
     documentName,
@@ -154,18 +156,18 @@ export default function DocumentViewerScreen() {
   /** ------------- UI --------------- */
   return (
     <ScrollView
-      style={styles.scrollContainer}
+      style={[styles.scrollContainer, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.contentContainer}
     >
-      <Text style={styles.title}>{documentNameStr}</Text>
+      <Text style={[styles.title, { color: colors.text }]}>{documentNameStr}</Text>
 
       <View style={styles.documentContainer}>
         {loading && (
-          <ActivityIndicator size="large" color="#FFFFFF" />
+          <ActivityIndicator size="large" color={colors.primary} />
         )}
 
         {!loading && !documentUrl && (
-          <Text style={styles.noDocumentText}>
+          <Text style={[styles.noDocumentText, { color: colors.text }]}>
             No document uploaded.
           </Text>
         )}
@@ -175,7 +177,7 @@ export default function DocumentViewerScreen() {
             source={{
               uri:
                 Platform.OS === "android"
-                  // Android WebView can’t render PDFs natively → use Google viewer
+                  // Android WebView can't render PDFs natively → use Google viewer
                   ? `https://drive.google.com/viewerng/viewer?embedded=true&url=${encodeURIComponent(
                     documentUrl
                   )}`
@@ -184,7 +186,7 @@ export default function DocumentViewerScreen() {
             style={styles.pdfViewer}
             startInLoadingState
             renderLoading={() => (
-              <ActivityIndicator size="large" color="#FFFFFF" />
+              <ActivityIndicator size="large" color={colors.primary} />
             )}
           />
         )}
@@ -192,7 +194,7 @@ export default function DocumentViewerScreen() {
         {!loading && documentUrl && !isPdf && (
           <Image
             source={{ uri: documentUrl }}
-            style={[styles.documentImage, { aspectRatio: ratio }]}
+            style={[styles.documentImage, { aspectRatio: ratio, borderColor: colors.border }]}
             onLoad={(e) => {
               const src = e.nativeEvent.source;
               if (src?.width && src?.height)
@@ -213,7 +215,7 @@ export default function DocumentViewerScreen() {
         {/* Delete */}
         {documentUrl && (
           <TouchableOpacity
-            style={styles.deleteButton}
+            style={[styles.deleteButton, { backgroundColor: colors.error }]}
             onPress={handleDelete}
           >
             <Text style={styles.deleteButtonText}>Delete Document</Text>
@@ -229,7 +231,6 @@ export default function DocumentViewerScreen() {
 const styles = StyleSheet.create({
   scrollContainer: {
     flex: 1,
-    backgroundColor: "#25292e",
   },
   contentContainer: {
     flexGrow: 1,
@@ -239,7 +240,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#fff",
     marginBottom: 20,
   },
   documentContainer: {
@@ -257,19 +257,16 @@ const styles = StyleSheet.create({
     width: "90%",
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: "#fff",
     resizeMode: "contain",
     marginBottom: 20,
   },
   noDocumentText: {
     fontSize: 16,
-    color: "#ddd",
     marginBottom: 20,
     textAlign: "center",
   },
   deleteButton: {
     marginTop: 10,
-    backgroundColor: "#FF5252",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 5,

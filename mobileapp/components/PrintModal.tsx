@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Modal,
   SafeAreaView,
@@ -15,6 +15,8 @@ import {
 import WebView from "react-native-webview";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import * as FileSystem from "expo-file-system";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
 
 type PrintModalProps = {
   previewVisible: boolean;
@@ -27,6 +29,7 @@ export default function PrintModal({
   setPreviewVisible,
   documentImages,
 }: PrintModalProps) {
+  const { colors } = useAppTheme();
   const [viewMode, setViewMode] = useState<"list" | "pdf">("list");
   const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -206,6 +209,12 @@ export default function PrintModal({
     return document ? document.name : key;
   };
 
+  // Fix the onPress handler type error
+  const handlePrintAction = () => {
+    handlePrint(false);
+    setIsPrinting(true);
+  };
+
   {
     /* Print Preview Modal */
   }
@@ -214,52 +223,33 @@ export default function PrintModal({
       <Modal
         visible={previewVisible}
         animationType="slide"
-        transparent={false}
+        transparent={true}
         onRequestClose={() => setPreviewVisible(false)}
       >
-        <SafeAreaView style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Print Preview</Text>
-            <View style={styles.headerButtons}>
-              <TouchableOpacity
-                style={[
-                  styles.viewToggleButton,
-                  viewMode === "list" ? styles.activeToggle : {},
-                ]}
-                onPress={() => setViewMode("list")}
-              >
-                <Text style={styles.viewToggleText}>List View</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.viewToggleButton,
-                  viewMode === "pdf" ? styles.activeToggle : {},
-                ]}
-                onPress={() => setViewMode("pdf")}
-              >
-                <Text style={styles.viewToggleText}>PDF View</Text>
-              </TouchableOpacity>
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
+              Document Preview
+            </Text>
               <TouchableOpacity
                 style={styles.closeButtonContainer}
-                onPress={() => {
-                  setPreviewVisible(false);
-                  setPdfUri(null);
-                }}
+              onPress={() => setPreviewVisible(false)}
               >
-                <Text style={styles.closeButton}>Close</Text>
+              <Text style={[styles.closeButton, { color: colors.primary }]}>Close</Text>
               </TouchableOpacity>
-            </View>
           </View>
 
-          <View style={{ flex: 1 }}>
-            {viewMode === "list" ? (
+          <View style={styles.previewContainer}>
+            {isLoading ? (
+              <ActivityIndicator size="large" color={colors.primary} />
+            ) : viewMode === "list" ? (
               <ScrollView style={styles.previewContainer}>
                 {Object.entries(documentImages).map(([key, urls]) => {
                   if (!urls || urls.length === 0) return null;
 
                   return (
-                    <View key={key} style={styles.previewItem}>
-                      <Text style={styles.previewTitle}>
+                    <View key={key} style={[styles.previewItem, { backgroundColor: colors.card }]}>
+                      <Text style={[styles.previewTitle, { color: colors.text }]}>
                         {getNameFromKey(key)}
                       </Text>
                       {urls.length > 1 ? (
@@ -268,7 +258,7 @@ export default function PrintModal({
                         </Text>
                       ) : null}
 
-                      <View style={styles.previewImageContainer}>
+                      <View style={[styles.previewImageContainer, { borderColor: colors.border }]}>
                         {urls.map((url, index) => (
                           <Image
                             key={index}
@@ -288,7 +278,7 @@ export default function PrintModal({
                   source={{ uri: pdfUri }}
                   style={styles.pdfView}
                   renderLoading={() => (
-                    <ActivityIndicator size="large" color="#3498db" />
+                    <ActivityIndicator size="large" color={colors.primary} />
                   )}
                   startInLoadingState={true}
                   originWhitelist={["*"]}
@@ -299,7 +289,7 @@ export default function PrintModal({
               </View>
             ) : (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#3498db" />
+                <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={styles.loadingText}>
                   Generating PDF preview...
                 </Text>
@@ -324,10 +314,7 @@ export default function PrintModal({
 
               <TouchableOpacity
                 style={[styles.modalButton, styles.printActionButton]}
-                onPress={() => {
-                  handlePrint(false);
-                  setIsPrinting(true);
-                }}
+                onPress={handlePrintAction}
                 disabled={isLoading}
               >
                 <Text style={styles.modalButtonText}>
@@ -344,37 +331,37 @@ export default function PrintModal({
       {/* Print/Share Action Modal */}
       <Modal
         visible={isPrintActionModalVisible}
-        animationType="slide"
         transparent={true}
-        onRequestClose={handlePrintModalClose}
+        animationType="fade"
       >
-        <View style={styles.actionModalContainer}>
-          <View style={styles.actionModalContent}>
-            <Text style={styles.actionModalTitle}>Confirm Action</Text>
-            <Text style={styles.actionModalText}>
-              Do you want to proceed with printing/sharing your documents?
+        <View style={[styles.actionModalContainer, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.actionModalContent, { backgroundColor: colors.card }]}>
+            <Text style={[styles.actionModalTitle, { color: colors.text }]}>
+              Print Options
             </Text>
-
-            <View style={styles.actionModalButtons}>
               <TouchableOpacity
-                style={[styles.actionModalButton, styles.cancelButton]}
-                onPress={handlePrintModalClose}
+              style={[styles.actionButton, { backgroundColor: colors.primary }]}
+              onPress={handlePrintAction}
+              disabled={isPrinting}
               >
-                <Text style={styles.actionModalButtonText}>Cancel</Text>
+              <Text style={styles.actionButtonText}>
+                {isPrinting ? "Printing..." : "Print"}
+              </Text>
               </TouchableOpacity>
-
               <TouchableOpacity
-                style={[styles.actionModalButton, styles.confirmButton]}
+              style={[styles.actionButton, { backgroundColor: colors.secondary }]}
                 onPress={() => {
-                  handlePrint(false);
+                handlePrint(true);
                 }}
-                disabled={isLoading}
+            >
+              <Text style={styles.actionButtonText}>Share</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.actionButton, { backgroundColor: colors.error }]}
+              onPress={handlePrintModalClose}
               >
-                <Text style={styles.actionModalButtonText}>
-                  {isLoading ? "Processing..." : "Confirm"}
-                </Text>
+              <Text style={styles.actionButtonText}>Cancel</Text>
               </TouchableOpacity>
-            </View>
           </View>
         </View>
       </Modal>
@@ -386,29 +373,25 @@ const styles = StyleSheet.create({
   // Modal styles
   modalContainer: {
     flex: 1,
-    backgroundColor: "#25292e",
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     padding: 20,
-    paddingTop: Platform.OS === "ios" ? 10 : 20,
+    paddingTop: Platform.OS === "ios" ? 5 : 20,
     marginTop: Platform.OS === "android" ? 30 : 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#444",
   },
   modalTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#fff",
   },
   closeButtonContainer: {
     padding: 10,
   },
   closeButton: {
     fontSize: 16,
-    color: "#3498db",
     padding: 5,
   },
   previewContainer: {
@@ -417,7 +400,6 @@ const styles = StyleSheet.create({
   },
   previewItem: {
     marginBottom: 20,
-    backgroundColor: "#333",
     borderRadius: 8,
     padding: 15,
   },
@@ -425,28 +407,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "bold",
     marginBottom: 10,
-    color: "#fff",
   },
   previewImageContainer: {
     borderWidth: 1,
-    borderColor: "#444",
     borderRadius: 8,
     overflow: "hidden",
-  },
-  previewImageWrapper: {
-    height: 200,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#444",
-  },
-  previewImagePlaceholder: {
-    color: "#fff",
-    fontSize: 14,
   },
   previewImage: {
     width: "100%",
     height: 200,
-    backgroundColor: "#444",
   },
   pdfContainer: {
     flex: 1,
@@ -516,54 +485,25 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.5)",
   },
   actionModalContent: {
     width: "80%",
-    backgroundColor: "#333",
-    borderRadius: 10,
     padding: 20,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    borderRadius: 10,
   },
   actionModalTitle: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#fff",
-    marginBottom: 15,
-  },
-  actionModalText: {
-    fontSize: 16,
-    color: "#fff",
     marginBottom: 20,
     textAlign: "center",
   },
-  actionModalButtons: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-  },
-  actionModalButton: {
-    padding: 12,
-    borderRadius: 5,
+  actionButton: {
+    padding: 15,
+    borderRadius: 8,
+    marginBottom: 10,
     alignItems: "center",
-    flex: 1,
-    marginHorizontal: 5,
   },
-  cancelButton: {
-    backgroundColor: "#7f8c8d",
-  },
-  confirmButton: {
-    backgroundColor: "#2ecc71",
-  },
-  actionModalButtonText: {
+  actionButtonText: {
     color: "#fff",
     fontSize: 16,
     fontWeight: "bold",

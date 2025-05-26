@@ -19,9 +19,13 @@ import { getCurrentUser } from "../services/authService";
 import { MaterialIcons, Ionicons, Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import { useTheme } from "./context/ThemeContext";
+import { lightTheme, darkTheme } from "./theme/theme";
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { theme, isDarkMode, toggleTheme } = useTheme();
+  const currentTheme = isDarkMode ? darkTheme : lightTheme;
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -31,7 +35,6 @@ export default function SettingsScreen() {
   
   // New state variables
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [darkMode, setDarkMode] = useState(true);
   const [selectedLanguage, setSelectedLanguage] = useState("English");
   const [appVersion] = useState("1.0.0"); // This should be dynamically set based on your app version
 
@@ -42,14 +45,10 @@ export default function SettingsScreen() {
   const loadSettings = async () => {
     try {
       const storedNotifications = await AsyncStorage.getItem("notificationsEnabled");
-      const storedDarkMode = await AsyncStorage.getItem("darkMode");
       const storedLanguage = await AsyncStorage.getItem("selectedLanguage");
 
       if (storedNotifications !== null) {
         setNotificationsEnabled(JSON.parse(storedNotifications));
-      }
-      if (storedDarkMode !== null) {
-        setDarkMode(JSON.parse(storedDarkMode));
       }
       if (storedLanguage !== null) {
         setSelectedLanguage(storedLanguage);
@@ -76,13 +75,7 @@ export default function SettingsScreen() {
   };
 
   const toggleDarkMode = async (value: boolean) => {
-    try {
-      setDarkMode(value);
-      await AsyncStorage.setItem("darkMode", JSON.stringify(value));
-      // Here you would typically update your app's theme context
-    } catch (error) {
-      console.error("Error toggling dark mode:", error);
-    }
+    toggleTheme();
   };
 
   const handleLanguageChange = async (language: string) => {
@@ -193,6 +186,198 @@ export default function SettingsScreen() {
     Linking.openURL("https://your-help-center-url.com");
   };
 
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: currentTheme.background,
+    },
+    scrollView: {
+      flex: 1,
+      padding: 20,
+    },
+    section: {
+      marginBottom: 30,
+    },
+    sectionHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 15,
+    },
+    sectionTitle: {
+      fontSize: 20,
+      fontWeight: "bold",
+      color: currentTheme.text,
+      marginLeft: 10,
+    },
+    infoBox: {
+      backgroundColor: currentTheme.card,
+      padding: 15,
+      borderRadius: 12,
+      elevation: 2,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    label: {
+      fontSize: 14,
+      color: currentTheme.placeholder,
+      marginBottom: 5,
+    },
+    value: {
+      fontSize: 16,
+      color: currentTheme.text,
+      fontWeight: "500",
+    },
+    button: {
+      backgroundColor: currentTheme.primary,
+      padding: 15,
+      borderRadius: 12,
+      alignItems: "center",
+      marginBottom: 10,
+      elevation: 2,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    buttonText: {
+      color: currentTheme.text,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    logoutButton: {
+      backgroundColor: "#e74c3c",
+    },
+    deleteButton: {
+      backgroundColor: "#c0392b",
+    },
+    passwordChangeContainer: {
+      backgroundColor: "#fff",
+      padding: 15,
+      borderRadius: 12,
+      elevation: 2,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    input: {
+      backgroundColor: "#f5f5f5",
+      padding: 12,
+      borderRadius: 8,
+      marginBottom: 10,
+      fontSize: 16,
+      borderWidth: 1,
+      borderColor: "#ddd",
+    },
+    passwordButtons: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginTop: 10,
+    },
+    cancelButton: {
+      flex: 1,
+      marginRight: 5,
+      backgroundColor: "#95a5a6",
+    },
+    saveButton: {
+      flex: 1,
+      marginLeft: 5,
+      backgroundColor: "#2ecc71",
+    },
+    deleteConfirmationContainer: {
+      backgroundColor: "#fff",
+      padding: 15,
+      borderRadius: 12,
+      marginTop: 10,
+    },
+    deleteWarning: {
+      color: "#e74c3c",
+      marginBottom: 15,
+      fontSize: 14,
+      textAlign: "center",
+    },
+    deleteButtons: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginTop: 10,
+    },
+    preferencesContainer: {
+      backgroundColor: "#fff",
+      borderRadius: 12,
+      overflow: "hidden",
+    },
+    preferenceItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      padding: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: "#f0f0f0",
+    },
+    preferenceTextContainer: {
+      flex: 1,
+      marginRight: 10,
+    },
+    preferenceLabel: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: "#333",
+    },
+    preferenceDescription: {
+      fontSize: 14,
+      color: "#666",
+      marginTop: 2,
+    },
+    languageButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "#f5f5f5",
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 8,
+    },
+    languageButtonText: {
+      fontSize: 16,
+      color: "#333",
+      marginRight: 8,
+    },
+    supportContainer: {
+      backgroundColor: "#fff",
+      borderRadius: 12,
+      overflow: "hidden",
+    },
+    supportItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      padding: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: "#f0f0f0",
+    },
+    supportText: {
+      fontSize: 16,
+      color: "#333",
+      marginLeft: 12,
+    },
+    aboutContainer: {
+      backgroundColor: "#fff",
+      padding: 15,
+      borderRadius: 12,
+      alignItems: "center",
+    },
+    aboutText: {
+      fontSize: 18,
+      fontWeight: "600",
+      color: "#333",
+    },
+    versionText: {
+      fontSize: 14,
+      color: "#666",
+      marginTop: 4,
+    },
+  });
+
   return (
     <KeyboardAvoidingView 
       behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -206,7 +391,7 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.infoBox}>
             <Text style={styles.label}>Email</Text>
-            <Text style={styles.value}>{user?.email}</Text>
+            <Text style={[styles.value, { color: '#000000' }]}>{user?.email}</Text>
           </View>
         </View>
 
@@ -235,10 +420,10 @@ export default function SettingsScreen() {
                 <Text style={styles.preferenceDescription}>Toggle dark/light theme</Text>
               </View>
               <Switch
-                value={darkMode}
+                value={isDarkMode}
                 onValueChange={toggleDarkMode}
                 trackColor={{ false: "#767577", true: "#81b0ff" }}
-                thumbColor={darkMode ? "#3498db" : "#f4f3f4"}
+                thumbColor={isDarkMode ? "#3498db" : "#f4f3f4"}
               />
             </View>
 
@@ -418,195 +603,3 @@ export default function SettingsScreen() {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#25292e",
-  },
-  scrollView: {
-    flex: 1,
-    padding: 20,
-  },
-  section: {
-    marginBottom: 30,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 15,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#fff",
-    marginLeft: 10,
-  },
-  infoBox: {
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  label: {
-    fontSize: 14,
-    color: "#666",
-    marginBottom: 5,
-  },
-  value: {
-    fontSize: 16,
-    color: "#333",
-    fontWeight: "500",
-  },
-  button: {
-    backgroundColor: "#3498db",
-    padding: 15,
-    borderRadius: 12,
-    alignItems: "center",
-    marginBottom: 10,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  logoutButton: {
-    backgroundColor: "#e74c3c",
-  },
-  deleteButton: {
-    backgroundColor: "#c0392b",
-  },
-  passwordChangeContainer: {
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  input: {
-    backgroundColor: "#f5f5f5",
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 10,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: "#ddd",
-  },
-  passwordButtons: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 10,
-  },
-  cancelButton: {
-    flex: 1,
-    marginRight: 5,
-    backgroundColor: "#95a5a6",
-  },
-  saveButton: {
-    flex: 1,
-    marginLeft: 5,
-    backgroundColor: "#2ecc71",
-  },
-  deleteConfirmationContainer: {
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 12,
-    marginTop: 10,
-  },
-  deleteWarning: {
-    color: "#e74c3c",
-    marginBottom: 15,
-    fontSize: 14,
-    textAlign: "center",
-  },
-  deleteButtons: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 10,
-  },
-  preferencesContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  preferenceItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
-  },
-  preferenceTextContainer: {
-    flex: 1,
-    marginRight: 10,
-  },
-  preferenceLabel: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#333",
-  },
-  preferenceDescription: {
-    fontSize: 14,
-    color: "#666",
-    marginTop: 2,
-  },
-  languageButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f5f5f5",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  languageButtonText: {
-    fontSize: 16,
-    color: "#333",
-    marginRight: 8,
-  },
-  supportContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  supportItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
-  },
-  supportText: {
-    fontSize: 16,
-    color: "#333",
-    marginLeft: 12,
-  },
-  aboutContainer: {
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  aboutText: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#333",
-  },
-  versionText: {
-    fontSize: 14,
-    color: "#666",
-    marginTop: 4,
-  },
-}); 
