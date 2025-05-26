@@ -16,6 +16,8 @@ import { db } from "../services/firebaseConfig";
 import { getCurrentUser } from "../services/authService";
 import PrintModal from "@/components/PrintModal";
 import { documentNameMap } from "../utils/documentNames";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
+import { MaterialIcons } from "@expo/vector-icons";
 
 // List of supported documents
 const documents = Object.entries(documentNameMap).map(([key, name]) => ({
