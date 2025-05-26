@@ -22,35 +22,6 @@ LogBox.ignoreLogs([
 function RootLayoutNav() {
   const { isDarkMode } = useTheme();
   const currentTheme = isDarkMode ? darkTheme : lightTheme;
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-
-  useEffect(() => {
-    console.log("🚀 Checking auth & onboarding status...");
-
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        // No user logged in => stay on index (which is now the sign in page)
-        console.log("❌ No user, staying on index");
-      } else {
-        // User is logged in, check if onboarded
-        console.log("✅ User logged in:", user.uid);
-        try {
-          const onboarded = await isUserOnboarded();
-          if (!onboarded) {
-            console.log("🚦 Not onboarded => going to /onboarding");
-            router.replace("/onboarding");
-          } else {
-            console.log("✅ Already onboarded => / (tabs)/applications");
-            router.replace("/(tabs)/applications");
-          }
-        } catch (err) {
-          console.error("Error checking onboarded status:", err);
-        }
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: currentTheme.background }}>
@@ -64,8 +35,9 @@ function RootLayoutNav() {
           headerBackButtonMenuEnabled: false,
           contentStyle: { backgroundColor: currentTheme.background },
         }}
-        initialRouteName="index"
+        initialRouteName="InitialLoadingScreen"
       >
+        <Stack.Screen name="InitialLoadingScreen" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="index" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

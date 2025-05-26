@@ -26,6 +26,7 @@ import { useUser } from "../../context/UserContext";
 import { allCountries } from "../../data/allCountries";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { collection, getDocs } from "firebase/firestore";
+import { onSnapshot } from "firebase/firestore";
 
 interface Country {
   name: string;
@@ -80,6 +81,22 @@ export default function ProfileScreen() {
     memberSince: null as Date | null,
     completionPercentage: 0
   });
+
+  // Helper function to format date from ISO string to DD/MM/YYYY
+  const formatDate = (dateStr: string): string => {
+    if (!dateStr) return "N/A";
+    try {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return "Invalid Date";
+      return date.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+    } catch (error) {
+      return "Invalid Date";
+    }
+  };
 
   const togglePassportDropdown = () => {
     setIsPassportDropdownOpen(!isPassportDropdownOpen);
@@ -139,7 +156,7 @@ export default function ProfileScreen() {
               passportNumber: userData.passportNumber || "",
               passportCountry: userData.passportCountry || "",
               currentLocation: userData.location || null,
-              dateOfBirth: userData.dateOfBirth || "",
+              dateOfBirth: userData.dob || "",
               email: userData.email || "",
               nationality: userData.nationality || "",
             });
@@ -237,25 +254,85 @@ export default function ProfileScreen() {
 
         if (userDocSnap.exists()) {
           const userData = userDocSnap.data();
-          const completion = calculateProfileCompletion(user);
+          const completion = calculateProfileCompletion({
+            ...user,
+            name: userData.name || "",
+            passportNumber: userData.passportNumber || "",
+            passportCountry: userData.passportCountry || "",
+            currentLocation: userData.location || null,
+            dateOfBirth: userData.dob || "",
+            email: userData.email || "",
+            nationality: userData.nationality || "",
+          });
           
+          // Check if the completion bar was previously dismissed at 100%
+          const dismissed = await AsyncStorage.getItem('profileCompletionDismissed');
+
           setProfileStats({
             lastUpdated: userData.updatedAt?.toDate() || null,
             memberSince: userData.createdAt?.toDate() || null,
             completionPercentage: completion
           });
 
-          // Show completion bar if not at 100%
-          if (completion < 100) {
+          // Show completion bar if not at 100% OR if it was not dismissed
+          if (completion < 100 || dismissed !== 'true') {
             setShowCompletion(true);
+          } else {
+            setShowCompletion(false);
           }
+
         }
       } catch (error) {
         console.error("Error loading profile stats:", error);
       }
     };
 
+    // Call loadProfileStats when the component mounts or user changes
     loadProfileStats();
+
+    // Listen for changes in user data to potentially re-show the completion bar
+    const currentUser = getCurrentUser();
+    if (!currentUser) return;
+
+    const userDocRef = doc(db, "users", currentUser.uid);
+    const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const userData = docSnap.data();
+        const completion = calculateProfileCompletion({
+          name: userData.name || "",
+          passportNumber: userData.passportNumber || "",
+          passportCountry: userData.passportCountry || "",
+          currentLocation: userData.location || null,
+          dateOfBirth: userData.dob || "",
+          email: userData.email || "",
+          nationality: userData.nationality || "",
+        });
+
+        setProfileStats(prev => ({
+          ...prev,
+          completionPercentage: completion,
+          lastUpdated: userData.updatedAt?.toDate() || null
+        }));
+
+        // If completion drops below 100%, re-show the bar and remove dismissed flag
+        if (completion < 100) {
+          setShowCompletion(true);
+          AsyncStorage.removeItem('profileCompletionDismissed');
+        } else {
+           // If still 100%, check dismissed state
+           AsyncStorage.getItem('profileCompletionDismissed').then(dismissed => {
+              if(dismissed !== 'true'){
+                 setShowCompletion(true);
+              } else {
+                 setShowCompletion(false);
+              }
+           })
+        }
+      }
+    });
+
+    return () => unsubscribe();
+
   }, [user]); // Add user as a dependency to update when profile changes
 
   // Function to handle text input change
@@ -279,12 +356,14 @@ export default function ProfileScreen() {
       console.log("💾 Saving profile data to Firebase...");
       const userDocRef = doc(db, "users", currentUser.uid);
 
+      console.log("Date of Birth value before saving:", user.dateOfBirth);
+
       await updateDoc(userDocRef, {
         name: user.name,
         passportNumber: user.passportNumber,
         passportCountry: user.passportCountry,
         location: user.currentLocation,
-        dateOfBirth: user.dateOfBirth,
+        dob: user.dateOfBirth,
         updatedAt: new Date(),
       });
 
@@ -297,8 +376,14 @@ export default function ProfileScreen() {
         lastUpdated: new Date()
       }));
 
-      // Show completion bar if not at 100%
-      if (completion < 100) {
+      // After saving, check completion and potentially hide/show bar
+      if (completion === 100) {
+        // If profile is 100% complete after saving, save dismissed state
+        await AsyncStorage.setItem('profileCompletionDismissed', 'true');
+        setShowCompletion(false);
+      } else {
+        // If profile is not 100%, ensure bar is shown
+        await AsyncStorage.removeItem('profileCompletionDismissed');
         setShowCompletion(true);
       }
 
@@ -561,7 +646,11 @@ export default function ProfileScreen() {
           {profileStats.completionPercentage === 100 && (
             <TouchableOpacity 
               style={styles.dismissButton}
-              onPress={() => setShowCompletion(false)}
+              onPress={async () => {
+                // Dismiss button pressed when 100% complete
+                await AsyncStorage.setItem('profileCompletionDismissed', 'true');
+                setShowCompletion(false);
+              }}
             >
               <MaterialIcons name="check-circle" size={16} color={colors.primary} />
               <Text style={[styles.dismissButtonText, { color: colors.primary }]}>Dismiss</Text>
@@ -632,12 +721,14 @@ export default function ProfileScreen() {
                 color: '#1A1A1A',
                 borderColor: colors.border
               }]}
-              value={user.dateOfBirth}
+              value={formatDate(user.dateOfBirth)}
               onChangeText={(text) => handleChange("dateOfBirth", text)}
               placeholder="DD/MM/YYYY"
             />
           ) : (
-            <Text style={[styles.infoText, { color: '#1A1A1A' }]}>{user.dateOfBirth}</Text>
+            <Text style={[styles.infoText, { color: '#1A1A1A' }]}>
+              {formatDate(user.dateOfBirth)}
+            </Text>
           )}
         </View>
 
@@ -766,8 +857,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     alignItems: "center",
-    paddingTop: 15,
-    paddingBottom: 30, // Add some padding at the bottom for better scrolling
+    paddingTop: 40,
+    paddingBottom: 30,
   },
   imageContainer: {
     position: "relative",
@@ -1047,7 +1138,7 @@ const styles = StyleSheet.create({
     width: '90%',
     padding: 10,
     alignItems: 'center',
-  },
+ },
   footerText: {
     fontSize: 12,
     marginBottom: 4,
