@@ -27,7 +27,6 @@ import { getCurrentUser } from "@/services/authService";
 
 // Local step definitions
 import { checklist_steps_indo_neth } from "@/data/checklist_steps_indo_short_stay";
-
 import { checklist_steps_indo_china } from "@/data/checklist_steps_china_tourist";
 import { checklist_steps_usa_vietnam } from "@/data/checklist_steps_usa_vietnam";
 import { checklist_steps_china_business } from "@/data/checklist_steps_china_business";
@@ -47,6 +46,8 @@ import { MaterialIcons } from "@expo/vector-icons";
 import PrintModal from "@/components/PrintModal";
 import { injectDynamicConsulateStep } from "@/utils/dynamicConsulateStep";
 
+// Theme imports
+import { useAppTheme } from "@/app/hooks/useAppTheme";
 const CIRCLE_SIZE = 24; // Circle diameter
 const LINE_WIDTH = 2; // Line width
 
@@ -71,6 +72,9 @@ export const getNearestConsulateGeneric = (
 };
 
 export default function Checklist() {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
+  
   const { applicationId } = useLocalSearchParams<{ applicationId?: string }>();
   const [lineX, setLineX] = useState(0);
   const [userLocation, setUserLocation] = useState<{ city?: string | null; country?: string | null; latitude?: number | null; longitude?: number | null } | null>(null);
@@ -760,11 +764,11 @@ export default function Checklist() {
   );
 }
 
-// ✅ **Styles**
-const styles = StyleSheet.create({
+// ✅ **Dynamic Styles Function**
+const createStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#25292e",
+    backgroundColor: colors.background,
     paddingHorizontal: 10,
   },
   checklistWrapper: {
@@ -782,7 +786,7 @@ const styles = StyleSheet.create({
   fullLine: {
     position: "absolute",
     width: LINE_WIDTH,
-    backgroundColor: "#ddd",
+    backgroundColor: colors.border,
     top: 0,
     height: "100%",
     zIndex: 1,
@@ -792,22 +796,25 @@ const styles = StyleSheet.create({
     height: CIRCLE_SIZE,
     borderRadius: CIRCLE_SIZE / 2,
     borderWidth: 2,
-    borderColor: "#fff",
-    backgroundColor: "#f5f5f5",
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     zIndex: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   stepCircleCompleted: {
-    backgroundColor: "#333",
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   stepCard: {
     flex: 1,
     marginLeft: 10,
     borderWidth: 1,
-    borderColor: "#ddd",
+    borderColor: colors.border,
     padding: 16,
     borderRadius: 10,
-    backgroundColor: "#fff",
-    shadowColor: "#000",
+    backgroundColor: colors.card,
+    shadowColor: colors.text,
     shadowOpacity: 0.1,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
@@ -817,32 +824,32 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   stepCardCompleted: {
-    backgroundColor: "#E0E0E0", // Light gray when completed
+    backgroundColor: colors.disabled,
+    opacity: 0.8,
   },
   finishButton: {
-    backgroundColor: "#00a86b",
-    marginTop: 0,
+    backgroundColor: colors.successDark,
+    padding: 15,
+    borderRadius: 8,
     alignItems: "center",
+    marginTop: 20,
     flex: 1,
     marginLeft: 10,
-    padding: 14,
-    borderRadius: 10,
-    justifyContent: "center",
+    elevation: 2,
     shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
   },
   printButton: {
-    backgroundColor: "#3498db",
-    marginTop: 0,
+    backgroundColor: colors.primary,
+    padding: 15,
+    borderRadius: 10,
     alignItems: "center",
     flex: 1,
     marginLeft: 10,
-    padding: 14,
-    borderRadius: 10,
     justifyContent: "center",
-    shadowColor: "#000",
+    shadowColor: colors.text,
     shadowOpacity: 0.1,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },

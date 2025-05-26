@@ -8,7 +8,7 @@ import {
   Alert,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-
+import { useAppTheme } from "@/app/hooks/useAppTheme";
 import { AntDesign } from "@expo/vector-icons";
 
 import { visaData } from "@/data/visaData";
@@ -19,6 +19,7 @@ import { db } from "@/services/firebaseConfig";
 import { getCurrentUser } from "@/services/authService";
 
 export default function VisaSelectionScreen() {
+  const { colors } = useAppTheme();
   const { country: countryParam } = useLocalSearchParams();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const country = Array.isArray(countryParam) ? countryParam[0] : countryParam;
@@ -73,8 +74,8 @@ export default function VisaSelectionScreen() {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.title}>Loading visa information...</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Loading visa information...</Text>
       </View>
     );
   }
@@ -82,20 +83,20 @@ export default function VisaSelectionScreen() {
   // If visa is free for the user's passport country
   if (visaRequirement?.visaType === "Visa-Free") {
     return (
-      <View style={styles.container}>
-        <Text style={styles.title}>Visa-Free Entry to {country}</Text>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Good News!</Text>
-          <Text style={styles.descriptionText}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Visa-Free Entry to {country}</Text>
+        <View style={[styles.section, { backgroundColor: colors.cardAccent }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Good News!</Text>
+          <Text style={[styles.descriptionText, { color: colors.text }]}>
             As a holder of a {passportCountry} passport, you are eligible for
             visa-free entry to {country}.
           </Text>
           {visaRequirement.stayDuration && (
-            <Text style={styles.descriptionText}>
+            <Text style={[styles.descriptionText, { color: colors.text }]}>
               You can stay for up to {visaRequirement.stayDuration} days.
             </Text>
           )}
-          <Text style={styles.descriptionText}>
+          <Text style={[styles.descriptionText, { color: colors.text }]}>
             No additional visa application is required. You're all set to
             travel!
           </Text>
@@ -107,20 +108,20 @@ export default function VisaSelectionScreen() {
   // If visa on arrival
   if (visaRequirement?.visaType === "Visa on Arrival") {
     return (
-      <View style={styles.container}>
-        <Text style={styles.title}>Visa on Arrival for {country}</Text>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Visa on Arrival Available</Text>
-          <Text style={styles.descriptionText}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Visa on Arrival for {country}</Text>
+        <View style={[styles.section, { backgroundColor: colors.cardAccent }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Visa on Arrival Available</Text>
+          <Text style={[styles.descriptionText, { color: colors.text }]}>
             As a holder of a {passportCountry} passport, you can obtain a visa
             upon arrival in {country}.
           </Text>
           {visaRequirement.stayDuration && (
-            <Text style={styles.descriptionText}>
+            <Text style={[styles.descriptionText, { color: colors.text }]}>
               You can stay for up to {visaRequirement.stayDuration} days.
             </Text>
           )}
-          <Text style={styles.descriptionText}>
+          <Text style={[styles.descriptionText, { color: colors.text }]}>
             Make sure to have all necessary documents ready for immigration.
           </Text>
         </View>
@@ -133,26 +134,26 @@ export default function VisaSelectionScreen() {
     const hasChecklist = visaChecklists[country]?.["E-Visa"]?.length > 0;
     
     return (
-      <View style={styles.container}>
-        <Text style={styles.title}>E-Visa for {country}</Text>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>E-Visa Available</Text>
-          <Text style={styles.descriptionText}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.title, { color: colors.text }]}>E-Visa for {country}</Text>
+        <View style={[styles.section, { backgroundColor: colors.cardAccent }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>E-Visa Available</Text>
+          <Text style={[styles.descriptionText, { color: colors.text }]}>
             As a holder of a {passportCountry} passport, you can apply for an
             e-visa to enter {country}.
           </Text>
           {visaRequirement.stayDuration && (
-            <Text style={styles.descriptionText}>
+            <Text style={[styles.descriptionText, { color: colors.text }]}>
               You can stay for up to {visaRequirement.stayDuration} days.
             </Text>
           )}
-          <Text style={styles.descriptionText}>
+          <Text style={[styles.descriptionText, { color: colors.text }]}>
             You can apply for your e-visa online before your trip.
           </Text>
         </View>
         {hasChecklist && (
           <TouchableOpacity 
-            style={styles.applicationButton}
+            style={[styles.applicationButton, { backgroundColor: colors.primary }]}
             onPress={() => router.push({ pathname: "/checklist-preview", params: { country, visaType: "E-Visa" } })}
           >
             <Text style={styles.applicationButtonText}>Next</Text>
@@ -164,64 +165,65 @@ export default function VisaSelectionScreen() {
 
   // If visa is required, show the visa selection options
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Visas for {country}</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.text }]}>Visas for {country}</Text>
 
       {visas.length > 0 ? (
         <>
           <TouchableOpacity
-            style={styles.dropdownButton}
+            style={[styles.dropdownButton, { backgroundColor: colors.cardAccent }]}
             onPress={() => setIsDropdownOpen(!isDropdownOpen)}
           >
             <View style={styles.dropdownButtonContent}>
-              <Text style={styles.dropdownButtonText}>
+              <Text style={[styles.dropdownButtonText, { color: colors.text }]}>
                 {selectedVisa || "Tap to select your Visa type"}
               </Text>
               <AntDesign
                 name={isDropdownOpen ? "up" : "down"}
                 size={16}
-                color="#333"
+                color={colors.text}
               />
             </View>
           </TouchableOpacity>
 
           {isDropdownOpen && (
-            <View style={styles.dropdownList}>
+            <View style={[styles.dropdownList, { backgroundColor: colors.cardAccent }]}>
               <ScrollView nestedScrollEnabled={true} style={styles.scrollView}>
                 {visas.map((visa, index) => (
                   <TouchableOpacity
                     key={index}
-                    style={styles.dropdownItem}
+                    style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
                     onPress={() => {
                       setSelectedVisa(visa.name);
                       setIsDropdownOpen(!isDropdownOpen);
                     }}
                   >
-                    <Text>{visa.name}</Text>
+                    <Text style={{ color: colors.text }}>{visa.name}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
             </View>
           )}
 
-          <View style={styles.descriptionBox}>
-            <Text style={styles.descriptionText}>
+          <View style={[styles.descriptionBox, { backgroundColor: colors.cardAccent }]}>
+            <Text style={[styles.descriptionText, { color: colors.text }]}>
               {visas.find(v => v.name === selectedVisa)?.description || "Information about your selected Visa type will appear here"}
             </Text>
           </View>
 
           <TouchableOpacity 
             disabled={visas.find(v => v.name === selectedVisa) ? false : true}
-            style={[visas.find(v => v.name === selectedVisa) ? styles.applicationButton : styles.applicationButtonGrey]} 
+            style={[
+              styles.applicationButton,
+              { backgroundColor: visas.find(v => v.name === selectedVisa) ? colors.primary : colors.disabled }
+            ]} 
             onPress={visas.find(v => v.name === selectedVisa) ? () => router.push({ pathname: "/checklist-preview", params: { country, visaType: selectedVisa } }) : undefined}
-
           >
             <Text style={styles.applicationButtonText}>Next</Text>
           </TouchableOpacity>
-            
         </>
       ) : (
-        <Text style={styles.noDataText}>
+        <Text style={[styles.noDataText, { color: colors.text }]}>
           No visa information available for this country.
         </Text>
       )}
@@ -232,18 +234,15 @@ export default function VisaSelectionScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#25292e",
     padding: 20,
   },
   title: {
     fontSize: 22,
     fontWeight: "bold",
-    color: "#ffd33d",
     textAlign: "center",
     marginBottom: 20,
   },
   section: {
-    backgroundColor: "#fff",
     padding: 15,
     borderRadius: 10,
     marginBottom: 20,
@@ -252,33 +251,26 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "bold",
     marginBottom: 10,
-    color: "#333",
   },
   descriptionText: {
     fontSize: 16,
-    color: "#333",
     marginBottom: 10,
     lineHeight: 24,
   },
   dropdownButton: {
-    backgroundColor: "#F0F0F0",
     width: "100%",
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E0E0E0",
     marginBottom: 10,
   },
   dropdownButtonText: {
     fontSize: 16,
-    color: "#333",
   },
   dropdownList: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E0E0E0",
     maxHeight: 100,
     zIndex: 1000,
     elevation: 5,
@@ -287,11 +279,6 @@ const styles = StyleSheet.create({
   dropdownItem: {
     padding: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#E0E0E0",
-  },
-  dropdownItemText: {
-    fontSize: 16,
-    color: "#333",
   },
   dropdownButtonContent: {
     flexDirection: "row",
@@ -299,19 +286,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   descriptionBox: {
-    backgroundColor: "#F0F0F0",
     padding: 15,
     borderRadius: 8,
     marginBottom: 20,
   },
   applicationButton: {
-    backgroundColor: "#3498db",
-    padding: 15,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  applicationButtonGrey: {
-    backgroundColor: "#808080",
     padding: 15,
     borderRadius: 8,
     alignItems: "center",
@@ -325,7 +304,6 @@ const styles = StyleSheet.create({
     maxHeight: 100,
   },
   noDataText: {
-    color: "#fff",
     fontSize: 16,
     textAlign: "center",
   },

@@ -11,13 +11,17 @@ import { testLogin, isUserOnboarded } from "../services/authService";
 import { View, ActivityIndicator, LogBox } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { UserProvider } from "../context/UserContext";
+import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { lightTheme, darkTheme } from './theme/theme';
 
 // Suppress specific warnings
 LogBox.ignoreLogs([
   "Text strings must be rendered within a <Text> component",
 ]);
 
-export default function Layout() {
+function RootLayoutNav() {
+  const { isDarkMode } = useTheme();
+  const currentTheme = isDarkMode ? darkTheme : lightTheme;
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   useEffect(() => {
@@ -49,15 +53,16 @@ export default function Layout() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: currentTheme.background }}>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: "#25292E" },
-          headerTintColor: "#fff",
+          headerStyle: { backgroundColor: currentTheme.navigationBar },
+          headerTintColor: currentTheme.text,
           headerTitleAlign: "center",
           headerShadowVisible: false,
           headerBackTitle: "Back",
           headerBackButtonMenuEnabled: false,
+          contentStyle: { backgroundColor: currentTheme.background },
         }}
         initialRouteName="index"
       >
@@ -86,5 +91,13 @@ export default function Layout() {
         <Stack.Screen name="+not-found" />
       </Stack>
     </GestureHandlerRootView>
+  );
+}
+
+export default function Layout() {
+  return (
+    <ThemeProvider>
+      <RootLayoutNav />
+    </ThemeProvider>
   );
 }

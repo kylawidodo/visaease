@@ -221,7 +221,7 @@ export default function LocationPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#25292e",
+    backgroundColor: "#1A1A1A",
   },
   locationContainer: {
     flex: 1,
@@ -258,17 +258,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   map: {
-     width: "80%",
+    width: "80%",
     height: "60%",
     alignSelf: "center",
     borderRadius: 8,
     marginBottom: 10,
+    marginTop: 20,
   },
   addressBox: {
     backgroundColor: "rgba(255, 255, 255, 0.9)",
     padding: 10,
     borderRadius: 8,
     marginTop: 10,
+    width: "80%",
+    alignSelf: "center",
   },
   addressLabel: {
     fontWeight: "bold",
@@ -281,13 +284,21 @@ const styles = StyleSheet.create({
   refreshLocationButton: {
     position: "absolute",
     top: 10,
-    right: 10,
-    backgroundColor: "rgba(0, 122, 255, 0.8)",
+    right: 50,
+    backgroundColor: "rgba(0, 122, 255, 0.9)",
     width: 40,
     height: 40,
     borderRadius: 20,
     justifyContent: "center",
     alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
   dragInfoText: {
     color: "#fff",

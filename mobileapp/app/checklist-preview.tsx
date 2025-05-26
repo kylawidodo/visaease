@@ -26,6 +26,7 @@ import { visaChecklists } from "@/data/visaChecklists";
 import destinationCountries from "@/data/countries";
 import { checklist_steps_china_study } from "@/data/checklist_steps_china_study";
 import { StepCardProps } from "@/types/StepCardProps";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
 
 // Import all China visa checklists
 import { checklist_steps_indo_china } from "@/data/checklist_steps_china_tourist";
@@ -34,6 +35,7 @@ import { checklist_steps_china_exchange } from "@/data/checklist_steps_china_exc
 import { checklist_steps_china_work } from "@/data/checklist_steps_china_work";
 
 export default function ChecklistPreview() {
+  const { colors } = useAppTheme();
   const { country: countryParam, visaType: visaTypeParam } =
     useLocalSearchParams();
   const country = Array.isArray(countryParam) ? countryParam[0] : countryParam;
@@ -225,20 +227,20 @@ export default function ChecklistPreview() {
   // If visa is free for the user's passport country
   if (visaRequirement?.visaType === "Visa-Free") {
     return (
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>Visa-Free Entry to {country}</Text>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Good News!</Text>
-          <Text style={styles.stepText}>
+      <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Visa-Free Entry to {country}</Text>
+        <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Good News!</Text>
+          <Text style={[styles.stepText, { color: colors.text }]}>
             As a holder of a {passportCountry} passport, you are eligible for
             visa-free entry to {country}.
           </Text>
           {visaRequirement.stayDuration && (
-            <Text style={styles.stepText}>
+            <Text style={[styles.stepText, { color: colors.text }]}>
               You can stay for up to {visaRequirement.stayDuration} days.
             </Text>
           )}
-          <Text style={styles.stepText}>
+          <Text style={[styles.stepText, { color: colors.text }]}>
             No additional visa application is required. You're all set to
             travel!
           </Text>
@@ -248,67 +250,78 @@ export default function ChecklistPreview() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>
-        {visaType} Checklist for {country}
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: '#FFFFFF' }]}>
+        {country} - {visaType}
       </Text>
 
-      {generalSteps.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>General Steps</Text>
-          {generalSteps.map((step, index) => (
-            <View key={index} style={styles.stepItemContainer}>
-              <Text style={styles.stepNumber}>{index + 1}.</Text>
-              <Text style={styles.stepText}>{step.title}</Text>
-            </View>
-          ))}
-        </View>
-      )}
+      <View style={[styles.section, { backgroundColor: colors.card }]}>
+        <Text style={[styles.sectionTitle, { color: '#000000' }]}>General Steps</Text>
+        {generalSteps.map((step, index) => (
+          <View key={index} style={styles.stepContainer}>
+            <Text style={[styles.stepText, { color: '#000000' }]}>
+              {index + 1}. {step.title}
+            </Text>
+          </View>
+        ))}
+      </View>
 
-      {uploadSteps.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Documents to Upload</Text>
-          {uploadSteps.map((step, index) => (
-            <View key={index} style={styles.uploadItemContainer}>
-              <Text style={styles.uploadNumber}>{index + 1}.</Text>
-              <Text style={styles.uploadText}>{step.upload}</Text>
-            </View>
-          ))}
-        </View>
-      )}
+      <View style={[styles.section, { backgroundColor: colors.card }]}>
+        <Text style={[styles.sectionTitle, { color: '#000000' }]}>Documents to Upload</Text>
+        {uploadSteps.map((step, index) => (
+          <View key={index} style={styles.stepContainer}>
+            <Text style={[styles.stepText, { color: '#000000' }]}>
+              {index + 1}. {step.upload}
+            </Text>
+          </View>
+        ))}
+      </View>
 
       {existingApps.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Existing Applications</Text>
+        <View style={[styles.section, { backgroundColor: colors.card, marginBottom: 20 }]}>
+          <Text style={[styles.sectionTitle, { color: '#000000' }]}>Existing Applications</Text>
           {existingApps.map((app) => (
             <TouchableOpacity
               key={app.id}
               style={[
-                styles.appButton,
-                app.status === "Approved"
-                  ? styles.approved
-                  : app.status === "Denied"
-                  ? styles.denied
-                  : styles.inProgress,
+                styles.existingAppButton,
+                {
+                  backgroundColor:
+                    app.status === 'Approved'
+                      ? colors.success
+                      : app.status === 'Denied'
+                      ? colors.error
+                      : colors.warning,
+                },
               ]}
               onPress={() => {
                 router.push(`/checklist?applicationId=${app.id}`);
               }}
             >
-              <Text style={styles.appButtonText}>
-                {country} - {visaType} ({app.status})
+              <Text style={[styles.existingAppText, { color: '#000000' }]}>
+                {app.country} - {app.visaType}
+              </Text>
+              <Text style={[styles.existingAppStatus, { color: '#000000' }]}>
+                ({app.status})
               </Text>
             </TouchableOpacity>
           ))}
         </View>
       )}
 
-      {canStartNew && (
+      {!loading && existingApps.length === 0 && (
+        <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <Text style={[styles.sectionTitle, { color: '#000000' }]}>Existing Applications</Text>
+          <Text style={[styles.stepText, { color: '#000000' }]}>No existing applications found for this visa type.</Text>
+        </View>
+      )}
+
+      {!loading && (canStartNew || existingApps.length === 0) && (
         <TouchableOpacity
-          style={styles.saveButton}
+          style={[styles.startButton, { backgroundColor: colors.primary }]}
           onPress={startNewApplication}
         >
-          <Text style={styles.saveButtonText}>Start New Application</Text>
+          <Text style={[styles.startButtonText, { color: '#FFFFFF' }]}>Start New Application</Text>
         </TouchableOpacity>
       )}
     </ScrollView>
@@ -316,80 +329,77 @@ export default function ChecklistPreview() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, backgroundColor: "#25292e" },
+  container: {
+    flexGrow: 1,
+    padding: 20,
+    alignItems: 'center',
+  },
   title: {
-    fontSize: 22,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: 15,
-    color: "#fff",
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    textAlign: 'center',
   },
   section: {
-    backgroundColor: "#fff",
+    width: '100%',
     padding: 15,
     borderRadius: 10,
-    marginBottom: 20,
+    marginBottom: 15,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
-  sectionTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 10 },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 10,
+  },
+  stepContainer: {
+    marginBottom: 8,
+  },
   stepText: {
     fontSize: 16,
-    color: "#333",
-    flexShrink: 1,
+    lineHeight: 24,
   },
-  uploadItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  uploadNumber: {
-    fontSize: 16,
-    fontWeight: "bold",
-    marginRight: 5,
-    color: "#3498db",
-  },
-  uploadText: {
-    fontSize: 16,
-    color: "#333",
-    flexShrink: 1,
-  },
-  appButton: { padding: 10, borderRadius: 5, marginBottom: 10 },
-  appButtonText: {
-    fontSize: 16,
-    fontWeight: "bold",
-    textAlign: "center",
-    color: "#fff",
-  },
-  approved: { backgroundColor: "green" },
-  denied: { backgroundColor: "red" },
-  inProgress: { backgroundColor: "#3498db" },
-  saveButton: {
-    backgroundColor: "#007AFF",
+  startButton: {
+    width: '100%',
     padding: 15,
-    borderRadius: 8,
+    borderRadius: 10,
+    alignItems: 'center',
     marginTop: 20,
-    alignItems: "center",
   },
-  saveButtonText: { color: "#fff", fontSize: 16, fontWeight: "bold" },
+  startButtonText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
   loadingContainer: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  loadingText: { marginTop: 10, color: "#fff", fontSize: 16 },
-  stepNumber: {
+  loadingText: {
+    marginTop: 10,
     fontSize: 16,
-    fontWeight: "bold",
-    color: "#3498db",
-    marginRight: 5,
   },
-  stepItemContainer: {
+  existingAppButton: {
     flexDirection: 'row',
-    marginBottom: 10,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 8,
   },
-  uploadItemContainer: {
-    flexDirection: 'row',
-    alignItems: "center",
-    marginBottom: 10,
+  existingAppText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  existingAppStatus: {
+    fontSize: 14,
+    fontStyle: 'italic',
   },
 });

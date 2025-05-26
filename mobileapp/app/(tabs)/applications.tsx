@@ -8,8 +8,10 @@ import { Application } from "@/types/Application";
 import ApplicationCard from "../../components/ApplicationCard";
 import { Swipeable } from "react-native-gesture-handler";
 import { TouchableOpacity } from "react-native";
+import { useAppTheme } from "../hooks/useAppTheme";
 
 export default function ApplicationsScreen() {
+  const { colors } = useAppTheme();
   const router = useRouter();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,9 +72,9 @@ export default function ApplicationsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator color="#fff" size="large" />
-        <Text style={styles.loadingText}>Loading applications...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator color={colors.primary} size="large" />
+        <Text style={[styles.loadingText, { color: colors.text }]}>Loading applications...</Text>
       </View>
     );
   }
@@ -80,7 +82,10 @@ export default function ApplicationsScreen() {
   const renderApplication = ({ item }: { item: Application }) => (
     <Swipeable
       renderRightActions={() => (
-        <TouchableOpacity style={styles.deleteButton} onPress={() => handleDeleteApplication(item.id)}>
+        <TouchableOpacity 
+          style={[styles.deleteButton, { backgroundColor: colors.error }]} 
+          onPress={() => handleDeleteApplication(item.id)}
+        >
           <Text style={styles.deleteButtonText}>Delete</Text>
         </TouchableOpacity>
       )}
@@ -97,8 +102,8 @@ export default function ApplicationsScreen() {
   );
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.header}>Active Applications</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.header, { color: colors.text }]}>Active Applications</Text>
       {activeApps.length > 0 ? (
         <FlatList
           data={activeApps}
@@ -106,10 +111,10 @@ export default function ApplicationsScreen() {
           renderItem={renderApplication}
         />
       ) : (
-        <Text style={styles.noData}>No active applications</Text>
+        <Text style={[styles.noData, { color: colors.placeholder }]}>No active applications</Text>
       )}
 
-      <Text style={styles.header}>Past Applications</Text>
+      <Text style={[styles.header, { color: colors.text }]}>Past Applications</Text>
       {pastApps.length > 0 ? (
         <FlatList
           data={pastApps}
@@ -117,7 +122,7 @@ export default function ApplicationsScreen() {
           renderItem={renderApplication}
         />
       ) : (
-        <Text style={styles.noData}>No past applications</Text>
+        <Text style={[styles.noData, { color: colors.placeholder }]}>No past applications</Text>
       )}
     </View>
   );
@@ -126,34 +131,28 @@ export default function ApplicationsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#25292e",
     padding: 20,
   },
   header: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#fff",
     marginBottom: 10,
     marginTop: 10,
   },
   noData: {
     fontSize: 16,
-    color: "#aaa",
     textAlign: "center",
     marginVertical: 10,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: "#25292e",
     justifyContent: "center",
     alignItems: "center",
   },
   loadingText: {
-    color: "#fff",
     marginTop: 10,
   },
   deleteButton: {
-    backgroundColor: "red",
     justifyContent: "center",
     alignItems: "center",
     width: 100,
