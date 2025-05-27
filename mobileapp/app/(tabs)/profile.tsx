@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Alert,
   ScrollView,
+  Platform,
 } from "react-native";
 import { useRouter, useNavigation } from "expo-router";
 import { signOut } from "firebase/auth";
@@ -27,6 +28,7 @@ import { allCountries } from "../../data/allCountries";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { collection, getDocs } from "firebase/firestore";
 import { onSnapshot } from "firebase/firestore";
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 interface Country {
   name: string;
@@ -81,6 +83,8 @@ export default function ProfileScreen() {
     memberSince: null as Date | null,
     completionPercentage: 0
   });
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
 
   // Helper function to format date from ISO string to DD/MM/YYYY
   const formatDate = (dateStr: string): string => {
@@ -265,7 +269,7 @@ export default function ProfileScreen() {
             nationality: userData.nationality || "",
           });
           
-          // Check if the completion bar was previously dismissed at 100%
+          // Check if the completion bar was previously dismissed
           const dismissed = await AsyncStorage.getItem('profileCompletionDismissed');
 
           setProfileStats({
@@ -280,7 +284,6 @@ export default function ProfileScreen() {
           } else {
             setShowCompletion(false);
           }
-
         }
       } catch (error) {
         console.error("Error loading profile stats:", error);
@@ -290,7 +293,7 @@ export default function ProfileScreen() {
     // Call loadProfileStats when the component mounts or user changes
     loadProfileStats();
 
-    // Listen for changes in user data to potentially re-show the completion bar
+    // Listen for changes in user data
     const currentUser = getCurrentUser();
     if (!currentUser) return;
 
@@ -319,21 +322,16 @@ export default function ProfileScreen() {
           setShowCompletion(true);
           AsyncStorage.removeItem('profileCompletionDismissed');
         } else {
-           // If still 100%, check dismissed state
-           AsyncStorage.getItem('profileCompletionDismissed').then(dismissed => {
-              if(dismissed !== 'true'){
-                 setShowCompletion(true);
-              } else {
-                 setShowCompletion(false);
-              }
-           })
+          // If still 100%, check dismissed state
+          AsyncStorage.getItem('profileCompletionDismissed').then(dismissed => {
+            setShowCompletion(dismissed !== 'true');
+          });
         }
       }
     });
 
     return () => unsubscribe();
-
-  }, [user]); // Add user as a dependency to update when profile changes
+  }, [user]);
 
   // Function to handle text input change
   const handleChange = (
@@ -343,7 +341,7 @@ export default function ProfileScreen() {
     setUser((prevUser) => ({ ...prevUser, [field]: value }));
   };
 
-  // Update the saveProfileData function to handle showing/hiding completion
+  // Update the saveProfileData function to remove automatic dismissal
   const saveProfileData = async () => {
     const currentUser = getCurrentUser();
 
@@ -375,17 +373,6 @@ export default function ProfileScreen() {
         completionPercentage: completion,
         lastUpdated: new Date()
       }));
-
-      // After saving, check completion and potentially hide/show bar
-      if (completion === 100) {
-        // If profile is 100% complete after saving, save dismissed state
-        await AsyncStorage.setItem('profileCompletionDismissed', 'true');
-        setShowCompletion(false);
-      } else {
-        // If profile is not 100%, ensure bar is shown
-        await AsyncStorage.removeItem('profileCompletionDismissed');
-        setShowCompletion(true);
-      }
 
       console.log("✅ Profile data saved successfully");
       Alert.alert("Success", "Profile information updated");
@@ -587,9 +574,21 @@ export default function ProfileScreen() {
     return (completedFields / totalFields) * 100;
   };
 
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(false);
+    if (selectedDate) {
+      setSelectedDate(selectedDate);
+      handleChange("dateOfBirth", selectedDate.toISOString());
+    }
+  };
+
   if (isLoading) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background, justifyContent: "center" }]}>
+      <View style={[styles.container, { 
+        backgroundColor: colors.background, 
+        justifyContent: "center",
+        alignItems: "center"
+      }]}>
         <Text style={{ color: colors.text }}>Loading profile data...</Text>
       </View>
     );
@@ -715,16 +714,31 @@ export default function ProfileScreen() {
         <View style={styles.infoField}>
           <Text style={[styles.boldText, { color: '#1A1A1A' }]}>Date of Birth:</Text>
           {isEditing ? (
-            <TextInput
-              style={[styles.input, { 
-                backgroundColor: '#FFFFFF',
-                color: '#1A1A1A',
-                borderColor: colors.border
-              }]}
-              value={formatDate(user.dateOfBirth)}
-              onChangeText={(text) => handleChange("dateOfBirth", text)}
-              placeholder="DD/MM/YYYY"
-            />
+            <View style={styles.datePickerContainer}>
+              <TouchableOpacity
+                style={[styles.datePickerButton, { 
+                  backgroundColor: '#FFFFFF',
+                  borderColor: colors.border
+                }]}
+                onPress={() => setShowDatePicker(true)}
+              >
+                <Text style={[styles.datePickerText, { color: '#1A1A1A' }]}>
+                  {formatDate(user.dateOfBirth) || "Select Date"}
+                </Text>
+              </TouchableOpacity>
+              {showDatePicker && (
+                <View style={styles.datePickerWrapper}>
+                  <DateTimePicker
+                    value={selectedDate}
+                    mode="date"
+                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                    onChange={handleDateChange}
+                    maximumDate={new Date()}
+                    minimumDate={new Date(1900, 0, 1)}
+                  />
+                </View>
+              )}
+            </View>
           ) : (
             <Text style={[styles.infoText, { color: '#1A1A1A' }]}>
               {formatDate(user.dateOfBirth)}
@@ -804,7 +818,8 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 style={[styles.locationInputEdited, { 
                   backgroundColor: '#FFFFFF',
-                  borderColor: colors.border
+                  borderColor: colors.border,
+                  width: '100%'
                 }]}
                 onPress={() => router.push("/location")}
                 activeOpacity={0.7}
@@ -1044,10 +1059,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   locationInputContainer: {
-    flexDirection: "column",
-    alignItems: "flex-end",
-    flex: 1,
-    marginLeft: 10,
+    width: "50%",
   },
   locationInputEdited: {
     flexDirection: "row",
@@ -1058,7 +1070,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     minHeight: 36,
     justifyContent: "space-between",
-    width: "100%",
   },
   locationInputTextEdited: {
     fontSize: 14,
@@ -1154,5 +1165,37 @@ const styles = StyleSheet.create({
   dismissButtonText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  datePickerContainer: {
+    width: "50%",
+    position: 'relative',
+  },
+  datePickerButton: {
+    width: "100%",
+    borderRadius: 6,
+    padding: 8,
+    borderWidth: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  datePickerText: {
+    fontSize: 14,
+    textAlign: 'left',
+  },
+  datePickerWrapper: {
+    position: 'absolute',
+    top: '100%',
+    right: 0,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    padding: 8,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+    zIndex: 1000,
   },
 });

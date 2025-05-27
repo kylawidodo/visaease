@@ -64,21 +64,21 @@ function RootLayoutNav() {
           options={{ title: "Settings" }}
         />
         <Stack.Screen
-          name="legal/help-center"
+          name="legal/help-center/index"
           options={{
             headerTitle: "",
             headerBackTitle: "Back",
           }}
         />
         <Stack.Screen
-          name="legal/privacy-policy"
+          name="legal/privacy-policy/index"
           options={{
             headerTitle: "",
             headerBackTitle: "Back",
           }}
         />
         <Stack.Screen
-          name="legal/terms-of-service"
+          name="legal/terms-of-service/index"
           options={{
             headerTitle: "",
             headerBackTitle: "Back",
