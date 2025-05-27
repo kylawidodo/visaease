@@ -126,4 +126,11 @@ export const darkTheme = {
   focusRing: 'rgba(96, 165, 250, 0.5)',
   selection: 'rgba(96, 165, 250, 0.1)',
   highlight: 'rgba(96, 165, 250, 0.05)',
-}; 
+};
+
+const theme = {
+  lightTheme,
+  darkTheme
+};
+
+export default theme; 
