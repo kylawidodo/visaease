@@ -16,7 +16,7 @@ import { useRouter } from "expo-router";
 import { auth } from "../services/firebaseConfig";
 import { signOut, deleteUser, updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { getCurrentUser } from "../services/authService";
-import { MaterialIcons, Ionicons, Feather } from "@expo/vector-icons";
+import { MaterialIcons, Ionicons, Feather, AntDesign } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { useTheme } from "./context/ThemeContext";
@@ -173,18 +173,6 @@ export default function SettingsScreen() {
   };
 
   const user = getCurrentUser();
-
-  const openPrivacyPolicy = () => {
-    Linking.openURL("https://your-privacy-policy-url.com");
-  };
-
-  const openTermsOfService = () => {
-    Linking.openURL("https://your-terms-of-service-url.com");
-  };
-
-  const openHelpCenter = () => {
-    Linking.openURL("https://your-help-center-url.com");
-  };
 
   const styles = StyleSheet.create({
     container: {
@@ -376,6 +364,19 @@ export default function SettingsScreen() {
       color: "#666",
       marginTop: 4,
     },
+    menuItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      padding: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: "#f0f0f0",
+    },
+    menuItemText: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: "#333",
+    },
   });
 
   return (
@@ -521,17 +522,28 @@ export default function SettingsScreen() {
             <Text style={styles.sectionTitle}>Support & Legal</Text>
           </View>
           <View style={styles.supportContainer}>
-            <TouchableOpacity style={styles.supportItem} onPress={openHelpCenter}>
-              <Ionicons name="help-buoy-outline" size={24} color="#3498db" />
-              <Text style={styles.supportText}>Help Center</Text>
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => router.push("/help-center")}
+            >
+              <Text style={styles.menuItemText}>Help & Support</Text>
+              <AntDesign name="right" size={16} color={currentTheme.text} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.supportItem} onPress={openPrivacyPolicy}>
-              <Ionicons name="shield-checkmark-outline" size={24} color="#3498db" />
-              <Text style={styles.supportText}>Privacy Policy</Text>
+
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => router.push("/privacy-policy")}
+            >
+              <Text style={styles.menuItemText}>Privacy Policy</Text>
+              <AntDesign name="right" size={16} color={currentTheme.text} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.supportItem} onPress={openTermsOfService}>
-              <Ionicons name="document-text-outline" size={24} color="#3498db" />
-              <Text style={styles.supportText}>Terms of Service</Text>
+
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => router.push("/terms-of-service")}
+            >
+              <Text style={styles.menuItemText}>Terms of Service</Text>
+              <AntDesign name="right" size={16} color={currentTheme.text} />
             </TouchableOpacity>
           </View>
         </View>
