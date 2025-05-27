@@ -524,7 +524,7 @@ export default function SettingsScreen() {
           <View style={styles.supportContainer}>
             <TouchableOpacity
               style={styles.menuItem}
-              onPress={() => router.push("/help-center")}
+              onPress={() => router.push("/legal/help-center")}
             >
               <Text style={styles.menuItemText}>Help & Support</Text>
               <AntDesign name="right" size={16} color={currentTheme.text} />
@@ -532,7 +532,7 @@ export default function SettingsScreen() {
 
             <TouchableOpacity
               style={styles.menuItem}
-              onPress={() => router.push("/privacy-policy")}
+              onPress={() => router.push("/legal/privacy-policy")}
             >
               <Text style={styles.menuItemText}>Privacy Policy</Text>
               <AntDesign name="right" size={16} color={currentTheme.text} />
@@ -540,7 +540,7 @@ export default function SettingsScreen() {
 
             <TouchableOpacity
               style={styles.menuItem}
-              onPress={() => router.push("/terms-of-service")}
+              onPress={() => router.push("/legal/terms-of-service")}
             >
               <Text style={styles.menuItemText}>Terms of Service</Text>
               <AntDesign name="right" size={16} color={currentTheme.text} />

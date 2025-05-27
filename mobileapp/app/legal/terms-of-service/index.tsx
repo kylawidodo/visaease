@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { useTheme } from './context/ThemeContext';
-import { lightTheme, darkTheme } from './theme/theme';
+import { useTheme } from "../../context/ThemeContext";
+import { lightTheme, darkTheme } from "../../theme/theme";
 
 export default function TermsOfService() {
   const { isDarkMode } = useTheme();

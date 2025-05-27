@@ -9,4 +9,6 @@ export const useAppTheme = () => {
     colors,
     isDarkMode,
   };
-}; 
+};
+
+export default useAppTheme; 
