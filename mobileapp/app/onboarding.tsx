@@ -74,6 +74,8 @@ export default function OnboardingPage() {
   const [show, setShow] = useState(false);
   const [skippedMRZ, setSkippedMRZ] = useState(Platform.OS === "ios" ? false : true)
 
+  const [tempDate, setTempDate] = useState<Date | null>(null);
+
   useEffect(() => {
     setName(`${firstname} ${lastname}`.trim());
   }, [firstname, lastname]);
@@ -199,10 +201,23 @@ export default function OnboardingPage() {
   };
 
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    setShow(false);
-    if (selectedDate) {
-      setDob(selectedDate);
+    if (Platform.OS === 'ios') {
+      if (selectedDate) {
+        setTempDate(selectedDate);
+      }
+    } else {
+      setShow(false);
+      if (selectedDate) {
+        setDob(selectedDate);
+      }
     }
+  };
+
+  const handleDateConfirm = () => {
+    if (tempDate) {
+      setDob(tempDate);
+    }
+    setShow(false);
   };
 
   const canProceedToNextStep = () => {
@@ -286,7 +301,9 @@ export default function OnboardingPage() {
       // Step 1: Set the name and date of birth from the MRZ data
       setFirstname(parsedData.first_name);
       setLastname(parsedData.last_name);
-      setDob(new Date(parsedData.date_of_birth));
+      const mrzDate = new Date(parsedData.date_of_birth);
+      setDob(mrzDate);
+      setTempDate(mrzDate); // Also set the tempDate for consistency
 
       // Step 2: Set passport info
       if (parsedData.type === "TD3") {
@@ -492,20 +509,34 @@ export default function OnboardingPage() {
                         </Text>
                       </TouchableOpacity>
                       {show ? (
-                        <View
-                          style={
-                            Platform.OS === "ios" ? styles.datepicker : null
-                          }
-                        >
+                        <View style={Platform.OS === "ios" ? styles.datepicker : null}>
                           <DateTimePicker
                             testID="dateTimePicker"
-                            value={dob ?? new Date()}
+                            value={tempDate ?? dob ?? new Date()}
                             mode={mode}
-                            display={
-                              Platform.OS === "ios" ? "inline" : "default"
-                            } // Optional: cleaner look
+                            display={Platform.OS === "ios" ? "spinner" : "default"}
                             onChange={onDateChange}
+                            textColor="#000000"
+                            style={{ backgroundColor: '#FFFFFF' }}
+                            maximumDate={new Date()}
+                            minimumDate={new Date(1900, 0, 1)}
                           />
+                          {Platform.OS === 'ios' && (
+                            <View style={styles.datePickerButtons}>
+                              <TouchableOpacity 
+                                style={styles.datePickerButton} 
+                                onPress={() => setShow(false)}
+                              >
+                                <Text style={styles.datePickerButtonText}>Cancel</Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity 
+                                style={[styles.datePickerButton, styles.datePickerButtonPrimary]} 
+                                onPress={handleDateConfirm}
+                              >
+                                <Text style={[styles.datePickerButtonText, styles.datePickerButtonTextPrimary]}>Done</Text>
+                              </TouchableOpacity>
+                            </View>
+                          )}
                         </View>
                       ) : null}
                     </View>
@@ -889,6 +920,41 @@ const styles = StyleSheet.create({
     marginTop: 10,
     flexDirection: "column",
     justifyContent: "center",
+    backgroundColor: '#FFFFFF',
+    padding: 10,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  datePickerButtons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#E0E0E0',
+    marginTop: 10,
+  },
+  datePickerButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    marginLeft: 10,
+    borderRadius: 5,
+  },
+  datePickerButtonPrimary: {
+    backgroundColor: '#007AFF',
+  },
+  datePickerButtonText: {
+    fontSize: 16,
+    color: '#666',
+  },
+  datePickerButtonTextPrimary: {
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
   safeContainer: {
     flex: 1,

@@ -19,7 +19,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ao",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -28,7 +29,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "bb",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 180 }
+      "United States": { visaType: "Visa-Free", stayDuration: 180 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 180 }
     }
   },
   {
@@ -37,7 +39,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "by",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -46,7 +49,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "br",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -55,7 +59,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "bn",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 14 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -64,7 +69,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "kh",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 30 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 30 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 30 }
     }
   },
   {
@@ -73,7 +79,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cl",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -82,7 +89,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "co",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -91,7 +99,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "dm",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 21 },
-      "United States": { visaType: "Visa-Free", stayDuration: 180 }
+      "United States": { visaType: "Visa-Free", stayDuration: 180 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 180 }
     }
   },
   {
@@ -100,7 +109,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ec",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -109,7 +119,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "fj",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 120 },
-      "United States": { visaType: "Visa-Free", stayDuration: 120 }
+      "United States": { visaType: "Visa-Free", stayDuration: 120 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 120 }
     }
   },
   {
@@ -118,7 +129,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "gm",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 90 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -127,7 +139,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "gy",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -136,7 +149,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ht",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -145,7 +159,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "hk",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -154,7 +169,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ir",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 15 },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -163,7 +179,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "kz",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -172,7 +189,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ki",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -181,7 +199,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "la",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 30 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 30 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 30 }
     }
   },
   {
@@ -190,7 +209,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "mo",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -199,7 +219,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "my",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -208,7 +229,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ml",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -217,7 +239,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "fm",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -226,7 +249,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ma",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -235,7 +259,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "mm",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 14 },
-      "United States": { visaType: "eVisa", stayDuration: 28 }
+      "United States": { visaType: "eVisa", stayDuration: 28 },
+      "Canada": { visaType: "eVisa", stayDuration: 28 }
     }
   },
   {
@@ -244,7 +269,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "na",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -253,7 +279,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ps",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -262,7 +289,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "pe",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 180 },
-      "United States": { visaType: "Visa-Free", stayDuration: 183 }
+      "United States": { visaType: "Visa-Free", stayDuration: 183 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 183 }
     }
   },
   {
@@ -271,7 +299,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ph",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -280,7 +309,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "rw",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 30 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 30 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 30 }
     }
   },
   {
@@ -289,7 +319,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "kn",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -298,7 +329,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "rs",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -307,7 +339,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "sg",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -316,7 +349,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "vc",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -325,7 +359,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "sr",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -334,7 +369,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "tj",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 45 }
+      "United States": { visaType: "Visa-Free", stayDuration: 45 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 45 }
     }
   },
   {
@@ -343,7 +379,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "th",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 60 },
-      "United States": { visaType: "Visa-Free", stayDuration: 60 }
+      "United States": { visaType: "Visa-Free", stayDuration: 60 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 60 }
     }
   },
   {
@@ -352,7 +389,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "tl",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 30 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 30 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 30 }
     }
   },
   {
@@ -361,7 +399,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "tn",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -370,7 +409,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "tr",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -379,7 +419,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "uz",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "eVisa", stayDuration: 30 }
+      "United States": { visaType: "eVisa", stayDuration: 30 },
+      "Canada": { visaType: "eVisa", stayDuration: 30 }
     }
   },
   {
@@ -388,7 +429,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ve",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 90 },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -397,7 +439,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "vn",
     visaRequirements: {
       "Indonesia": { visaType: "Visa-Free", stayDuration: 30 },
-      "United States": { visaType: "eVisa", stayDuration: 30 }
+      "United States": { visaType: "eVisa", stayDuration: 30 },
+      "Canada": { visaType: "eVisa", stayDuration: 30 }
     }
   },
   {
@@ -406,7 +449,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "am",
     visaRequirements: {
       "Indonesia": { visaType: "Visa on Arrival", stayDuration: 120 },
-      "United States": { visaType: "Visa-Free", stayDuration: 180 }
+      "United States": { visaType: "Visa-Free", stayDuration: 180 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 180 }
     }
   },
   {
@@ -415,7 +459,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "az",
     visaRequirements: {
       "Indonesia": { visaType: "Visa on Arrival", stayDuration: 30 },
-      "United States": { visaType: "eVisa", stayDuration: 30 }
+      "United States": { visaType: "eVisa", stayDuration: 30 },
+      "Canada": { visaType: "eVisa", stayDuration: 30 }
     }
   },
   {
@@ -424,7 +469,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "bd",
     visaRequirements: {
       "Indonesia": { visaType: "Visa on Arrival", stayDuration: 30 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 30 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 30 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 30 }
     }
   },
   {
@@ -433,7 +479,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "bo",
     visaRequirements: {
       "Indonesia": { visaType: "Visa on Arrival", stayDuration: 90 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 90 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 90 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 90 }
     }
   },
   {
@@ -442,7 +489,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "bi",
     visaRequirements: {
       "Indonesia": { visaType: "Visa on Arrival", stayDuration: 30 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 30 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 30 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 30 }
     }
   },
   {
@@ -451,7 +499,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cv",
     visaRequirements: {
       "Indonesia": { visaType: "Visa on Arrival" },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 30 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 30 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 30 }
     }
   },
   {
@@ -460,7 +509,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "km",
     visaRequirements: {
       "Indonesia": { visaType: "Visa on Arrival", stayDuration: 45 },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 45 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 45 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 45 }
     }
   },
   {
@@ -469,7 +519,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cd",
     visaRequirements: {
       "Indonesia": { visaType: "eVisa", stayDuration: 90 },
-      "United States": { visaType: "eVisa", stayDuration: 90 }
+      "United States": { visaType: "eVisa", stayDuration: 90 },
+      "Canada": { visaType: "eVisa", stayDuration: 90 }
     }
   },
   {
@@ -478,7 +529,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "nl",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -487,7 +539,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "fr",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -496,7 +549,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "af",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -505,7 +559,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "dz",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -514,7 +569,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "as",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 0 }
+      "United States": { visaType: "Visa-Free", stayDuration: 0 },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -523,7 +579,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ad",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -532,7 +589,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ai",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -541,7 +599,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ar",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -550,7 +609,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "aw",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -559,7 +619,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "at",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -568,7 +629,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "be",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -577,7 +639,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "bz",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -586,7 +649,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ba",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -595,7 +659,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "bg",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -604,7 +669,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ky",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -613,7 +679,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cf",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -622,7 +689,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "td",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -631,7 +699,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cn",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -640,7 +709,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cg",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -649,7 +719,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cr",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -658,7 +729,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "hr",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -667,7 +739,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cu",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -676,7 +749,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cw",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -685,7 +759,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cy",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -694,7 +769,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "cz",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -703,7 +779,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "dk",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -712,7 +789,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "do",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -721,7 +799,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "eg",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa on Arrival", stayDuration: 30 }
+      "United States": { visaType: "Visa on Arrival", stayDuration: 30 },
+      "Canada": { visaType: "Visa on Arrival", stayDuration: 30 }
     }
   },
   {
@@ -730,7 +809,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "er",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa Required" }
+      "United States": { visaType: "Visa Required" },
+      "Canada": { visaType: "Visa Required" }
     }
   },
   {
@@ -739,7 +819,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "ee",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -748,7 +829,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "sz",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -757,7 +839,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "fk",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 30 }
+      "United States": { visaType: "Visa-Free", stayDuration: 30 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 30 }
     }
   },
   {
@@ -766,7 +849,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "fo",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   },
   {
@@ -775,7 +859,8 @@ const destinationCountries: DestinationCountry[] = [
     isoCode: "fi",
     visaRequirements: {
       "Indonesia": { visaType: "Visa Required" },
-      "United States": { visaType: "Visa-Free", stayDuration: 90 }
+      "United States": { visaType: "Visa-Free", stayDuration: 90 },
+      "Canada": { visaType: "Visa-Free", stayDuration: 90 }
     }
   }
 ];
