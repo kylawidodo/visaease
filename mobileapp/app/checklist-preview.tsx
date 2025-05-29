@@ -289,8 +289,9 @@ export default function ChecklistPreview() {
         </Text>
         {generalSteps.map((step, index) => (
           <View key={index} style={styles.stepContainer}>
+            <Text style={[styles.uploadNumber]}>{index + 1}</Text>
             <Text style={[styles.stepText, { color: "#000000" }]}>
-              {index + 1}. {step.title}
+              {step.title}
             </Text>
           </View>
         ))}
@@ -302,8 +303,9 @@ export default function ChecklistPreview() {
         </Text>
         {uploadSteps.map((step, index) => (
           <View key={index} style={styles.stepContainer}>
+            <Text style={[styles.uploadNumber]}>{index + 1}</Text>
             <Text style={[styles.stepText, { color: "#000000" }]}>
-              {index + 1}. {step.upload}
+              {step.upload}
             </Text>
           </View>
         ))}
@@ -405,6 +407,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   stepContainer: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "flex-start",
     marginBottom: 8,
   },
   stepText: {
@@ -451,5 +456,11 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
     flex: 3,
     textAlign: "right",
+  },
+  uploadNumber: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#007AFF",
+    marginRight: 8,
   },
 });
