@@ -6,7 +6,7 @@ export const checklist_steps_indo_neth_orange_carpet: StepCardProps[] = [
     title: "Complete and Sign Schengen Visa Application Form",
     subtitle:
       "Bring the original completed and signed Schengen visa application form along with your other documents.",
-    upload: "Schengen Visa Application Form",
+    upload: "schengen_visa_form",
     visible: true,
   },
   {
@@ -18,7 +18,7 @@ export const checklist_steps_indo_neth_orange_carpet: StepCardProps[] = [
       "- At least 2 empty visa pages\n" +
       "- Valid for at least 3 months after leaving the Schengen area\n" +
       "- Must bear your signature",
-    upload: "Passport",
+    upload: "passport",
     visible: true,
   },
   {
@@ -31,7 +31,7 @@ export const checklist_steps_indo_neth_orange_carpet: StepCardProps[] = [
       "- Size 3.5cm x 4.5cm\n" +
       "- White or light-coloured background\n\n" +
       "If applying through an external service provider, a digital photo will be taken at your appointment, so no need to submit a photo.",
-    upload: "Passport Photo",
+    upload: "passport_photo",
     visible: true,
   },
   {
@@ -44,7 +44,7 @@ export const checklist_steps_indo_neth_orange_carpet: StepCardProps[] = [
       "- Visa\n" +
       "- Work permit\n\n" +
       "If you are not resident where you apply, provide explanation why you cannot apply in your country of residence.",
-    upload: "Proof of Legal Residence",
+    upload: "residenceProof",
     visible: true,
   },
   {
@@ -58,7 +58,7 @@ export const checklist_steps_indo_neth_orange_carpet: StepCardProps[] = [
       "- Dates of your visit\n" +
       "- Reason for your visit\n\n" +
       "Letter must be signed by an authorized contact person of the company's Orange Carpet Visa Facility.",
-    upload: "Employer Invitation Letter",
+    upload: "employer_invitation_letter",
     visible: true,
   },
   {
@@ -69,7 +69,7 @@ export const checklist_steps_indo_neth_orange_carpet: StepCardProps[] = [
       "- Your personal details\n" +
       "- Dates of your visit\n" +
       "- Reason for your visit",
-    upload: "Dutch Company Invitation Letter",
+    upload: "dutch_company_invitation_letter",
     visible: true,
   },
   {
@@ -80,7 +80,7 @@ export const checklist_steps_indo_neth_orange_carpet: StepCardProps[] = [
       "- Covers all Schengen countries for the whole duration of your stay\n" +
       "- Covers at least €30,000 in medical expenses (hospital care, emergency treatment, repatriation including in case of death)\n\n" +
       "*Note: Holders of diplomatic passports do not need to submit proof of travel insurance.",
-    upload: "Travel Medical Insurance",
+    upload: "health_insurance",
     visible: true,
   },
   {
