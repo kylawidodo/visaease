@@ -30,6 +30,7 @@ import MRZScanner, {
   MRZSuccessModal,
 } from "../components/MRZScanner";
 import { MRZData, parseMRZ } from "@/components/MRZParser";
+import { useAppTheme } from "./hooks/useAppTheme";
 
 interface Country {
   name: string;
@@ -39,6 +40,7 @@ type MRZScannerResult = string | null;
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { colors } = useAppTheme();
 
   const [step, setStep] = useState(Platform.OS === "ios" ? 0 : 1);
   const [firstStep, setFirstStep] = useState(Platform.OS === "ios" ? 0 : 1);
@@ -374,6 +376,254 @@ export default function OnboardingPage() {
     }
   };
 
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      width: "100%",
+      backgroundColor: colors.background,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 10,
+      width: "100%",
+    },
+    headerTitle: {
+      fontSize: 22,
+      fontWeight: "bold",
+      textAlign: "center",
+      color: colors.text,
+    },
+    main: {
+      flex: 1,
+      padding: 15,
+    },
+    label: {
+      fontSize: 18,
+      fontWeight: "600",
+      marginBottom: 10,
+      color: colors.text,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingVertical: 12,
+      paddingHorizontal: 15,
+      fontSize: 16,
+      marginBottom: 15,
+      color: colors.text,
+    },
+    disabledInput: {
+      backgroundColor: colors.inputBackground,
+    },
+    dropdownButton: {
+      backgroundColor: colors.inputBackground,
+      width: "100%",
+      paddingVertical: 12,
+      paddingHorizontal: 15,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: 10,
+    },
+    disabledDropdown: {
+      backgroundColor: colors.inputBackground,
+    },
+    dropdownButtonText: {
+      fontSize: 16,
+      color: colors.text,
+    },
+    dropdownButtonContent: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    dropdownList: {
+      position: "relative",
+      width: "100%",
+      backgroundColor: colors.card,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      maxHeight: 250,
+      zIndex: 1000,
+    },
+    scrollView: {
+      maxHeight: 250,
+    },
+    dropdownItem: {
+      padding: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: "#E5E5E5",
+    },
+    dropdownItemText: {
+      fontSize: 16,
+      color: "#000000",
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    footer: {
+      flexDirection: "row",
+      justifyContent: "center",
+      marginBottom: 15,
+    },
+    button: {
+      backgroundColor: colors.primary,
+      paddingVertical: 15,
+      paddingHorizontal: 30,
+      borderRadius: 5,
+      shadowColor: colors.shadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.25,
+      shadowRadius: 3.84,
+      elevation: 5,
+      alignItems: "center",
+      justifyContent: "center",
+      minWidth: 120,
+    },
+    buttonText: {
+      fontSize: 16,
+      color: "#FFFFFF",
+      fontWeight: "bold",
+      textAlign: "center",
+    },
+    disabledButton: {
+      backgroundColor: colors.disabled,
+    },
+    loadingButton: {
+      backgroundColor: colors.disabled,
+    },
+    skipButton: {
+      zIndex: 10,
+    },
+    skipText: {
+      color: colors.primary,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    locationContainer: {
+      flex: 1,
+    },
+    locationPromptContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    locationPromptText: {
+      fontSize: 16,
+      color: colors.text,
+      textAlign: "center",
+      marginBottom: 20,
+    },
+    locationButton: {
+      backgroundColor: colors.primary,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+      borderRadius: 8,
+    },
+    locationButtonText: {
+      color: "#FFFFFF",
+      fontSize: 16,
+      fontWeight: "600",
+      marginLeft: 8,
+    },
+    mapContainer: {
+      flex: 1,
+      position: "relative",
+    },
+    map: {
+      width: "100%",
+      height: "75%",
+      borderRadius: 8,
+      marginBottom: 10,
+    },
+    addressBox: {
+      backgroundColor: colors.card,
+      padding: 10,
+      borderRadius: 8,
+      marginTop: 10,
+    },
+    addressLabel: {
+      fontWeight: "bold",
+      fontSize: 14,
+      marginBottom: 4,
+      color: "#000000",
+    },
+    addressText: {
+      fontSize: 16,
+      color: "#000000",
+    },
+    refreshLocationButton: {
+      position: "absolute",
+      top: 10,
+      right: 10,
+      backgroundColor: colors.primary,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    dragInfoText: {
+      color: colors.text,
+      textAlign: "center",
+      marginTop: 10,
+      fontStyle: "italic",
+    },
+    datepicker: {
+      borderRadius: 8,
+      borderWidth: 1,
+      marginTop: 10,
+      flexDirection: "column",
+      justifyContent: "center",
+      backgroundColor: colors.card,
+      padding: 10,
+      shadowColor: colors.shadow,
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.25,
+      shadowRadius: 3.84,
+      elevation: 5,
+    },
+    datePickerButtons: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      marginTop: 10,
+    },
+    datePickerButton: {
+      paddingHorizontal: 20,
+      paddingVertical: 8,
+      marginLeft: 10,
+      borderRadius: 5,
+    },
+    datePickerButtonPrimary: {
+      backgroundColor: colors.primary,
+    },
+    datePickerButtonText: {
+      fontSize: 16,
+      color: colors.textSecondary,
+    },
+    datePickerButtonTextPrimary: {
+      color: colors.textInverted,
+      fontWeight: '600',
+    },
+    safeContainer: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: 15,
+    },
+  });
+
   return (
     <SafeAreaView style={styles.safeContainer}>
       <KeyboardAvoidingView
@@ -408,7 +658,7 @@ export default function OnboardingPage() {
                 }}
               >
                 <Text style={styles.skipText}>
-                  {step < 3 ? "Skip" : "Finish"}
+                  {"Skip"}
                 </Text>
               </TouchableOpacity>
             ) : (
@@ -561,12 +811,12 @@ export default function OnboardingPage() {
                         <AntDesign
                           name={isPassportDropdownOpen ? "up" : "down"}
                           size={16}
-                          color="#333"
+                          color={colors.text}
                         />
                       </View>
                     </TouchableOpacity>
                     {isPassportDropdownOpen && (
-                      <View style={[styles.dropdownList, { top: 123 }]}>
+                      <View style={styles.dropdownList}>
                         <ScrollView style={styles.scrollView}>
                           {allCountries.map((country, index) => (
                             <TouchableOpacity
@@ -580,6 +830,7 @@ export default function OnboardingPage() {
                                 <CountryFlag
                                   isoCode={country.isoCode2}
                                   size={13}
+                                  style={{ marginRight: 10 }}
                                 />
                                 {" " + country.name}
                               </Text>
@@ -627,7 +878,7 @@ export default function OnboardingPage() {
                               <MaterialIcons
                                 name="my-location"
                                 size={22}
-                                color="#fff"
+                                color={colors.text}
                               />
                               <Text style={styles.locationButtonText}>
                                 Get My Location
@@ -679,7 +930,7 @@ export default function OnboardingPage() {
                             <MaterialIcons
                               name="refresh"
                               size={24}
-                              color="#fff"
+                              color={colors.text}
                             />
                           )}
                         </TouchableOpacity>
@@ -716,249 +967,3 @@ export default function OnboardingPage() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    width: "100%",
-    backgroundColor: "#25292e",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10,
-    width: "100%",
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: "bold",
-    textAlign: "center",
-    color: "#fff",
-  },
-  main: {
-    flex: 1,
-    padding: 15,
-  },
-  label: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: 10,
-    color: "#fff",
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#d3d3d3",
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 15,
-    fontSize: 16,
-    marginBottom: 15,
-    color: "#000",
-  },
-  disabledInput: {
-    backgroundColor: "#F5F5F5",
-  },
-  dropdownButton: {
-    backgroundColor: "#F0F0F0",
-    width: "100%",
-    padding: 15,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    marginBottom: 10,
-  },
-  disabledDropdown: {
-    backgroundColor: "#EDEDED",
-  },
-  dropdownButtonText: {
-    fontSize: 16,
-    color: "#333",
-  },
-  dropdownButtonContent: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  dropdownList: {
-    position: "absolute",
-    width: "100%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    maxHeight: 200,
-    zIndex: 1000,
-  },
-  scrollView: {
-    maxHeight: 200,
-  },
-  dropdownItem: {
-    padding: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E0E0E0",
-  },
-  dropdownItemText: {
-    fontSize: 17,
-    color: "#333",
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  footer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginBottom: 15,
-  },
-  button: {
-    backgroundColor: "#007AFF",
-    paddingVertical: 15,
-    paddingHorizontal: 30,
-    borderRadius: 5,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-    alignItems: "center",
-    justifyContent: "center",
-    minWidth: 120,
-  },
-  buttonText: {
-    fontSize: 16,
-    color: "#000000",
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  disabledButton: {
-    backgroundColor: "#808080",
-  },
-  loadingButton: {
-    backgroundColor: "#A0A0A0",
-  },
-  skipButton: {
-    zIndex: 10,
-  },
-  skipText: {
-    color: "#007AFF",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  // Location specific styles
-  locationContainer: {
-    flex: 1,
-  },
-  locationPromptContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  locationPromptText: {
-    fontSize: 16,
-    color: "#fff",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-  locationButton: {
-    backgroundColor: "#007AFF",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-  },
-  locationButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-    marginLeft: 8,
-  },
-  mapContainer: {
-    flex: 1,
-    position: "relative",
-  },
-  map: {
-    width: "100%",
-    height: "75%",
-    borderRadius: 8,
-    marginBottom: 10,
-  },
-  addressBox: {
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    padding: 10,
-    borderRadius: 8,
-    marginTop: 10,
-  },
-  addressLabel: {
-    fontWeight: "bold",
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  addressText: {
-    fontSize: 16,
-  },
-  refreshLocationButton: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    backgroundColor: "rgba(0, 122, 255, 0.8)",
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  dragInfoText: {
-    color: "#fff",
-    textAlign: "center",
-    marginTop: 10,
-    fontStyle: "italic",
-  },
-  datepicker: {
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: 10,
-    flexDirection: "column",
-    justifyContent: "center",
-    backgroundColor: '#FFFFFF',
-    padding: 10,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  datePickerButtons: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#E0E0E0',
-    marginTop: 10,
-  },
-  datePickerButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    marginLeft: 10,
-    borderRadius: 5,
-  },
-  datePickerButtonPrimary: {
-    backgroundColor: '#007AFF',
-  },
-  datePickerButtonText: {
-    fontSize: 16,
-    color: '#666',
-  },
-  datePickerButtonTextPrimary: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-  safeContainer: {
-    flex: 1,
-    backgroundColor: "#25292e",
-    padding: 15,
-  },
-});
