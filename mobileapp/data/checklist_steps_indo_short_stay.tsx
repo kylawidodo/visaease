@@ -25,7 +25,7 @@ export const checklist_steps_indo_neth = [
     title: "Upload Passport",
     subtitle:
       "Scan each page of your passport clearly, and click Mark as Completed to continue to next step.\n\nNote: Your passport or travel document must be valid for at least 3 months from the date on which you leave the Schengen area.\nYour passport or travel document must have at least 2 empty visa pages.\nYour passport or travel document cannot have been issued more than 10 years ago",
-    upload: "passport",
+    upload: "Passport",
     visible: true,
     uploadedDocs: [],
   },
@@ -34,7 +34,7 @@ export const checklist_steps_indo_neth = [
     title: "Upload Evidence of Legal Residence",
     subtitle:
       "Evidence of legal residence in the country you are applying from can be a passport, visa or residence permit and a copy of work permit (if applicable). Residence permit should be valid for at least 3 months after departure from Schengen.",
-    upload: "residenceProof",
+    upload: "Proof of Residence",
     visible: true,
     uploadedDocs: [],
   },
