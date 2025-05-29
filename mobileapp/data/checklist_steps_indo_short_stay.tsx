@@ -100,7 +100,8 @@ export const checklist_steps_indo_neth = [
   {
     completed: false,
     title: "Visit Dutch Consulate",
-    subtitle: "Based on your location, visit the nearest Dutch consulate to submit your application in person. The address and opening hours will be shown based on your city.",
+    subtitle:
+      "Based on your location, visit the nearest Dutch consulate to submit your application in person. The address and opening hours will be shown based on your city.",
     visible: true,
     uploadedDocs: [],
   },
@@ -133,7 +134,7 @@ export const checklist_steps_indo_neth = [
     completed: false,
     title: "Are you filling out an Application Form for a Minor?",
     dropdown: ["Yes", "No"],
-    childSteps: [13, 14],
+    childSteps: [14, 15],
     visible: true,
     uploadedDocs: [],
   },
