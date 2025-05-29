@@ -183,7 +183,12 @@ export default function ChecklistPreview() {
   // console.log("Checklist Steps for Preview:", checklist);
 
   // Separate steps into general and upload based on the 'upload' property
-  const generalSteps = checklist.filter((step) => !step.upload);
+  const generalSteps = checklist
+    .filter((step) => !(step.upload || step.childSteps))
+    .map((step) => step.title);
+
+  const modifiedGeneralSteps = getModifiedStepTitles(generalSteps);
+
   const uploadSteps = checklist.filter((step) => step.upload);
 
   // console.log("General Steps for Preview:", generalSteps);
@@ -287,12 +292,10 @@ export default function ChecklistPreview() {
         <Text style={[styles.sectionTitle, { color: "#000000" }]}>
           General Steps
         </Text>
-        {generalSteps.map((step, index) => (
+        {modifiedGeneralSteps.map((step, index) => (
           <View key={index} style={styles.stepContainer}>
             <Text style={[styles.uploadNumber]}>{index + 1}</Text>
-            <Text style={[styles.stepText, { color: "#000000" }]}>
-              {step.title}
-            </Text>
+            <Text style={[styles.stepText, { color: "#000000" }]}>{step}</Text>
           </View>
         ))}
       </View>
@@ -375,6 +378,23 @@ export default function ChecklistPreview() {
   );
 }
 
+function getModifiedStepTitles(generalSteps: string[]): string[] {
+  const steps = [...generalSteps]; // copy to avoid mutation
+  const uploadStepTitle = "Upload Required Documents (see below)";
+
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const title = steps[i].toLowerCase();
+    if (title.includes("download")) {
+      steps.splice(i + 1, 0, uploadStepTitle);
+      return steps;
+    }
+  }
+
+  // If no "download" found, insert at the beginning
+  steps.unshift(uploadStepTitle);
+  return steps;
+}
+
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
@@ -408,9 +428,16 @@ const styles = StyleSheet.create({
   },
   stepContainer: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
+    //alignItems: "flex-start",
+    //justifyContent: "flex-start",
     marginBottom: 8,
+  },
+  uploadNumber: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#007AFF",
+    marginRight: 8,
+    lineHeight: 24,
   },
   stepText: {
     fontSize: 16,
@@ -456,11 +483,5 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
     flex: 3,
     textAlign: "right",
-  },
-  uploadNumber: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#007AFF",
-    marginRight: 8,
   },
 });
