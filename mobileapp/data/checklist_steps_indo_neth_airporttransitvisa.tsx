@@ -17,7 +17,7 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
       "- Your passport/travel document is valid for at least 3 months after you leave the Schengen area.\n" +
       "- It has at least 2 empty visa pages.\n" +
       "- It was issued within the last 10 years.",
-    upload: "Passport",
+    upload: "passport",
     visible: true,
   },
   {
@@ -25,7 +25,7 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
     title: "Copy of All Passport Pages",
     subtitle:
       "Upload a clear copy of every page of your passport, including blank pages.",
-    upload: "Passport Pages Copy",
+    upload: "passport_pages_copy",
     visible: true,
   },
   {
@@ -45,13 +45,13 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
     title: "Upload Written Parental Authorization (for Minors)",
     subtitle:
       "Upload the legalized travel permission signed by the appropriate parent(s)/guardian(s).",
-    upload: "Parental Authorization",
+    upload: "parental_authorization",
     visible: false,
   },
   {
     completed: false,
     title: "Upload Birth Certificate (for Minors)",
-    upload: "Birth Certificate",
+    upload: "birthCertificate",
     visible: false,
   },
   {
@@ -59,7 +59,7 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
     title: "Evidence of Legal Residence in Indonesia",
     subtitle:
       "Upload evidence such as passport, visa, residence permit, or work permit (if applicable). Residence permit must be valid at least 3 months after departure from Schengen.",
-    upload: "Legal Residence Proof",
+    upload: "residenceProof",
     visible: true,
   },
   {
@@ -69,7 +69,7 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
       "Upload a passport photo meeting Dutch requirements: taken within last 6 months, clear resemblance. See photo guidelines.",
     visitLink:
       "https://www.government.nl/documents/leaflets/2015/01/21/photomatrix-guidelines-2007",
-    upload: "Passport Photo",
+    upload: "passport_photo",
     visible: true,
   },
   {
@@ -89,7 +89,7 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
       "Credit Card",
       "Social Ties",
     ],
-    upload: "Proof of Financial Means",
+    upload: "financial_means",
     visible: true,
   },
   {
@@ -97,7 +97,7 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
     title: "Proof of Travel - Plane Ticket",
     subtitle:
       "Upload flight reservation and itinerary including Passenger Registration Number or booking number. Ticket must show Schengen stay under 90 days.",
-    upload: "Plane Ticket",
+    upload: "plane_ticket",
     visible: true,
   },
   {
@@ -105,7 +105,7 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
     title: "Proof of Travel - Visa/Reservation for Final Destination",
     subtitle:
       "Upload visa, residence permit, or passport for entry to the final destination after transit, plus airline ticket(s) for onward travel. Include hotel reservation if an overnight stay is needed in the final destination.",
-    upload: "Visa or Final Destination Travel Proof",
+    upload: "final_destination_proof",
     visible: true,
   },
   {
@@ -117,7 +117,7 @@ export const checklist_steps_indo_neth_airport_transit: StepCardProps[] = [
       "- Coverage valid throughout Schengen area and for entire stay\n" +
       "- Minimum coverage of €30,000 including hospital, emergency, repatriation\n" +
       "If your insurer doesn't provide official proof, take out appropriate travel insurance.",
-    upload: "Health Insurance",
+    upload: "health_insurance",
     visible: true,
   },
   {
