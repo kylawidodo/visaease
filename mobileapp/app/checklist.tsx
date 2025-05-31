@@ -33,7 +33,7 @@ import { checklist_steps_china_business } from "@/data/checklist_steps_china_bus
 import { checklist_steps_china_exchange } from "@/data/checklist_steps_china_exchange";
 import { checklist_steps_china_work } from "@/data/checklist_steps_china_work";
 import { checklist_steps_china_study } from "@/data/checklist_steps_china_study";
-import { checklist_steps_indo_neth_airport_transit } from "@/data/checklist_steps_indo_neth_airporttransitvisa"
+import { checklist_steps_indo_neth_airport_transit } from "@/data/checklist_steps_indo_neth_airporttransitvisa";
 import { checklist_steps_indo_neth_orange_carpet } from "@/data/checklist_steps_indo_neth_orange_carpet";
 import { consulatesNetherlands } from "@/data/consulates_netherlands";
 import { consulatesChina } from "@/data/consulates_china";
@@ -64,9 +64,10 @@ export const getNearestConsulateGeneric = (
 ): Consulate | null => {
   if (!userLocation?.city || !userLocation?.country) return null;
   const userCity = userLocation.city.toLowerCase();
-  const nearestConsulate = consulates.find(consulate =>
-    consulate.city.toLowerCase().includes(userCity) ||
-    userCity.includes(consulate.city.toLowerCase())
+  const nearestConsulate = consulates.find(
+    (consulate) =>
+      consulate.city.toLowerCase().includes(userCity) ||
+      userCity.includes(consulate.city.toLowerCase())
   );
   return nearestConsulate || consulates[0];
 };
@@ -74,10 +75,15 @@ export const getNearestConsulateGeneric = (
 export default function Checklist() {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
-  
+
   const { applicationId } = useLocalSearchParams<{ applicationId?: string }>();
   const [lineX, setLineX] = useState(0);
-  const [userLocation, setUserLocation] = useState<{ city?: string | null; country?: string | null; latitude?: number | null; longitude?: number | null } | null>(null);
+  const [userLocation, setUserLocation] = useState<{
+    city?: string | null;
+    country?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  } | null>(null);
 
   // We'll store the final steps (merged from local + Firestore) in state
   const [steps, setSteps] = useState<StepCardProps[]>([]);
@@ -150,8 +156,14 @@ export default function Checklist() {
             setUserLocation({
               city: userData.location.city,
               country: userData.location.country,
-              latitude: typeof userData.location.latitude === 'number' ? userData.location.latitude : undefined,
-              longitude: typeof userData.location.longitude === 'number' ? userData.location.longitude : undefined
+              latitude:
+                typeof userData.location.latitude === "number"
+                  ? userData.location.latitude
+                  : undefined,
+              longitude:
+                typeof userData.location.longitude === "number"
+                  ? userData.location.longitude
+                  : undefined,
             });
           }
         }
@@ -174,9 +186,20 @@ export default function Checklist() {
           checklist_steps_indo_neth,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
-          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          } as {
+            city?: string | null;
+            country?: string | null;
+            latitude?: number;
+            longitude?: number;
+          },
           consulatesNetherlands,
           "Visit Dutch Consulate",
           true
@@ -187,9 +210,20 @@ export default function Checklist() {
           checklist_steps_indo_china,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
-          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          } as {
+            city?: string | null;
+            country?: string | null;
+            latitude?: number;
+            longitude?: number;
+          },
           consulatesChina,
           "Visit Chinese Consulate"
         );
@@ -199,9 +233,20 @@ export default function Checklist() {
           checklist_steps_china_business,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
-          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          } as {
+            city?: string | null;
+            country?: string | null;
+            latitude?: number;
+            longitude?: number;
+          },
           consulatesChina,
           "Visit Chinese Consulate"
         );
@@ -211,9 +256,20 @@ export default function Checklist() {
           checklist_steps_china_exchange,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
-          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          } as {
+            city?: string | null;
+            country?: string | null;
+            latitude?: number;
+            longitude?: number;
+          },
           consulatesChina,
           "Visit Chinese Consulate"
         );
@@ -223,9 +279,20 @@ export default function Checklist() {
           checklist_steps_china_work,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
-          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          } as {
+            city?: string | null;
+            country?: string | null;
+            latitude?: number;
+            longitude?: number;
+          },
           consulatesChina,
           "Visit Chinese Consulate"
         );
@@ -235,9 +302,20 @@ export default function Checklist() {
           checklist_steps_china_study,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
-          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          } as {
+            city?: string | null;
+            country?: string | null;
+            latitude?: number;
+            longitude?: number;
+          },
           consulatesChina,
           "Visit Chinese Consulate"
         );
@@ -247,9 +325,20 @@ export default function Checklist() {
           checklist_steps_usa_vietnam,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === 'number' ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === 'number' ? userLocation.longitude : undefined,
-          } as { city?: string | null; country?: string | null; latitude?: number; longitude?: number },
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          } as {
+            city?: string | null;
+            country?: string | null;
+            latitude?: number;
+            longitude?: number;
+          },
           consulatesVietnam,
           "Visit Vietnamese Consulate"
         );
@@ -259,11 +348,17 @@ export default function Checklist() {
           checklist_steps_indo_neth_airport_transit,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === "number" ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === "number" ? userLocation.longitude : undefined,
-          }, 
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          },
           consulatesNetherlands,
-          "Visit Dutch Consulate", 
+          "Visit Dutch Consulate",
           true
         );
         break;
@@ -272,11 +367,17 @@ export default function Checklist() {
           checklist_steps_indo_neth_orange_carpet,
           {
             ...(userLocation || {}),
-            latitude: typeof userLocation?.latitude === "number" ? userLocation.latitude : undefined,
-            longitude: typeof userLocation?.longitude === "number" ? userLocation.longitude : undefined,
-          }, 
+            latitude:
+              typeof userLocation?.latitude === "number"
+                ? userLocation.latitude
+                : undefined,
+            longitude:
+              typeof userLocation?.longitude === "number"
+                ? userLocation.longitude
+                : undefined,
+          },
           consulatesNetherlands,
-          "Visit Dutch Consulate", 
+          "Visit Dutch Consulate",
           true
         );
         break;
@@ -494,9 +595,7 @@ export default function Checklist() {
         String(index)
       );
       const newCompletedValue =
-        completedValue !== undefined
-          ? completedValue
-          : !steps[index].completed;
+        completedValue !== undefined ? completedValue : !steps[index].completed;
 
       console.log(`🔄 Toggling step ${index}, new value: ${newCompletedValue}`);
       await setDoc(stepRef, { completed: newCompletedValue }, { merge: true });
@@ -730,16 +829,16 @@ export default function Checklist() {
           ))}
           <View style={styles.stepRow}>
             {/* Step Circle Indicator */}
-            <View style={[styles.stepCircle, styles.stepCircleCompleted]} />
+            <View style={[styles.stepCircle, styles.stepCircleUtility]} />
             <TouchableOpacity
               style={[styles.finishButton]}
               onPress={handleFinishApplication}
             >
-              <Text style={styles.finishButtonText}>Mark all as Complete</Text>
+              <Text style={styles.finishButtonText}>Mark All As Complete</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.stepRow}>
-            <View style={[styles.stepCircle, styles.stepCircleCompleted]} />
+            <View style={[styles.stepCircle, styles.stepCircleUtility]} />
             <TouchableOpacity
               style={[styles.printButton]}
               onPress={() => setPreviewVisible(true)}
@@ -765,101 +864,104 @@ export default function Checklist() {
 }
 
 // ✅ **Dynamic Styles Function**
-const createStyles = (colors: any) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: 10,
-  },
-  checklistWrapper: {
-    paddingVertical: 20,
-    flexDirection: "column",
-    alignItems: "center",
-    position: "relative",
-  },
-  stepRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 20,
-    position: "relative",
-  },
-  fullLine: {
-    position: "absolute",
-    width: LINE_WIDTH,
-    backgroundColor: colors.border,
-    top: 0,
-    height: "100%",
-    zIndex: 1,
-  },
-  stepCircle: {
-    width: CIRCLE_SIZE,
-    height: CIRCLE_SIZE,
-    borderRadius: CIRCLE_SIZE / 2,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    zIndex: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  stepCircleCompleted: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  stepCard: {
-    flex: 1,
-    marginLeft: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    borderRadius: 10,
-    backgroundColor: colors.card,
-    shadowColor: colors.text,
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    position: "relative",
-    marginBottom: 10,
-  },
-  stepCardCompleted: {
-    backgroundColor: colors.disabled,
-    opacity: 0.8,
-  },
-  finishButton: {
-    backgroundColor: colors.successDark,
-    padding: 15,
-    borderRadius: 8,
-    alignItems: "center",
-    marginTop: 20,
-    flex: 1,
-    marginLeft: 10,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  printButton: {
-    backgroundColor: colors.primary,
-    padding: 15,
-    borderRadius: 10,
-    alignItems: "center",
-    flex: 1,
-    marginLeft: 10,
-    justifyContent: "center",
-    shadowColor: colors.text,
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  finishButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  scrollView: {
-    flexGrow: 1,
-  },
-});
+const createStyles = (colors: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingHorizontal: 10,
+    },
+    checklistWrapper: {
+      paddingVertical: 20,
+      flexDirection: "column",
+      alignItems: "center",
+      position: "relative",
+    },
+    stepRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 20,
+      position: "relative",
+    },
+    fullLine: {
+      position: "absolute",
+      width: LINE_WIDTH,
+      backgroundColor: colors.border,
+      top: 0,
+      height: "100%",
+      zIndex: 1,
+    },
+    stepCircle: {
+      width: CIRCLE_SIZE,
+      height: CIRCLE_SIZE,
+      borderRadius: CIRCLE_SIZE / 2,
+      borderWidth: 2,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      zIndex: 2,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    stepCircleCompleted: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    stepCircleUtility: {
+      backgroundColor: colors.border,
+    },
+    stepCard: {
+      flex: 1,
+      marginLeft: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 16,
+      borderRadius: 10,
+      backgroundColor: colors.card,
+      shadowColor: colors.text,
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 2 },
+      alignItems: "flex-start",
+      justifyContent: "flex-start",
+      position: "relative",
+      marginBottom: 10,
+    },
+    stepCardCompleted: {
+      backgroundColor: colors.disabled,
+      opacity: 0.8,
+    },
+    finishButton: {
+      backgroundColor: colors.successDark,
+      padding: 15,
+      borderRadius: 8,
+      alignItems: "center",
+      flex: 1,
+      marginLeft: 10,
+      elevation: 2,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    printButton: {
+      backgroundColor: colors.primary,
+      padding: 15,
+      borderRadius: 10,
+      alignItems: "center",
+      flex: 1,
+      marginLeft: 10,
+      justifyContent: "center",
+      shadowColor: colors.text,
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 2 },
+    },
+    finishButtonText: {
+      color: "#fff",
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+    scrollView: {
+      flexGrow: 1,
+    },
+  });
