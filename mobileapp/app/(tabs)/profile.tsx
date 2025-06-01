@@ -28,7 +28,9 @@ import { allCountries } from "../../data/allCountries";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { collection, getDocs } from "firebase/firestore";
 import { onSnapshot } from "firebase/firestore";
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 
 interface Country {
   name: string;
@@ -81,7 +83,7 @@ export default function ProfileScreen() {
   const [profileStats, setProfileStats] = useState({
     lastUpdated: null as Date | null,
     memberSince: null as Date | null,
-    completionPercentage: 0
+    completionPercentage: 0,
   });
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -92,10 +94,10 @@ export default function ProfileScreen() {
     try {
       const date = new Date(dateStr);
       if (isNaN(date.getTime())) return "Invalid Date";
-      return date.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
+      return date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
       });
     } catch (error) {
       return "Invalid Date";
@@ -268,18 +270,20 @@ export default function ProfileScreen() {
             email: userData.email || "",
             nationality: userData.nationality || "",
           });
-          
+
           // Check if the completion bar was previously dismissed
-          const dismissed = await AsyncStorage.getItem('profileCompletionDismissed');
+          const dismissed = await AsyncStorage.getItem(
+            "profileCompletionDismissed"
+          );
 
           setProfileStats({
             lastUpdated: userData.updatedAt?.toDate() || null,
             memberSince: userData.createdAt?.toDate() || null,
-            completionPercentage: completion
+            completionPercentage: completion,
           });
 
           // Show completion bar if not at 100% OR if it was not dismissed
-          if (completion < 100 || dismissed !== 'true') {
+          if (completion < 100 || dismissed !== "true") {
             setShowCompletion(true);
           } else {
             setShowCompletion(false);
@@ -311,21 +315,23 @@ export default function ProfileScreen() {
           nationality: userData.nationality || "",
         });
 
-        setProfileStats(prev => ({
+        setProfileStats((prev) => ({
           ...prev,
           completionPercentage: completion,
-          lastUpdated: userData.updatedAt?.toDate() || null
+          lastUpdated: userData.updatedAt?.toDate() || null,
         }));
 
         // If completion drops below 100%, re-show the bar and remove dismissed flag
         if (completion < 100) {
           setShowCompletion(true);
-          AsyncStorage.removeItem('profileCompletionDismissed');
+          AsyncStorage.removeItem("profileCompletionDismissed");
         } else {
           // If still 100%, check dismissed state
-          AsyncStorage.getItem('profileCompletionDismissed').then(dismissed => {
-            setShowCompletion(dismissed !== 'true');
-          });
+          AsyncStorage.getItem("profileCompletionDismissed").then(
+            (dismissed) => {
+              setShowCompletion(dismissed !== "true");
+            }
+          );
         }
       }
     });
@@ -366,12 +372,12 @@ export default function ProfileScreen() {
       });
 
       const completion = calculateProfileCompletion(user);
-      
+
       // Update completion percentage after saving
-      setProfileStats(prev => ({
+      setProfileStats((prev) => ({
         ...prev,
         completionPercentage: completion,
-        lastUpdated: new Date()
+        lastUpdated: new Date(),
       }));
 
       console.log("✅ Profile data saved successfully");
@@ -506,7 +512,7 @@ export default function ProfileScreen() {
       [
         {
           text: "Cancel",
-          style: "cancel"
+          style: "cancel",
         },
         {
           text: "Clear",
@@ -535,10 +541,10 @@ export default function ProfileScreen() {
                 nationality: "",
               });
 
-              setProfileStats(prev => ({
+              setProfileStats((prev) => ({
                 ...prev,
                 completionPercentage: 0,
-                lastUpdated: new Date()
+                lastUpdated: new Date(),
               }));
 
               Alert.alert("Success", "Profile information has been cleared");
@@ -546,8 +552,8 @@ export default function ProfileScreen() {
               console.error("Error clearing profile:", error);
               Alert.alert("Error", "Failed to clear profile information");
             }
-          }
-        }
+          },
+        },
       ]
     );
   };
@@ -560,42 +566,412 @@ export default function ProfileScreen() {
     if (userData.name && userData.name.trim().length > 0) completedFields++;
 
     // Check passport number (must be non-empty)
-    if (userData.passportNumber && userData.passportNumber.trim().length > 0) completedFields++;
+    if (userData.passportNumber && userData.passportNumber.trim().length > 0)
+      completedFields++;
 
     // Check passport country (must be non-empty)
-    if (userData.passportCountry && userData.passportCountry.trim().length > 0) completedFields++;
+    if (userData.passportCountry && userData.passportCountry.trim().length > 0)
+      completedFields++;
 
     // Check location (must have at least country)
-    if (userData.currentLocation?.country && userData.currentLocation.country.trim().length > 0) completedFields++;
+    if (
+      userData.currentLocation?.country &&
+      userData.currentLocation.country.trim().length > 0
+    )
+      completedFields++;
 
     // Check date of birth (must be non-empty)
-    if (userData.dateOfBirth && userData.dateOfBirth.trim().length > 0) completedFields++;
+    if (userData.dateOfBirth && userData.dateOfBirth.trim().length > 0)
+      completedFields++;
 
     return (completedFields / totalFields) * 100;
   };
 
-  const handleDateChange = (event: any, selectedDate?: Date) => {
+  const handleDateChange = () => {
     setShowDatePicker(false);
-    if (selectedDate) {
-      setSelectedDate(selectedDate);
-      handleChange("dateOfBirth", selectedDate.toISOString());
-    }
+    handleChange("dateOfBirth", selectedDate.toISOString());
   };
+
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      position: "relative",
+    },
+    scrollContent: {
+      alignItems: "center",
+      paddingTop: 40,
+      paddingBottom: 30,
+    },
+    imageContainer: {
+      position: "relative",
+      alignItems: "center",
+      marginBottom: 15,
+    },
+    profileImage: {
+      width: 120,
+      height: 120,
+      borderRadius: 60,
+      borderWidth: 2,
+      borderColor: "#FFFFFF",
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.1,
+      shadowRadius: 3.84,
+      elevation: 5,
+    },
+    cameraIcon: {
+      position: "absolute",
+      bottom: 0,
+      right: 0,
+      padding: 6,
+      borderRadius: 15,
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.25,
+      shadowRadius: 3.84,
+      elevation: 5,
+    },
+    statsContainer: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      width: "90%",
+      marginBottom: 15,
+    },
+    statItem: {
+      flex: 1,
+      alignItems: "center",
+      padding: 6,
+    },
+    statDivider: {
+      width: 1,
+      height: "70%",
+      backgroundColor: "rgba(255, 255, 255, 0.3)",
+    },
+    statNumber: {
+      fontSize: 18,
+      fontWeight: "bold",
+      color: "#FFFFFF",
+      marginTop: 4,
+    },
+    statLabel: {
+      fontSize: 11,
+      color: "rgba(255, 255, 255, 0.8)",
+      marginTop: 2,
+      textAlign: "center",
+    },
+    infoBox: {
+      padding: 15,
+      borderRadius: 12,
+      width: "90%",
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+      shadowOpacity: 0.15,
+      shadowRadius: 8,
+      elevation: 8,
+    },
+    headerRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 15,
+    },
+    sectionTitle: {
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+    editButton: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 15,
+    },
+    editButtonText: {
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    infoField: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginVertical: 8,
+      paddingVertical: 6,
+      borderBottomWidth: 1,
+      borderBottomColor: "#E5E5E5",
+    },
+    boldText: {
+      fontWeight: "600",
+      fontSize: 14,
+    },
+    infoText: {
+      fontSize: 14,
+      flexShrink: 1,
+      textAlign: "right",
+    },
+    input: {
+      borderRadius: 6,
+      padding: 8,
+      width: "50%",
+      borderWidth: 1,
+      fontSize: 14,
+    },
+    button: {
+      padding: 12,
+      borderRadius: 10,
+      width: "90%",
+      alignItems: "center",
+      marginTop: 15,
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.1,
+      shadowRadius: 3.84,
+      elevation: 5,
+    },
+    buttonText: {
+      fontSize: 14,
+      fontWeight: "bold",
+    },
+    dropdownContainer: {
+      backgroundColor: "",
+      width: "50%",
+    },
+    dropdownSelection: {
+      width: "100%",
+      borderRadius: 6,
+      padding: 8,
+      borderWidth: 1,
+    },
+    dropdownButtonContent: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    dropdownList: {
+      position: "absolute",
+      borderRadius: 6,
+      borderWidth: 1,
+      maxHeight: 180,
+      zIndex: 1000,
+      width: "100%",
+      top: 40,
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.25,
+      shadowRadius: 3.84,
+      elevation: 5,
+    },
+    scrollView: {
+      maxHeight: 180,
+    },
+    dropdownItem: {
+      padding: 10,
+      borderBottomWidth: 1,
+    },
+    dropdownItemText: {
+      flexDirection: "row",
+      alignItems: "center",
+      fontSize: 14,
+    },
+    locationInputContainer: {
+      width: "50%",
+    },
+    locationInputEdited: {
+      flexDirection: "row",
+      alignItems: "center",
+      borderRadius: 6,
+      borderWidth: 1,
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      minHeight: 36,
+      justifyContent: "space-between",
+    },
+    locationInputTextEdited: {
+      fontSize: 14,
+      flexShrink: 1,
+    },
+    completionContainer: {
+      width: "90%",
+      padding: 15,
+      borderRadius: 12,
+      marginBottom: 15,
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+      shadowOpacity: 0.15,
+      shadowRadius: 8,
+      elevation: 8,
+    },
+    completionHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 10,
+    },
+    completionTitle: {
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    completionPercentage: {
+      fontSize: 14,
+      fontWeight: "bold",
+    },
+    progressBar: {
+      height: 6,
+      borderRadius: 3,
+      overflow: "hidden",
+    },
+    progressFill: {
+      height: "100%",
+      borderRadius: 3,
+    },
+    quickActionsContainer: {
+      width: "90%",
+      padding: 15,
+      borderRadius: 12,
+      marginBottom: 15,
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+      shadowOpacity: 0.15,
+      shadowRadius: 8,
+      elevation: 8,
+    },
+    quickActionsGrid: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginTop: 10,
+      gap: 10,
+    },
+    quickActionButton: {
+      flex: 1,
+      padding: 12,
+      borderRadius: 10,
+      alignItems: "center",
+      marginBottom: 10,
+    },
+    quickActionText: {
+      color: "#FFFFFF",
+      fontSize: 12,
+      marginTop: 4,
+      fontWeight: "600",
+    },
+    profileFooter: {
+      width: "90%",
+      padding: 10,
+      alignItems: "center",
+    },
+    footerText: {
+      fontSize: 12,
+      marginBottom: 4,
+      zIndex: -1,
+    },
+    dismissButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 8,
+      marginTop: 10,
+      gap: 6,
+    },
+    dismissButtonText: {
+      fontSize: 12,
+      fontWeight: "600",
+    },
+    datePickerContainer: {
+      width: "50%",
+      position: "relative",
+    },
+    datePickerText: {
+      fontSize: 14,
+      textAlign: "left",
+    },
+    datePickerWrapper: {
+      position: "absolute",
+      top: "100%",
+      right: 0,
+      backgroundColor: "#FFFFFF",
+      borderRadius: 8,
+      padding: 8,
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.25,
+      shadowRadius: 3.84,
+      elevation: 5,
+      zIndex: 1000,
+    },
+    datePickerButton: {
+      width: "100%",
+      borderRadius: 6,
+      padding: 8,
+      borderWidth: 1,
+      backgroundColor: "#FFFFFF",
+    },
+    datePickerButtons: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      marginTop: 10,
+    },
+    datePickerBottomButton: {
+      paddingHorizontal: 20,
+      paddingVertical: 8,
+      marginLeft: 10,
+      borderRadius: 5,
+    },
+    datePickerBottomButtonPrimary: {
+      backgroundColor: colors.primary,
+    },
+    datePickerBottomButtonText: {
+      fontSize: 16,
+      color: colors.textSecondary,
+    },
+    datePickerBottomButtonTextPrimary: {
+      color: colors.textInverted,
+      fontWeight: "600",
+    },
+  });
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { 
-        backgroundColor: colors.background, 
-        justifyContent: "center",
-        alignItems: "center"
-      }]}>
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: colors.background,
+            justifyContent: "center",
+            alignItems: "center",
+          },
+        ]}
+      >
         <Text style={{ color: colors.text }}>Loading profile data...</Text>
       </View>
     );
   }
-
   return (
-    <ScrollView 
+    <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
@@ -607,7 +983,7 @@ export default function ProfileScreen() {
           disabled={isUploadingImage}
         >
           <Image source={{ uri: profileImage }} style={styles.profileImage} />
-          <View style={[styles.cameraIcon, { backgroundColor: '#1A1A1A' }]}>
+          <View style={[styles.cameraIcon, { backgroundColor: "#1A1A1A" }]}>
             {isUploadingImage ? (
               <MaterialIcons name="hourglass-empty" size={20} color="#FFFFFF" />
             ) : (
@@ -624,53 +1000,80 @@ export default function ProfileScreen() {
 
       {/* Profile Completion */}
       {showCompletion && (
-        <View style={[styles.completionContainer, { backgroundColor: '#F8F9FA' }]}>
+        <View
+          style={[styles.completionContainer, { backgroundColor: "#F8F9FA" }]}
+        >
           <View style={styles.completionHeader}>
-            <Text style={[styles.completionTitle, { color: '#1A1A1A' }]}>Profile Completion</Text>
-            <Text style={[styles.completionPercentage, { color: colors.primary }]}>
+            <Text style={[styles.completionTitle, { color: "#1A1A1A" }]}>
+              Profile Completion
+            </Text>
+            <Text
+              style={[styles.completionPercentage, { color: colors.primary }]}
+            >
               {Math.round(profileStats.completionPercentage)}%
             </Text>
           </View>
-          <View style={[styles.progressBar, { backgroundColor: '#E5E5E5' }]}>
-            <View 
+          <View style={[styles.progressBar, { backgroundColor: "#E5E5E5" }]}>
+            <View
               style={[
-                styles.progressFill, 
-                { 
+                styles.progressFill,
+                {
                   width: `${profileStats.completionPercentage}%`,
-                  backgroundColor: colors.primary 
-                }
-              ]} 
+                  backgroundColor: colors.primary,
+                },
+              ]}
             />
           </View>
           {profileStats.completionPercentage === 100 && (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.dismissButton}
               onPress={async () => {
                 // Dismiss button pressed when 100% complete
-                await AsyncStorage.setItem('profileCompletionDismissed', 'true');
+                await AsyncStorage.setItem(
+                  "profileCompletionDismissed",
+                  "true"
+                );
                 setShowCompletion(false);
               }}
             >
-              <MaterialIcons name="check-circle" size={16} color={colors.primary} />
-              <Text style={[styles.dismissButtonText, { color: colors.primary }]}>Dismiss</Text>
+              <MaterialIcons
+                name="check-circle"
+                size={16}
+                color={colors.primary}
+              />
+              <Text
+                style={[styles.dismissButtonText, { color: colors.primary }]}
+              >
+                Dismiss
+              </Text>
             </TouchableOpacity>
           )}
         </View>
       )}
 
       {/* Quick Actions */}
-      <View style={[styles.quickActionsContainer, { backgroundColor: '#F8F9FA' }]}>
-        <Text style={[styles.sectionTitle, { color: '#1A1A1A' }]}>Quick Actions</Text>
+      <View
+        style={[styles.quickActionsContainer, { backgroundColor: "#F8F9FA" }]}
+      >
+        <Text style={[styles.sectionTitle, { color: "#1A1A1A" }]}>
+          Quick Actions
+        </Text>
         <View style={styles.quickActionsGrid}>
-          <TouchableOpacity 
-            style={[styles.quickActionButton, { backgroundColor: colors.primary }]}
+          <TouchableOpacity
+            style={[
+              styles.quickActionButton,
+              { backgroundColor: colors.primary },
+            ]}
             onPress={() => router.push("/documents")}
           >
             <MaterialIcons name="description" size={24} color="#FFFFFF" />
             <Text style={styles.quickActionText}>My Documents</Text>
           </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.quickActionButton, { backgroundColor: colors.primary }]}
+          <TouchableOpacity
+            style={[
+              styles.quickActionButton,
+              { backgroundColor: colors.primary },
+            ]}
             onPress={() => router.push("/location")}
           >
             <MaterialIcons name="location-on" size={24} color="#FFFFFF" />
@@ -680,14 +1083,16 @@ export default function ProfileScreen() {
       </View>
 
       {/* User Info Box */}
-      <View style={[styles.infoBox, { backgroundColor: '#F8F9FA' }]}>
+      <View style={[styles.infoBox, { backgroundColor: "#F8F9FA" }]}>
         <View style={styles.headerRow}>
-          <Text style={[styles.sectionTitle, { color: '#1A1A1A' }]}>My Information</Text>
-          <TouchableOpacity 
-            style={[styles.editButton, { backgroundColor: colors.primary }]} 
+          <Text style={[styles.sectionTitle, { color: "#1A1A1A" }]}>
+            My Information
+          </Text>
+          <TouchableOpacity
+            style={[styles.editButton, { backgroundColor: colors.primary }]}
             onPress={handleEditToggle}
           >
-            <Text style={[styles.editButtonText, { color: '#FFFFFF' }]}>
+            <Text style={[styles.editButtonText, { color: "#FFFFFF" }]}>
               {isEditing ? "Save" : "Edit"}
             </Text>
           </TouchableOpacity>
@@ -695,34 +1100,49 @@ export default function ProfileScreen() {
 
         {/* Editable Fields */}
         <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: '#1A1A1A' }]}>Full Name:</Text>
+          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+            Full Name:
+          </Text>
           {isEditing ? (
             <TextInput
-              style={[styles.input, { 
-                backgroundColor: '#FFFFFF',
-                color: '#1A1A1A',
-                borderColor: colors.border
-              }]}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: "#FFFFFF",
+                  color: "#1A1A1A",
+                  borderColor: colors.border,
+                },
+              ]}
               value={user.name}
               onChangeText={(text) => handleChange("name", text)}
             />
           ) : (
-            <Text style={[styles.infoText, { color: '#1A1A1A' }]}>{user.name}</Text>
+            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
+              {user.name}
+            </Text>
           )}
         </View>
 
         <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: '#1A1A1A' }]}>Date of Birth:</Text>
+          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+            Date of Birth:
+          </Text>
           {isEditing ? (
             <View style={styles.datePickerContainer}>
               <TouchableOpacity
-                style={[styles.datePickerButton, { 
-                  backgroundColor: '#FFFFFF',
-                  borderColor: colors.border
-                }]}
-                onPress={() => setShowDatePicker(true)}
+                style={[
+                  styles.datePickerButton,
+                  {
+                    backgroundColor: "#FFFFFF",
+                    borderColor: colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  setShowDatePicker(true);
+                  setIsPassportDropdownOpen(false);
+                }}
               >
-                <Text style={[styles.datePickerText, { color: '#1A1A1A' }]}>
+                <Text style={[styles.datePickerText, { color: "#1A1A1A" }]}>
                   {formatDate(user.dateOfBirth) || "Select Date"}
                 </Text>
               </TouchableOpacity>
@@ -731,51 +1151,97 @@ export default function ProfileScreen() {
                   <DateTimePicker
                     value={selectedDate}
                     mode="date"
-                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                    onChange={handleDateChange}
+                    onChange={(event, date) => {
+                      if (date) {
+                        setSelectedDate(date);
+                      }
+                    }}
+                    display={Platform.OS === "ios" ? "spinner" : "default"}
                     maximumDate={new Date()}
                     minimumDate={new Date(1900, 0, 1)}
                   />
+                  {Platform.OS === "ios" && (
+                    <View style={styles.datePickerButtons}>
+                      <TouchableOpacity
+                        style={styles.datePickerBottomButton}
+                        onPress={() => setShowDatePicker(false)}
+                      >
+                        <Text style={styles.datePickerBottomButtonText}>
+                          Cancel
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[
+                          styles.datePickerBottomButton,
+                          styles.datePickerBottomButtonPrimary,
+                        ]}
+                        onPress={handleDateChange}
+                      >
+                        <Text
+                          style={[
+                            styles.datePickerBottomButtonText,
+                            styles.datePickerBottomButtonTextPrimary,
+                          ]}
+                        >
+                          Done
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
                 </View>
               )}
             </View>
           ) : (
-            <Text style={[styles.infoText, { color: '#1A1A1A' }]}>
+            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
               {formatDate(user.dateOfBirth)}
             </Text>
           )}
         </View>
 
         <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: '#1A1A1A' }]}>Passport Number:</Text>
+          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+            Passport Number:
+          </Text>
           {isEditing ? (
             <TextInput
-              style={[styles.input, { 
-                backgroundColor: '#FFFFFF',
-                color: '#1A1A1A',
-                borderColor: colors.border
-              }]}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: "#FFFFFF",
+                  color: "#1A1A1A",
+                  borderColor: colors.border,
+                },
+              ]}
               value={user.passportNumber}
               onChangeText={(text) => handleChange("passportNumber", text)}
             />
           ) : (
-            <Text style={[styles.infoText, { color: '#1A1A1A' }]}>{user.passportNumber}</Text>
+            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
+              {user.passportNumber}
+            </Text>
           )}
         </View>
 
         <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: '#1A1A1A' }]}>Passport Country:</Text>
+          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+            Passport Country:
+          </Text>
           {isEditing ? (
             <View style={styles.dropdownContainer}>
               <TouchableOpacity
-                style={[styles.dropdownSelection, { 
-                  backgroundColor: '#FFFFFF',
-                  borderColor: colors.border
-                }]}
+                style={[
+                  styles.dropdownSelection,
+                  {
+                    backgroundColor: "#FFFFFF",
+                    borderColor: colors.border,
+                  },
+                ]}
                 onPress={togglePassportDropdown}
               >
                 <View style={styles.dropdownButtonContent}>
-                  <Text style={{ color: '#1A1A1A' }}>{user.passportCountry}</Text>
+                  <Text style={{ color: "#1A1A1A" }}>
+                    {user.passportCountry}
+                  </Text>
                   <AntDesign
                     name={isPassportDropdownOpen ? "up" : "down"}
                     size={16}
@@ -785,18 +1251,31 @@ export default function ProfileScreen() {
               </TouchableOpacity>
 
               {isPassportDropdownOpen && (
-                <View style={[styles.dropdownList, { 
-                  backgroundColor: colors.card,
-                  borderColor: colors.border
-                }]}>
+                <View
+                  style={[
+                    styles.dropdownList,
+                    {
+                      backgroundColor: colors.card,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
                   <ScrollView style={styles.scrollView}>
                     {allCountries.map((country, index) => (
                       <TouchableOpacity
                         key={index}
-                        style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
+                        style={[
+                          styles.dropdownItem,
+                          { borderBottomColor: colors.border },
+                        ]}
                         onPress={() => selectPassport(country.name)}
                       >
-                        <Text style={[styles.dropdownItemText, { color: '#1A1A1A' }]}>
+                        <Text
+                          style={[
+                            styles.dropdownItemText,
+                            { color: "#1A1A1A" },
+                          ]}
+                        >
                           <CountryFlag isoCode={country.isoCode2} size={13} />
                           {" " + country.name}
                         </Text>
@@ -807,20 +1286,27 @@ export default function ProfileScreen() {
               )}
             </View>
           ) : (
-            <Text style={[styles.infoText, { color: '#1A1A1A' }]}>{user.passportCountry}</Text>
+            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
+              {user.passportCountry}
+            </Text>
           )}
         </View>
 
         <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: '#1A1A1A' }]}>Current Location:</Text>
+          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+            Current Location:
+          </Text>
           {isEditing ? (
             <View style={styles.locationInputContainer}>
               <TouchableOpacity
-                style={[styles.locationInputEdited, { 
-                  backgroundColor: '#FFFFFF',
-                  borderColor: colors.border,
-                  width: '100%'
-                }]}
+                style={[
+                  styles.locationInputEdited,
+                  {
+                    backgroundColor: "#FFFFFF",
+                    borderColor: colors.border,
+                    width: "100%",
+                  },
+                ]}
                 onPress={() => router.push("/location")}
                 activeOpacity={0.7}
               >
@@ -830,7 +1316,10 @@ export default function ProfileScreen() {
                   color="#1A1A1A"
                   style={{ marginRight: 6 }}
                 />
-                <Text style={[styles.locationInputTextEdited, { color: '#1A1A1A' }]} numberOfLines={1}>
+                <Text
+                  style={[styles.locationInputTextEdited, { color: "#1A1A1A" }]}
+                  numberOfLines={1}
+                >
                   {user.currentLocation?.formattedAddress || "Set Location"}
                 </Text>
                 <MaterialIcons
@@ -842,7 +1331,7 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
           ) : (
-            <Text style={[styles.infoText, { color: '#1A1A1A' }]}>
+            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
               {user.currentLocation?.formattedAddress || "Not set"}
             </Text>
           )}
@@ -852,12 +1341,12 @@ export default function ProfileScreen() {
       {/* Profile Info Footer */}
       <View style={styles.profileFooter}>
         {profileStats.lastUpdated && (
-          <Text style={[styles.footerText, { color: '#666666' }]}>
+          <Text style={[styles.footerText, { color: "#666666" }]}>
             Last updated: {profileStats.lastUpdated.toLocaleDateString()}
           </Text>
         )}
         {profileStats.memberSince && (
-          <Text style={[styles.footerText, { color: '#666666' }]}>
+          <Text style={[styles.footerText, { color: "#666666" }]}>
             Member since: {profileStats.memberSince.toLocaleDateString()}
           </Text>
         )}
@@ -865,337 +1354,3 @@ export default function ProfileScreen() {
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    alignItems: "center",
-    paddingTop: 40,
-    paddingBottom: 30,
-  },
-  imageContainer: {
-    position: "relative",
-    alignItems: "center",
-    marginBottom: 15,
-  },
-  profileImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  cameraIcon: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    padding: 6,
-    borderRadius: 15,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '90%',
-    marginBottom: 15,
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-    padding: 6,
-  },
-  statDivider: {
-    width: 1,
-    height: '70%',
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  statNumber: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginTop: 4,
-  },
-  statLabel: {
-    fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  infoBox: {
-    padding: 15,
-    borderRadius: 12,
-    width: "90%",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 15,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  editButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 15,
-  },
-  editButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  infoField: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginVertical: 8,
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5',
-  },
-  boldText: {
-    fontWeight: "600",
-    fontSize: 14,
-  },
-  infoText: {
-    fontSize: 14,
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  input: {
-    borderRadius: 6,
-    padding: 8,
-    width: "50%",
-    borderWidth: 1,
-    fontSize: 14,
-  },
-  button: {
-    padding: 12,
-    borderRadius: 10,
-    width: "90%",
-    alignItems: "center",
-    marginTop: 15,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  buttonText: {
-    fontSize: 14,
-    fontWeight: "bold",
-  },
-  dropdownContainer: {
-    width: "50%",
-  },
-  dropdownSelection: {
-    width: "100%",
-    borderRadius: 6,
-    padding: 8,
-    borderWidth: 1,
-  },
-  dropdownButtonContent: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  dropdownList: {
-    position: "absolute",
-    borderRadius: 6,
-    borderWidth: 1,
-    maxHeight: 180,
-    zIndex: 1000,
-    width: "100%",
-    top: 40,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  scrollView: {
-    maxHeight: 180,
-  },
-  dropdownItem: {
-    padding: 10,
-    borderBottomWidth: 1,
-  },
-  dropdownItemText: {
-    flexDirection: "row",
-    alignItems: "center",
-    fontSize: 14,
-  },
-  locationInputContainer: {
-    width: "50%",
-  },
-  locationInputEdited: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 6,
-    borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    minHeight: 36,
-    justifyContent: "space-between",
-  },
-  locationInputTextEdited: {
-    fontSize: 14,
-    flexShrink: 1,
-  },
-  completionContainer: {
-    width: '90%',
-    padding: 15,
-    borderRadius: 12,
-    marginBottom: 15,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  completionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  completionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  completionPercentage: {
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  progressBar: {
-    height: 6,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  quickActionsContainer: {
-    width: '90%',
-    padding: 15,
-    borderRadius: 12,
-    marginBottom: 15,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  quickActionsGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    gap: 10,
-  },
-  quickActionButton: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  quickActionText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    marginTop: 4,
-    fontWeight: '600',
-  },
-  profileFooter: {
-    width: '90%',
-    padding: 10,
-    alignItems: 'center',
- },
-  footerText: {
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  dismissButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 8,
-    marginTop: 10,
-    gap: 6,
-  },
-  dismissButtonText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  datePickerContainer: {
-    width: "50%",
-    position: 'relative',
-  },
-  datePickerButton: {
-    width: "100%",
-    borderRadius: 6,
-    padding: 8,
-    borderWidth: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  datePickerText: {
-    fontSize: 14,
-    textAlign: 'left',
-  },
-  datePickerWrapper: {
-    position: 'absolute',
-    top: '100%',
-    right: 0,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    padding: 8,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-    zIndex: 1000,
-  },
-});

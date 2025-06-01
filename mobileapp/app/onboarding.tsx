@@ -57,16 +57,6 @@ export default function OnboardingPage() {
   const [MRZSuccessModalVisible, setMRZSuccessModalVisible] = useState(false);
   const [scannerKey, setScannerKey] = useState(0); // Add a key state for forcing remount
 
-  // Function to handle the results of the scan
-  // const showResults = (result: MRZScannerResult) => {
-  //   console.log("result");
-  //   console.log(result);
-  //   if (result) {
-  //     Alert.alert("MRZ Scanner", result); // Display the scanned result in an alert
-  //     setScanning(false); // Stop scanning after result
-  //   }
-  // };
-
   // Step 1
   const [firstname, setFirstname] = useState("");
   const [lastname, setLastname] = useState("");
@@ -74,7 +64,9 @@ export default function OnboardingPage() {
   const [dob, setDob] = useState<Date | null>(null);
   const [mode, setMode] = useState<"date" | "time" | "datetime">("date");
   const [show, setShow] = useState(false);
-  const [skippedMRZ, setSkippedMRZ] = useState(Platform.OS === "ios" ? false : true)
+  const [skippedMRZ, setSkippedMRZ] = useState(
+    Platform.OS === "ios" ? false : true
+  );
 
   const [tempDate, setTempDate] = useState<Date | null>(null);
 
@@ -203,7 +195,7 @@ export default function OnboardingPage() {
   };
 
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    if (Platform.OS === 'ios') {
+    if (Platform.OS === "ios") {
       if (selectedDate) {
         setTempDate(selectedDate);
       }
@@ -225,8 +217,7 @@ export default function OnboardingPage() {
   const canProceedToNextStep = () => {
     if (step === 1)
       return firstname.trim() !== "" && lastname.trim() !== "" && dob !== null;
-    if (step === 2)
-      return passportCountry !== "";
+    if (step === 2) return passportCountry !== "";
     if (step === 3) return true;
     return false;
   };
@@ -241,13 +232,12 @@ export default function OnboardingPage() {
   };
 
   const handleBack = () => {
-
     if (step > firstStep) {
       setStep((s) => s - 1);
       setIsPassportDropdownOpen(false);
     }
     if (step === 1 && firstStep === 0) {
-      setSkippedMRZ(false)
+      setSkippedMRZ(false);
     }
   };
 
@@ -260,26 +250,24 @@ export default function OnboardingPage() {
   };
 
   const handleSkip = async () => {
-    handleYes()
+    handleYes();
 
     if (step === 0) {
-      setSkippedMRZ(true)
+      setSkippedMRZ(true);
     }
-  }
+  };
 
   const setTitle = (step: number) => {
     if (step === 0) {
       return "Scan your passport or ID";
-    }
-    else {
+    } else {
       if (skippedMRZ) {
-        return "Enter your information"
-      }
-      else {
-        return "Is this information correct?"
+        return "Enter your information";
+      } else {
+        return "Is this information correct?";
       }
     }
-  }
+  };
 
   const setConfirmText = (step: number) => {
     if (isLoading) {
@@ -291,8 +279,41 @@ export default function OnboardingPage() {
     if (skippedMRZ) {
       return "Continue";
     } else {
-      return "Yes"
+      return "Yes";
     }
+  };
+
+  function parseRawDateString(rawDate: string): Date {
+    const [yearStr, monthStr, dayStr] = rawDate.split("-");
+    const year = Number(yearStr);
+    const month = Number(monthStr); // 1-based
+    const day = Number(dayStr);
+
+    // Create a local Date (month is zero-based)
+    return new Date(year, month - 1, day);
+  }
+
+  function manualFormatDate(date: Date): string {
+    const monthNames = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+
+    const year = date.getFullYear();
+    const month = date.getMonth(); // 0-based
+    const day = date.getDate();
+
+    return `${monthNames[month]} ${day}, ${year}`;
   }
 
   useEffect(() => {
@@ -303,16 +324,16 @@ export default function OnboardingPage() {
       // Step 1: Set the name and date of birth from the MRZ data
       setFirstname(parsedData.first_name);
       setLastname(parsedData.last_name);
-      const mrzDate = new Date(parsedData.date_of_birth);
+
+      const mrzDate = parseRawDateString(parsedData.date_of_birth); // month is 0-based
+
       setDob(mrzDate);
       setTempDate(mrzDate); // Also set the tempDate for consistency
 
       // Step 2: Set passport info
       if (parsedData.type === "TD3") {
         const countryName = getCountryNameFromISO(parsedData.issuing_country);
-        console.log("Country Name from ISO:", countryName);
         if (countryName) {
-          console.log("Country Name:", countryName);
           setPassportCountry(countryName);
         } else {
           setPassportCountry(parsedData.issuing_country);
@@ -577,7 +598,6 @@ export default function OnboardingPage() {
     },
     datepicker: {
       borderRadius: 8,
-      borderWidth: 1,
       marginTop: 10,
       flexDirection: "column",
       justifyContent: "center",
@@ -593,8 +613,8 @@ export default function OnboardingPage() {
       elevation: 5,
     },
     datePickerButtons: {
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
+      flexDirection: "row",
+      justifyContent: "flex-end",
       paddingTop: 10,
       borderTopWidth: 1,
       borderTopColor: colors.border,
@@ -615,7 +635,7 @@ export default function OnboardingPage() {
     },
     datePickerButtonTextPrimary: {
       color: colors.textInverted,
-      fontWeight: '600',
+      fontWeight: "600",
     },
     safeContainer: {
       flex: 1,
@@ -639,15 +659,13 @@ export default function OnboardingPage() {
                 onPress={handleBack}
                 style={{ width: rightWidth }}
               >
-                <AntDesign name="left" size={24} color="#fff" />
+                <AntDesign name="left" size={24} color={colors.text} />
               </TouchableOpacity>
             ) : (
               <View style={{ width: rightWidth }} />
             )}
 
-            <Text style={styles.headerTitle}>
-              {setTitle(step)}
-            </Text>
+            <Text style={styles.headerTitle}>{setTitle(step)}</Text>
             {step === 0 || step === 3 ? (
               <TouchableOpacity
                 onPress={handleSkip}
@@ -657,9 +675,7 @@ export default function OnboardingPage() {
                   setRightWidth(width);
                 }}
               >
-                <Text style={styles.skipText}>
-                  {"Skip"}
-                </Text>
+                <Text style={styles.skipText}>{"Skip"}</Text>
               </TouchableOpacity>
             ) : (
               <View style={{ width: rightWidth }} />
@@ -745,45 +761,61 @@ export default function OnboardingPage() {
                       />
                       <Text style={styles.label}>Date of Birth:</Text>
                       <TouchableOpacity
-                        style={styles.button}
+                        style={[styles.button]}
                         onPress={showDatepicker}
                       >
-                        <Text>
-                          {dob
-                            ? dob.toLocaleDateString(undefined, {
-                                year: "numeric",
-                                month: "long",
-                                day: "numeric",
-                              })
-                            : "Select a date"}
+                        <Text style={{ color: colors.textInverted }}>
+                          {dob ? manualFormatDate(dob) : "Select a date"}
                         </Text>
                       </TouchableOpacity>
                       {show ? (
-                        <View style={Platform.OS === "ios" ? styles.datepicker : null}>
+                        <View
+                          style={
+                            Platform.OS === "ios" ? styles.datepicker : null
+                          }
+                        >
                           <DateTimePicker
                             testID="dateTimePicker"
-                            value={tempDate ?? dob ?? new Date()}
+                            value={
+                              new Date(parsedData!.date_of_birth) ??
+                              tempDate ??
+                              new Date()
+                            }
                             mode={mode}
-                            display={Platform.OS === "ios" ? "spinner" : "default"}
+                            display={
+                              Platform.OS === "ios" ? "spinner" : "default"
+                            }
                             onChange={onDateChange}
                             textColor="#000000"
-                            style={{ backgroundColor: '#FFFFFF' }}
+                            style={{ backgroundColor: "#FFFFFF" }}
                             maximumDate={new Date()}
                             minimumDate={new Date(1900, 0, 1)}
                           />
-                          {Platform.OS === 'ios' && (
+                          {Platform.OS === "ios" && (
                             <View style={styles.datePickerButtons}>
-                              <TouchableOpacity 
-                                style={styles.datePickerButton} 
+                              <TouchableOpacity
+                                style={styles.datePickerButton}
                                 onPress={() => setShow(false)}
                               >
-                                <Text style={styles.datePickerButtonText}>Cancel</Text>
+                                <Text style={styles.datePickerButtonText}>
+                                  Cancel
+                                </Text>
                               </TouchableOpacity>
-                              <TouchableOpacity 
-                                style={[styles.datePickerButton, styles.datePickerButtonPrimary]} 
+                              <TouchableOpacity
+                                style={[
+                                  styles.datePickerButton,
+                                  styles.datePickerButtonPrimary,
+                                ]}
                                 onPress={handleDateConfirm}
                               >
-                                <Text style={[styles.datePickerButtonText, styles.datePickerButtonTextPrimary]}>Done</Text>
+                                <Text
+                                  style={[
+                                    styles.datePickerButtonText,
+                                    styles.datePickerButtonTextPrimary,
+                                  ]}
+                                >
+                                  Done
+                                </Text>
                               </TouchableOpacity>
                             </View>
                           )}
@@ -955,9 +987,7 @@ export default function OnboardingPage() {
                   onPress={handleYes}
                   testID="yesButton"
                 >
-                  <Text style={styles.buttonText}>
-                    {setConfirmText(step)}
-                  </Text>
+                  <Text style={styles.buttonText}>{setConfirmText(step)}</Text>
                 </TouchableOpacity>
               </View>
             </>
