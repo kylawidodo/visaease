@@ -19,9 +19,10 @@ import {
   sendPasswordResetEmail,
 } from "firebase/auth";
 import { auth } from "../services/firebaseConfig";
+import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { isUserOnboarded } from "../services/authService";
+import { isUserOnboarded, getCurrentUser } from "../services/authService";
 
 export default function Index() {
   const [email, setEmail] = useState("");
@@ -33,6 +34,26 @@ export default function Index() {
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const router = useRouter();
+
+  // Check if user is already logged in
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        // User is signed in
+        const onboarded = await isUserOnboarded();
+        if (onboarded) {
+          router.replace("/(tabs)/applications");
+        } else {
+          router.replace("/onboarding");
+        }
+      }
+      // If user is null, they're not logged in
+    });
+
+    // Cleanup subscription on unmount
+    return () => unsubscribe();
+  }, [router]);
+
 
   // Clear errors when switching between login and signup
   useEffect(() => {
