@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Alert,
+  Linking,
 } from "react-native";
 import Pdf from "react-native-pdf";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -196,22 +197,35 @@ export default function DocumentViewerScreen() {
         )}
 
         {!loading && documentUrl && isPdf && (
-          <WebView
-            source={{
-              uri:
-                Platform.OS === "android"
-                  // Android WebView can't render PDFs natively → use Google viewer
-                  ? `https://drive.google.com/viewerng/viewer?embedded=true&url=${encodeURIComponent(
-                    documentUrl
-                  )}`
-                  : documentUrl, // iOS WebView renders PDFs directly
-            }}
-            style={styles.pdfViewer}
-            startInLoadingState
-            renderLoading={() => (
-              <ActivityIndicator size="large" color={colors.primary} />
-            )}
-          />
+          <>
+            <WebView
+              source={{
+                uri:
+                  Platform.OS === "android"
+                    // Android WebView can't render PDFs natively → use Google viewer
+                    ? `https://drive.google.com/viewerng/viewer?embedded=true&url=${encodeURIComponent(
+                      documentUrl
+                    )}`
+                    : documentUrl, // iOS WebView renders PDFs directly
+              }}
+              style={styles.pdfViewer}
+              startInLoadingState
+              renderLoading={() => (
+                <ActivityIndicator size="large" color={colors.primary} />
+              )}
+            />
+            <TouchableOpacity
+              onPress={() => {
+                if (documentUrl) {
+                  Linking.openURL(documentUrl).catch((err) =>
+                    console.error("Failed to open PDF link", err)
+                  );
+                }
+              }}
+            >
+              <Text style={styles.pdfLink}>View on Web ↗</Text>
+            </TouchableOpacity>
+          </>
         )}
 
         {!loading && documentUrl && !isPdf && (
@@ -224,6 +238,13 @@ export default function DocumentViewerScreen() {
                 setRatio(src.width / src.height);
             }}
           />
+        )}
+
+        {!loading && documentUrl && (
+          <TouchableOpacity style={styles.linkButton}
+            onPress={() => Linking.openURL(documentUrl)}>
+            <Text style={styles.linkText}>Full WebView ↗</Text>
+          </TouchableOpacity>
         )}
 
         {/* Change / Replace */}
@@ -277,12 +298,17 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: 20,
   },
+  pdfLink: {
+    color: "#007BFF",
+    textDecorationLine: "underline",
+    marginBottom: 20,
+  },
   documentImage: {
     width: "90%",
     borderRadius: 8,
     borderWidth: 2,
     resizeMode: "contain",
-    marginBottom: 20,
+    marginBottom: 8,
   },
   noDocumentText: {
     fontSize: 16,
@@ -300,5 +326,20 @@ const styles = StyleSheet.create({
   deleteButtonText: {
     color: "#fff",
     fontWeight: "bold",
+    fontSize: 16,
+  },
+  linkButton: {
+    marginTop: 0,
+    paddingVertical: 2,
+    paddingHorizontal: 3,
+    // backgroundColor: "#007BFF",
+    borderRadius: 5,
+    marginBottom: 30,
+  },
+  linkText: {
+    color: "#007BFF", // standard blue for links
+    textDecorationLine: "underline",
+    fontSize: 18,
+    textAlign: "center",
   },
 });

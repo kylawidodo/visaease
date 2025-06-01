@@ -166,6 +166,7 @@ export default function StepCard({
           style={[styles.linkButton, completed && styles.disabledButton]}
           onPress={() => (completed ? null : handleLinkPress(visitLink!))}
           disabled={completed}
+          
         >
           <Text style={[styles.linkText, completed && styles.disabledText]}>
             Visit Site ↗
