@@ -2,10 +2,17 @@ import { StepCardProps } from "@/types/StepCardProps";
 
 export const checklist_steps_usa_vietnam: StepCardProps[] = [
   {
-    title: "Prepare Required Documents",
-    subtitle: "Gather your passport (valid for 6+ months), recent photos, and travel itinerary.",
+    title: "Upload Passport Photo",
+    subtitle: "Upload a recent passport-style photo (4x6 cm, white background).",
     completed: false,
-    upload: "passport",
+    upload: "passportPhoto",
+    visible: true,
+  },
+  {
+    title: "Upload Passport Copy",
+    subtitle: "Upload a clear copy of your passport's data page.",
+    completed: false,
+    upload: "passportCopy",
     visible: true,
   },
   {
@@ -37,32 +44,10 @@ export const checklist_steps_usa_vietnam: StepCardProps[] = [
     visible: true,
   },
   {
-    title: "Choose Application Method",
-    subtitle: "Select between E-Visa, Visa on Arrival, or Embassy application.",
-    completed: false,
-    dropdown: ["E-Visa", "Visa on Arrival", "Embassy Application"],
-    visible: true,
-  },
-  {
     title: "E-Visa Application",
     subtitle: "Complete the online application form on the official Vietnam Immigration website.",
     visitLink: "https://evisa.xuatnhapcanh.gov.vn",
     completed: false,
-    childSteps: [7, 8, 9, 10],
-    visible: true,
-  },
-  {
-    title: "Upload Passport Photo",
-    subtitle: "Upload a recent passport-style photo (4x6 cm, white background).",
-    completed: false,
-    upload: "passportPhoto",
-    visible: true,
-  },
-  {
-    title: "Upload Passport Copy",
-    subtitle: "Upload a clear copy of your passport's data page.",
-    completed: false,
-    upload: "passportCopy",
     visible: true,
   },
   {
@@ -77,73 +62,5 @@ export const checklist_steps_usa_vietnam: StepCardProps[] = [
     completed: false,
     visible: true,
   },
-  {
-    title: "Visa on Arrival Process",
-    subtitle: "If choosing VOA, obtain pre-approval letter through a travel agency.",
-    completed: false,
-    childSteps: [12, 13, 14],
-    visible: true,
-  },
-  {
-    title: "Get Pre-approval Letter",
-    subtitle: "Apply for pre-approval letter through a registered travel agency.",
-    completed: false,
-    visible: true,
-  },
-  {
-    title: "Prepare VOA Documents",
-    subtitle: "Print pre-approval letter, application form, and prepare passport photos.",
-    completed: false,
-    visible: true,
-  },
-  {
-    title: "Pay VOA Fee",
-    subtitle: "Pay the stamping fee at the airport upon arrival.",
-    completed: false,
-    visible: true,
-  },
-  {
-    title: "Embassy Application Process",
-    subtitle: "If applying through embassy, prepare all required documents.",
-    completed: false,
-    childSteps: [16, 17, 18, 19],
-    visible: true,
-  },
-  {
-    title: "Complete Application Form",
-    subtitle: "Fill out the visa application form from the Vietnamese embassy.",
-    completed: false,
-    visible: true,
-  },
-  {
-    title: "Prepare Supporting Documents",
-    subtitle: "Gather all required documents including invitation letter if applicable.",
-    completed: false,
-    visible: true,
-  },
-  {
-    title: "Submit Application",
-    subtitle: "Submit your application at the nearest Vietnamese embassy or consulate.",
-    completed: false,
-    visible: true,
-  },
-  {
-    title: "Collect Visa",
-    subtitle: "Pick up your visa once processed (usually 5-7 business days).",
-    completed: false,
-    visible: true,
-  },
-  {
-    title: "Upload Travel Insurance",
-    subtitle: "Upload proof of travel insurance covering your entire stay in Vietnam.",
-    completed: false,
-    upload: "travelInsurance",
-    visible: true,
-  },
-  {
-    title: "Final Document Check",
-    subtitle: "Ensure all documents are properly organized and ready for travel.",
-    completed: false,
-    visible: true,
-  },
+
 ]; 

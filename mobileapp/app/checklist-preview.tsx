@@ -141,6 +141,13 @@ export default function ChecklistPreview() {
       visaType.includes("Orange Carpet Visa Facility")
     ) {
       return "indo_neth_orange_carpet";
+    } else if (country === "Vietnam") {
+      // Check if a checklist exists for the specific visa type before returning templateKey
+      if (visaChecklists.Vietnam?.[visaType]?.length > 0) {
+        // Return the specific template key used in checklist.tsx for Vietnam
+        return "usa_vietnam";
+      }
+      return visaType; // Fallback to visaType if no specific checklist template key is needed/found
     }
     return null;
   };
@@ -466,7 +473,6 @@ const styles = StyleSheet.create({
   existingAppButton: {
     flex: 1,
     flexDirection: "row",
-
     justifyContent: "space-evenly",
     alignItems: "center",
     padding: 10,
