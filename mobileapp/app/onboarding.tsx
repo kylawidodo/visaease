@@ -283,6 +283,39 @@ export default function OnboardingPage() {
     }
   };
 
+  function parseRawDateString(rawDate: string): Date {
+    const [yearStr, monthStr, dayStr] = rawDate.split("-");
+    const year = Number(yearStr);
+    const month = Number(monthStr); // 1-based
+    const day = Number(dayStr);
+
+    // Create a local Date (month is zero-based)
+    return new Date(year, month - 1, day);
+  }
+
+  function manualFormatDate(date: Date): string {
+    const monthNames = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+
+    const year = date.getFullYear();
+    const month = date.getMonth(); // 0-based
+    const day = date.getDate();
+
+    return `${monthNames[month]} ${day}, ${year}`;
+  }
+
   useEffect(() => {
     if (parsedData) {
       console.log("Parsed MRZ Data:", parsedData);
@@ -291,16 +324,16 @@ export default function OnboardingPage() {
       // Step 1: Set the name and date of birth from the MRZ data
       setFirstname(parsedData.first_name);
       setLastname(parsedData.last_name);
-      const mrzDate = new Date(parsedData.date_of_birth);
+
+      const mrzDate = parseRawDateString(parsedData.date_of_birth); // month is 0-based
+
       setDob(mrzDate);
       setTempDate(mrzDate); // Also set the tempDate for consistency
 
       // Step 2: Set passport info
       if (parsedData.type === "TD3") {
         const countryName = getCountryNameFromISO(parsedData.issuing_country);
-        console.log("Country Name from ISO:", countryName);
         if (countryName) {
-          console.log("Country Name:", countryName);
           setPassportCountry(countryName);
         } else {
           setPassportCountry(parsedData.issuing_country);
@@ -732,13 +765,7 @@ export default function OnboardingPage() {
                         onPress={showDatepicker}
                       >
                         <Text style={{ color: colors.textInverted }}>
-                          {dob
-                            ? dob.toLocaleDateString(undefined, {
-                                year: "numeric",
-                                month: "long",
-                                day: "numeric",
-                              })
-                            : "Select a date"}
+                          {dob ? manualFormatDate(dob) : "Select a date"}
                         </Text>
                       </TouchableOpacity>
                       {show ? (
@@ -749,7 +776,11 @@ export default function OnboardingPage() {
                         >
                           <DateTimePicker
                             testID="dateTimePicker"
-                            value={tempDate ?? dob ?? new Date()}
+                            value={
+                              new Date(parsedData!.date_of_birth) ??
+                              tempDate ??
+                              new Date()
+                            }
                             mode={mode}
                             display={
                               Platform.OS === "ios" ? "spinner" : "default"
