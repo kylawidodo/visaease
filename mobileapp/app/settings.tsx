@@ -35,7 +35,6 @@ export default function SettingsScreen() {
   
   // New state variables
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [selectedLanguage, setSelectedLanguage] = useState("English");
   const [appVersion] = useState("1.0.0"); // This should be dynamically set based on your app version
 
   useEffect(() => {
@@ -45,13 +44,9 @@ export default function SettingsScreen() {
   const loadSettings = async () => {
     try {
       const storedNotifications = await AsyncStorage.getItem("notificationsEnabled");
-      const storedLanguage = await AsyncStorage.getItem("selectedLanguage");
 
       if (storedNotifications !== null) {
         setNotificationsEnabled(JSON.parse(storedNotifications));
-      }
-      if (storedLanguage !== null) {
-        setSelectedLanguage(storedLanguage);
       }
     } catch (error) {
       console.error("Error loading settings:", error);
@@ -76,16 +71,6 @@ export default function SettingsScreen() {
 
   const toggleDarkMode = async (value: boolean) => {
     toggleTheme();
-  };
-
-  const handleLanguageChange = async (language: string) => {
-    try {
-      setSelectedLanguage(language);
-      await AsyncStorage.setItem("selectedLanguage", language);
-      // Here you would typically update your app's language context
-    } catch (error) {
-      console.error("Error changing language:", error);
-    }
   };
 
   const handleLogout = async () => {
@@ -426,31 +411,6 @@ export default function SettingsScreen() {
                 trackColor={{ false: "#767577", true: "#81b0ff" }}
                 thumbColor={isDarkMode ? "#3498db" : "#f4f3f4"}
               />
-            </View>
-
-            <View style={styles.preferenceItem}>
-              <View style={styles.preferenceTextContainer}>
-                <Text style={styles.preferenceLabel}>Language</Text>
-                <Text style={styles.preferenceDescription}>Select your preferred language</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.languageButton}
-                onPress={() => {
-                  Alert.alert(
-                    "Select Language",
-                    "Choose your preferred language",
-                    [
-                      { text: "English", onPress: () => handleLanguageChange("English") },
-                      { text: "Spanish", onPress: () => handleLanguageChange("Spanish") },
-                      { text: "French", onPress: () => handleLanguageChange("French") },
-                      { text: "Cancel", style: "cancel" },
-                    ]
-                  );
-                }}
-              >
-                <Text style={styles.languageButtonText}>{selectedLanguage}</Text>
-                <Feather name="chevron-right" size={20} color="#666" />
-              </TouchableOpacity>
             </View>
           </View>
         </View>

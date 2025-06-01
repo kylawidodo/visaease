@@ -141,6 +141,7 @@ export const visaChecklists: VisaChecklist = {
       {
         title: "Prepare Required Documents",
         subtitle: "Gather passport (valid for 6+ months), photos, and travel itinerary.",
+        upload: "Passport (valid for 6+ months), recent photos, and travel itinerary",
         completed: false,
       },
       {
@@ -159,17 +160,22 @@ export const visaChecklists: VisaChecklist = {
         subtitle: "E-visa processing takes 3-5 business days.",
         completed: false,
       },
-      ...checklist_steps_usa_vietnam,
+      ...checklist_steps_usa_vietnam.map(step => ({
+        ...step,
+        upload: step.subtitle && step.subtitle.includes('upload') ? step.subtitle : undefined
+      })),
     ],
     "Business Visa (DN)": [
       {
         title: "Obtain Invitation Letter",
         subtitle: "Get an invitation letter from your Vietnamese business partner.",
+        upload: "Invitation letter from Vietnamese business partner",
         completed: false,
       },
       {
         title: "Prepare Business Documents",
         subtitle: "Gather company registration, business license, and other relevant documents.",
+        upload: "Company registration, business license, and other relevant business documents",
         completed: false,
       },
       {
@@ -203,6 +209,7 @@ export const visaChecklists: VisaChecklist = {
       {
         title: "Upload Documents",
         subtitle: "Upload required documents including passport photo and passport copy.",
+        upload: "Passport photo and passport copy",
         completed: false,
       },
       {
