@@ -760,10 +760,13 @@ export default function Checklist() {
     }
   };
 
-  // Count uploaded documents
-  const uploadedDocumentsCount = Object.keys(documentImages).filter(
-    (key) => documentImages[key] !== null
-  ).length;
+  // Count uploaded documents by checking all steps' uploadedDocs
+  const uploadedDocumentsCount = steps.reduce((count, step) => {
+    if (step.uploadedDocs) {
+      return count + step.uploadedDocs.length;
+    }
+    return count;
+  }, 0);
 
   return (
     <ScrollView
