@@ -777,7 +777,7 @@ export default function OnboardingPage() {
                           <DateTimePicker
                             testID="dateTimePicker"
                             value={
-                              new Date(parsedData!.date_of_birth) ??
+                              (parsedData?.date_of_birth ? new Date(parsedData.date_of_birth) : null) ??
                               tempDate ??
                               new Date()
                             }

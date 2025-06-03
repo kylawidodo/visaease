@@ -192,10 +192,11 @@ export default function PrintModal({
     }
   };
 
-  // Count uploaded documents
-  const uploadedDocumentsCount = Object.values(documentImages).filter(
-    (urls) => urls !== null && urls.length > 0
-  ).length;
+  // Count all uploaded documents across all document types
+  const uploadedDocumentsCount = Object.values(documentImages).reduce(
+    (count, urls) => (urls ? count + urls.length : count),
+    0
+  );
 
   // Handle second modal close
   const handlePrintModalClose = () => {
