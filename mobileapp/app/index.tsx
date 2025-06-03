@@ -12,6 +12,7 @@ import {
   Platform,
   ActivityIndicator,
   ScrollView,
+  Image,
 } from "react-native";
 import {
   createUserWithEmailAndPassword,
@@ -23,6 +24,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isUserOnboarded, getCurrentUser } from "../services/authService";
+import { Ionicons } from '@expo/vector-icons';
 
 export default function Index() {
   const [email, setEmail] = useState("");
@@ -33,6 +35,15 @@ export default function Index() {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [passwordValidation, setPasswordValidation] = useState({
+    minLength: false,
+    hasNumber: false,
+    hasCapital: false,
+    isValid: false,
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isPasswordFocused, setIsPasswordFocused] = useState(false);
   const router = useRouter();
 
   // Check if user is already logged in
@@ -62,6 +73,13 @@ export default function Index() {
     setConfirmPasswordError("");
     setPassword("");
     setConfirmPassword("");
+    // Reset password validation status when switching forms
+    setPasswordValidation({
+      minLength: false,
+      hasNumber: false,
+      hasCapital: false,
+      isValid: false,
+    });
   }, [isSignUp]);
 
   // Email validation
@@ -80,16 +98,53 @@ export default function Index() {
   };
 
   // Password validation
-  const validatePassword = (password: string | any[]) => {
+  const validatePassword = (password: string) => {
+    const errors: string[] = [];
+    const validationStatus = {
+      minLength: false,
+      hasNumber: false,
+      hasCapital: false,
+      isValid: false,
+    };
+
     if (!password) {
+      // No password entered, return default status and set required error
       setPasswordError("Password is required");
-      return false;
-    } else if (isSignUp && password.length < 8) {
-      setPasswordError("Password must be at least 8 characters");
-      return false;
-    } else {
+      return validationStatus;
+    }
+
+    if (isSignUp) {
+      // Check minimum length
+      if (password.length >= 8) {
+        validationStatus.minLength = true;
+      }
+
+      // Check for a number
+      if (/\d/.test(password)) {
+        validationStatus.hasNumber = true;
+      }
+
+      // Check for a capital letter
+      if (/[A-Z]/.test(password)) {
+        validationStatus.hasCapital = true;
+      }
+
+      // Determine overall validity for signup
+      validationStatus.isValid = validationStatus.minLength && validationStatus.hasNumber && validationStatus.hasCapital;
+
+      // Clear password error during signup as requirements are shown below
       setPasswordError("");
-      return true;
+
+      return validationStatus;
+    } else {
+      // For login, only check if a password is provided
+      if (password) {
+        validationStatus.isValid = true;
+        setPasswordError("");
+      } else {
+         setPasswordError("Password is required");
+      }
+      return validationStatus;
     }
   };
 
@@ -201,12 +256,20 @@ export default function Index() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardAvoid}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
       >
-        <ScrollView contentContainerStyle={styles.scrollView}>
+        <ScrollView
+          contentContainerStyle={styles.scrollView}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.container}>
-            <Text style={styles.welcomeTitle}>VISAEASE</Text>
+            <Image
+              source={require("../assets/images/logo.png")}
+              style={styles.logo}
+              resizeMode="contain"
+            />
             <View style={styles.formContainer}>
               <Text style={styles.header}>
                 {isSignUp ? "Create Account" : "Login"}
@@ -235,35 +298,79 @@ export default function Index() {
 
               <View style={styles.inputWrapper}>
                 <Text style={styles.inputLabel}>Password</Text>
-                <TextInput
-                  style={[styles.input, passwordError ? styles.inputError : null]}
-                  placeholder="Enter your password"
-                  placeholderTextColor="#999"
-                  value={password}
-                  onChangeText={setPassword}
-                  onBlur={handlePasswordBlur}
-                  secureTextEntry
-                />
+                <View style={styles.passwordInputContainer}>
+                  <TextInput
+                    style={[styles.input, passwordError ? styles.inputError : null, styles.passwordTextInput]}
+                    placeholder="Enter your password"
+                    placeholderTextColor="#999"
+                    value={password}
+                    onChangeText={(text) => {
+                      setPassword(text);
+                      setPasswordValidation(validatePassword(text));
+                    }}
+                    onBlur={() => {
+                      handlePasswordBlur();
+                      setIsPasswordFocused(false);
+                    }}
+                    onFocus={() => setIsPasswordFocused(true)}
+                    secureTextEntry={!showPassword}
+                  />
+                  {isSignUp && (
+                    <TouchableOpacity
+                      style={styles.passwordToggle}
+                      onPress={() => setShowPassword(!showPassword)}
+                    >
+                      <Ionicons
+                        name={showPassword ? "eye-off" : "eye"}
+                        size={20}
+                        color="#666"
+                      />
+                    </TouchableOpacity>
+                  )}
+                </View>
                 {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
-                {isSignUp && !passwordError && (
-                  <Text style={styles.helperText}>
-                    Must be at least 8 characters
-                  </Text>
+
+                {isSignUp && isPasswordFocused && !passwordValidation.isValid && (
+                  <View style={styles.passwordRequirements}>
+                    <Text style={styles.requirementItem}>
+                      <Ionicons name={passwordValidation.minLength ? "checkmark-circle" : "checkmark-circle-outline"} size={16} color={passwordValidation.minLength ? "green" : "red"} /> At least 8 characters
+                    </Text>
+                    <Text style={styles.requirementItem}>
+                      <Ionicons name={passwordValidation.hasNumber ? "checkmark-circle" : "checkmark-circle-outline"} size={16} color={passwordValidation.hasNumber ? "green" : "red"} /> Include a number
+                    </Text>
+                    <Text style={styles.requirementItem}>
+                      <Ionicons name={passwordValidation.hasCapital ? "checkmark-circle" : "checkmark-circle-outline"} size={16} color={passwordValidation.hasCapital ? "green" : "red"} /> Include a capital letter
+                    </Text>
+                  </View>
                 )}
               </View>
 
               {isSignUp && (
                 <View style={styles.inputWrapper}>
                   <Text style={styles.inputLabel}>Confirm Password</Text>
-                  <TextInput
-                    style={[styles.input, confirmPasswordError ? styles.inputError : null]}
-                    placeholder="Confirm your password"
-                    placeholderTextColor="#999"
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                    onBlur={handleConfirmPasswordBlur}
-                    secureTextEntry
-                  />
+                  <View style={styles.passwordInputContainer}>
+                    <TextInput
+                      style={[styles.input, confirmPasswordError ? styles.inputError : null, styles.passwordTextInput]}
+                      placeholder="Confirm your password"
+                      placeholderTextColor="#999"
+                      value={confirmPassword}
+                      onChangeText={setConfirmPassword}
+                      onBlur={handleConfirmPasswordBlur}
+                      secureTextEntry={!showConfirmPassword}
+                    />
+                    {isSignUp && (
+                      <TouchableOpacity
+                        style={styles.passwordToggle}
+                        onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                      >
+                        <Ionicons
+                          name={showConfirmPassword ? "eye-off" : "eye"}
+                          size={20}
+                          color="#666"
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
                   {confirmPasswordError ? (
                     <Text style={styles.errorText}>{confirmPasswordError}</Text>
                   ) : null}
@@ -430,5 +537,44 @@ const styles = StyleSheet.create({
   linkText: {
     color: "#4285F4",
     fontSize: 16,
+  },
+  logo: {
+    width: 250,
+    height: 150,
+    marginBottom: 20,
+    marginRight: 20,
+  },
+  passwordRequirements: {
+    marginTop: 10,
+    paddingLeft: 5,
+  },
+  requirementItem: {
+    fontSize: 12,
+    color: "#666",
+    marginBottom: 3,
+  },
+  passwordInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    backgroundColor: "#F0F0F0",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    position: 'relative',
+  },
+  passwordTextInput: {
+    flex: 1,
+    padding: 14,
+    paddingRight: 40,
+    fontSize: 16,
+  },
+  passwordToggle: {
+    padding: 10,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
 });
