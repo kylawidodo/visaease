@@ -23,7 +23,7 @@ import { getStorage, uploadBytes, getDownloadURL } from "firebase/storage";
 import { ref as storageRefFn } from "firebase/storage";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db, storage } from "../services/firebaseConfig";
-import { getCurrentUser } from "../services/authService"; // “dummy user” provider
+import { getCurrentUser } from "../services/authService"; // "dummy user" provider
 
 interface DocumentUploaderProps {
   documentType: string; // existing
@@ -70,7 +70,7 @@ function DocumentUploaderBase(
       // Check if the document exists in the Firestore
       let docSnap = await getDoc(docRef);
 
-      // look in the global collection if the step‑level copy isn’t there
+      // look in the global collection if the step‑level copy isn't there
       if (!docSnap.exists() && globalDocs.includes(documentType)) {
         const globalRef = doc(
           db,
@@ -79,7 +79,13 @@ function DocumentUploaderBase(
         docSnap = await getDoc(globalRef);
       }
 
-      if (docSnap.exists()) setFileUri(docSnap.data().url);
+      if (docSnap.exists()) {
+        setFileUri(docSnap.data().url);
+        // Call onUploadComplete when a document is loaded from global collection
+        if (onUploadComplete) {
+          onUploadComplete();
+        }
+      }
     };
     loadStoredFile();
   }, [documentType, applicationId, stepIndex]);
@@ -151,7 +157,7 @@ function DocumentUploaderBase(
                 return;                                             // user cancelled
               }
 
-              const scannedImages = res.scannedImages;              // now it’s safe
+              const scannedImages = res.scannedImages;              // now it's safe
 
               // ② Convert each page to an <img> tag with base64 data
               const imgTags = await Promise.all(
@@ -210,7 +216,7 @@ function DocumentUploaderBase(
       let firestorePath;
       let storagePath;
 
-      // If we have an applicationId, store inside that application’s path
+      // If we have an applicationId, store inside that application's path
       if (isGlobal) {
         // 3) ALWAYS store the actual file in the global user docs path
         firestorePath = `users/${user.uid}/documents`;

@@ -930,8 +930,9 @@ const createStyles = (colors: any) =>
       marginBottom: 10,
     },
     stepCardCompleted: {
-      backgroundColor: colors.disabled,
-      opacity: 0.8,
+      backgroundColor: colors.cardAccent,
+      opacity: 1,
+      borderColor: colors.border,
     },
     finishButton: {
       backgroundColor: colors.successDark,

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { router } from "expo-router";
-import { View, ActivityIndicator } from "react-native";
+import { View, ActivityIndicator, Image, StyleSheet } from "react-native";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../services/firebaseConfig";
 import { isUserOnboarded } from "../services/authService";
@@ -41,11 +41,31 @@ export default function InitialLoadingScreen() {
     return () => unsubscribe(); // Cleanup the listener
   }, []);
 
-  // You can render a loading indicator or a splash screen here
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      {/* Optionally add a logo or text */}
+    <View style={styles.container}>
+      <Image
+        source={require("../assets/images/splash-icon.png")}
+        style={styles.logo}
+        resizeMode="contain"
+      />
+      <ActivityIndicator size="large" color={colors.primary} style={styles.activityIndicator} />
     </View>
   );
-} 
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    // Background color will be applied from theme in the component
+  },
+  logo: {
+    width: 250,
+    height: 150,
+    marginBottom: 20,
+  },
+  activityIndicator: {
+    marginTop: 20,
+  },
+}); 

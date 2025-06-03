@@ -33,6 +33,7 @@ import { checklist_steps_indo_china } from "@/data/checklist_steps_china_tourist
 import { checklist_steps_china_business } from "@/data/checklist_steps_china_business";
 import { checklist_steps_china_exchange } from "@/data/checklist_steps_china_exchange";
 import { checklist_steps_china_work } from "@/data/checklist_steps_china_work";
+import { checklist_steps_usa_vietnam } from "@/data/checklist_steps_usa_vietnam";
 
 export default function ChecklistPreview() {
   const { colors } = useAppTheme();
@@ -180,6 +181,9 @@ export default function ChecklistPreview() {
       break;
     case "china_study":
       checklist = checklist_steps_china_study;
+      break;
+    case "usa_vietnam":
+      checklist = checklist_steps_usa_vietnam;
       break;
     default:
       checklist = visaChecklists?.[country]?.[visaType] || [];
