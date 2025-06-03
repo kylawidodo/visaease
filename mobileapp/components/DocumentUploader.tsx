@@ -318,6 +318,7 @@ const styles = StyleSheet.create({
   uploadButtonText: {
     color: "#fff",
     fontSize: 16,
+    fontWeight: "bold",
   },
 });
 

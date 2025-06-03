@@ -45,7 +45,7 @@ function RootLayoutNav() {
         <Stack.Screen name="location" options={{ title: "Location" }} />
         <Stack.Screen
           name="document-viewer"
-          options={{ headerTitle: "View Document" }}
+          options={{ headerTitle: "Document Preview" }}
         />
         <Stack.Screen
           name="visa-selection"
