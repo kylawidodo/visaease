@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, FlatList, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, Alert, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { collection, onSnapshot, query, doc, deleteDoc } from "firebase/firestore"; 
 import { db } from "../../services/firebaseConfig";
@@ -8,6 +8,7 @@ import { Application } from "@/types/Application";
 import ApplicationCard from "../../components/ApplicationCard";
 import { Swipeable } from "react-native-gesture-handler";
 import { TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "../hooks/useAppTheme";
 
 export default function ApplicationsScreen() {
@@ -17,6 +18,22 @@ export default function ApplicationsScreen() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Web preview-only: `?demo` seeds sample applications so the populated UI can
+    // be screenshot-verified without auth. No effect on native or normal web usage.
+    if (
+      Platform.OS === "web" &&
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).has("demo")
+    ) {
+      setApplications([
+        { id: "demo-1", country: "Brazil", visaType: "Tourist Visa", submittedAt: new Date(), status: "In Progress", createdAt: "", countryCode: "br" },
+        { id: "demo-2", country: "Belarus", visaType: "Business Visa", submittedAt: new Date(), status: "Pending", createdAt: "", countryCode: "by" },
+        { id: "demo-3", country: "Barbados", visaType: "eVisa", submittedAt: new Date(), status: "Approved", createdAt: "", countryCode: "bb" },
+      ] as Application[]);
+      setLoading(false);
+      return;
+    }
+
     const user = getCurrentUser();
     if (!user) {
       setLoading(false);
@@ -101,9 +118,43 @@ export default function ApplicationsScreen() {
     (app) => app.status === "Approved" || app.status === "Denied"
   );
 
+  const SectionHeader = ({ title, count }: { title: string; count: number }) => (
+    <View style={styles.sectionHeaderRow}>
+      <Text style={[styles.header, { color: colors.text }]}>{title}</Text>
+      <View style={[styles.countPill, { backgroundColor: colors.surfaceHover, borderColor: colors.border }]}>
+        <Text style={[styles.countPillText, { color: colors.textSecondary }]}>{count}</Text>
+      </View>
+    </View>
+  );
+
+  const renderEmpty = (
+    icon: string,
+    title: string,
+    subtitle: string,
+    cta?: { label: string; onPress: () => void }
+  ) => (
+    <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={[styles.emptyIconWrap, { backgroundColor: colors.surfaceHover }]}>
+        <Ionicons name={icon as any} size={28} color={colors.primary} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
+      {cta && (
+        <TouchableOpacity
+          style={[styles.emptyCta, { backgroundColor: colors.primary }]}
+          onPress={cta.onPress}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="compass-outline" size={16} color="#fff" />
+          <Text style={styles.emptyCtaText}>{cta.label}</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.header, { color: colors.text }]}>Active Applications</Text>
+      <SectionHeader title="Active Applications" count={activeApps.length} />
       {activeApps.length > 0 ? (
         <FlatList
           data={activeApps}
@@ -111,10 +162,15 @@ export default function ApplicationsScreen() {
           renderItem={renderApplication}
         />
       ) : (
-        <Text style={[styles.noData, { color: colors.placeholder }]}>No active applications</Text>
+        renderEmpty(
+          "document-text-outline",
+          "No active applications",
+          "Start a visa application from Explore and track its progress right here.",
+          { label: "Explore visa requirements", onPress: () => router.push("/explore") }
+        )
       )}
 
-      <Text style={[styles.header, { color: colors.text }]}>Past Applications</Text>
+      <SectionHeader title="Past Applications" count={pastApps.length} />
       {pastApps.length > 0 ? (
         <FlatList
           data={pastApps}
@@ -122,7 +178,11 @@ export default function ApplicationsScreen() {
           renderItem={renderApplication}
         />
       ) : (
-        <Text style={[styles.noData, { color: colors.placeholder }]}>No past applications</Text>
+        renderEmpty(
+          "time-outline",
+          "No past applications",
+          "Approved and denied applications will be archived here for your records."
+        )
       )}
     </View>
   );
@@ -133,16 +193,71 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
   },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 18,
+    marginBottom: 12,
+  },
   header: {
     fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 10,
-    marginTop: 10,
+    fontWeight: "800",
+    letterSpacing: -0.3,
   },
-  noData: {
+  countPill: {
+    marginLeft: 10,
+    minWidth: 26,
+    height: 22,
+    paddingHorizontal: 8,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  countPillText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  emptyCard: {
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 28,
+    paddingHorizontal: 22,
+    alignItems: "center",
+  },
+  emptyIconWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  emptyTitle: {
     fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 6,
     textAlign: "center",
-    marginVertical: 10,
+  },
+  emptySubtitle: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: "center",
+    maxWidth: 300,
+  },
+  emptyCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 18,
+    paddingVertical: 11,
+    paddingHorizontal: 18,
+    borderRadius: 999,
+  },
+  emptyCtaText: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 14,
   },
   loadingContainer: {
     flex: 1,

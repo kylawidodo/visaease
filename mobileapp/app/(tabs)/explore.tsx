@@ -1,24 +1,20 @@
 // app/(tabs)/explore.tsx
-import React, { useState, useEffect } from "react";
-import { 
-  Text, View, StyleSheet, FlatList, TextInput, 
-  TouchableOpacity, ScrollView 
-} from "react-native";
+import React, { useState, useEffect, useMemo } from "react";
+import { Text, View, StyleSheet, FlatList, TextInput } from "react-native";
 import CountryCard from "@/components/CountryCard";
 import destinationCountries from "@/data/countries";
-import { Country, CountryDisplay, VisaType } from "@/types/Country";
+import { CountryDisplay, VisaType } from "@/types/Country";
 import { useUser } from "../../context/UserContext";
-import { AntDesign } from "@expo/vector-icons";
 import { useAppTheme } from "../hooks/useAppTheme";
-
-const visaTypes: VisaType[] = ["Visa-Free", "Visa on Arrival", "eVisa", "Visa Required"];
-const allVisaTypes = ["All", ...visaTypes];
+import VisaFilterBar from "@/components/VisaFilterBar";
+import VisaGlobe from "@/components/VisaGlobe";
+import EmptyState from "@/components/EmptyState";
 
 export default function ExploreScreen() {
   const { colors } = useAppTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<string>("All");
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [selectedGlobeCountry, setSelectedGlobeCountry] = useState<string | null>(null);
   const { passportCountry, isLoadingPassportCountry } = useUser();
   const [filteredCountries, setFilteredCountries] = useState<CountryDisplay[]>([]);
 
@@ -50,16 +46,21 @@ export default function ExploreScreen() {
     setFilteredCountries(filtered);
   }, [searchQuery, selectedFilter, passportCountry]);
 
-  // Toggle dropdown visibility
-  const toggleDropdown = () => {
-    setIsDropdownOpen(!isDropdownOpen);
-  };
-
-  // Handle dropdown selection
-  const selectFilter = (filter: string) => {
-    setSelectedFilter(filter);
-    setIsDropdownOpen(false);
-  };
+  // Per-visa-type counts for the filter bar (respects search, ignores the
+  // active visa-type filter so the numbers stay stable while filtering).
+  const counts = useMemo(() => {
+    const result: Partial<Record<VisaType, number>> = {};
+    if (!passportCountry) return result;
+    const query = searchQuery.toLowerCase();
+    destinationCountries.forEach((country) => {
+      const requirement = country.visaRequirements[passportCountry];
+      if (!requirement) return;
+      if (!country.name.toLowerCase().includes(query)) return;
+      const visaType = requirement.visaType as VisaType;
+      result[visaType] = (result[visaType] ?? 0) + 1;
+    });
+    return result;
+  }, [passportCountry, searchQuery]);
 
   if (isLoadingPassportCountry) {
     return (
@@ -81,9 +82,9 @@ export default function ExploreScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search Bar */}
       <TextInput
-        style={[styles.searchBar, { 
+        style={[styles.searchBar, {
           backgroundColor: colors.card,
-          color: '#000000',
+          color: colors.text,
           borderColor: colors.border
         }]}
         placeholder="Search country..."
@@ -92,52 +93,40 @@ export default function ExploreScreen() {
         onChangeText={setSearchQuery}
       />
 
-      {/* Custom Dropdown for Filter */}
-      <TouchableOpacity 
-        style={[styles.dropdownButton, { 
-          backgroundColor: colors.card,
-          borderColor: colors.border
-        }]} 
-        onPress={toggleDropdown}
-      >
-        <View style={styles.dropdownButtonContent}>
-          <Text style={[styles.dropdownButtonText, { color: '#000000' }]}>
-            {selectedFilter}
-          </Text>
-          <AntDesign
-            name={isDropdownOpen ? "up" : "down"}
-            size={16}
-            color={colors.text}
-          />
-        </View>
-      </TouchableOpacity>
+      {/* Combined visa color legend + filter */}
+      <VisaFilterBar
+        selected={selectedFilter}
+        onSelect={setSelectedFilter}
+        counts={counts}
+      />
 
-      {isDropdownOpen && (
-        <View style={[styles.dropdownList, { 
-          backgroundColor: colors.card,
-          borderColor: colors.border
-        }]}>
-          <ScrollView style={styles.scrollView}>
-            {allVisaTypes.map((type, index) => (
-              <TouchableOpacity
-                key={index}
-                style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
-                onPress={() => selectFilter(type)}
-              >
-                <Text style={[styles.dropdownItemText, { color: '#000000' }]}>{type}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      )}
+      {/* Interactive 3D globe of visa requirements */}
+      <VisaGlobe
+        passportCountry={passportCountry}
+        selectedFilter={selectedFilter}
+        searchQuery={searchQuery}
+        onSelectCountry={(name) => setSelectedGlobeCountry(name)}
+      />
 
       {/* Country List */}
       <FlatList
         data={filteredCountries}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <CountryCard country={item} />
+          <CountryCard country={item} highlighted={item.name === selectedGlobeCountry} />
         )}
+        contentContainerStyle={filteredCountries.length === 0 ? styles.emptyListContent : undefined}
+        ListEmptyComponent={
+          <EmptyState
+            title="No countries found"
+            message={
+              searchQuery
+                ? `No destinations match "${searchQuery}".`
+                : "No destinations match this filter yet."
+            }
+            iconName="search-outline"
+          />
+        }
       />
     </View>
   );
@@ -148,16 +137,21 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
   },
+  emptyListContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingVertical: 24,
+  },
   loadingText: {
     fontSize: 16,
     textAlign: "center",
     marginTop: 20,
   },
   searchBar: {
-    padding: 10,
-    borderRadius: 8,
+    padding: 12,
+    borderRadius: 12,
     fontSize: 16,
-    marginBottom: 5, 
+    marginBottom: 10,
     borderWidth: 1,
   },
   dropdownButton: {
@@ -179,18 +173,21 @@ const styles = StyleSheet.create({
   dropdownList: {
     position: "absolute",
     top: 105,
-    transform: [{ translateX: 20 }],
-    width: "100%",
-    borderRadius: 8,
+    left: 0,
+    right: 0,
+    borderRadius: 12,
     borderWidth: 1,
-    maxHeight: 200,
+    maxHeight: 300,
     zIndex: 1000,
+    overflow: "hidden",
     shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    shadowOpacity: 0.25,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 12,
+    elevation: 8,
   },
   scrollView: {
-    maxHeight: 200,
+    maxHeight: 300,
   },
   dropdownItem: {
     padding: 12,

@@ -1,4 +1,5 @@
-import { View, Text, TouchableOpacity, StyleSheet, Alert } from "react-native";
+import { useRef } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, Alert, Animated } from "react-native";
 import { useRouter } from "expo-router";
 import { Application } from "@/types/Application";
 import { doc, updateDoc, deleteDoc } from "firebase/firestore";
@@ -7,6 +8,7 @@ import { getCurrentUser } from "@/services/authService";
 import { Swipeable } from "react-native-gesture-handler";
 import CountryFlag from "react-native-country-flag";
 import countries from "@/data/countries";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
 
 const statusColors: Record<Application["status"], string> = {
   Pending: "#FFA500", // Orange
@@ -17,6 +19,12 @@ const statusColors: Record<Application["status"], string> = {
 
 const ApplicationCard = ({ application }: { application: Application }) => {
   const router = useRouter();
+  const { colors } = useAppTheme();
+  const scale = useRef(new Animated.Value(1)).current;
+  const pressIn = () =>
+    Animated.spring(scale, { toValue: 0.98, useNativeDriver: true, speed: 40, bounciness: 4 }).start();
+  const pressOut = () =>
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 40, bounciness: 4 }).start();
 
   // Find the country code from our countries data
   const countryData = countries.find((c) => c.name === application.country);
@@ -80,8 +88,19 @@ const ApplicationCard = ({ application }: { application: Application }) => {
   return (
     <Swipeable renderRightActions={renderRightActions}>
       <View>
+        <Animated.View style={{ transform: [{ scale }] }}>
         <TouchableOpacity
-          style={styles.card}
+          activeOpacity={0.9}
+          onPressIn={pressIn}
+          onPressOut={pressOut}
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              shadowColor: colors.shadowStrong,
+            },
+          ]}
           onPress={() =>
             router.push({
               pathname: "/checklist",
@@ -89,10 +108,15 @@ const ApplicationCard = ({ application }: { application: Application }) => {
             })
           }
         >
+          {/* Status-colored accent rail (mirrors CountryCard) */}
+          <View style={[styles.accent, { backgroundColor: statusColors[application.status] }]} />
+
           {/* Application Info */}
           <View style={styles.mainTitle}>
-            <CountryFlag isoCode={countryCode} size={25} />
-            <Text style={styles.countryName}>{application.country}</Text>
+            <View style={[styles.flagWrap, { borderColor: colors.border }]}>
+              <CountryFlag isoCode={countryCode} size={26} />
+            </View>
+            <Text style={[styles.countryName, { color: colors.text }]}>{application.country}</Text>
             <View
               style={[
                 styles.statusTag,
@@ -104,9 +128,9 @@ const ApplicationCard = ({ application }: { application: Application }) => {
           </View>
 
           {/* Visa Type & Date */}
-          <View style={styles.detailsContainer}>
-            <Text style={styles.visaType}>{application.visaType}</Text>
-            <Text style={styles.submittedAt}>
+          <View style={[styles.detailsContainer, { borderTopColor: colors.border }]}>
+            <Text style={[styles.visaType, { color: colors.textSecondary }]}>{application.visaType}</Text>
+            <Text style={[styles.submittedAt, { color: colors.textTertiary }]}>
               Started on:{" "}
               {application.submittedAt
                 ? application.submittedAt.toLocaleDateString()
@@ -114,12 +138,13 @@ const ApplicationCard = ({ application }: { application: Application }) => {
             </Text>
           </View>
         </TouchableOpacity>
+        </Animated.View>
 
         {/* Approve/Deny Section */}
         {application.status === "Pending" && (
-          <View style={styles.actionContainer}>
+          <View style={[styles.actionContainer, { backgroundColor: colors.surfaceHover }]}>
             <View style={styles.buttonRow}>
-              <Text style={styles.markText}>Mark your application as:</Text>
+              <Text style={[styles.markText, { color: colors.text }]}>Mark your application as:</Text>
               <TouchableOpacity
                 style={styles.approveButton}
                 onPress={() => handleStatusUpdate("Approved")}
@@ -143,39 +168,57 @@ const ApplicationCard = ({ application }: { application: Application }) => {
 const styles = StyleSheet.create({
   card: {
     flexDirection: "column",
-    backgroundColor: "#fff",
-    padding: 15,
+    paddingVertical: 16,
+    paddingLeft: 20,
+    paddingRight: 16,
     marginVertical: 8,
-    borderRadius: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 5,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 8,
     elevation: 3,
+  },
+  accent: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 5,
   },
   mainTitle: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 10,
   },
+  flagWrap: {
+    width: 38,
+    height: 28,
+    borderRadius: 6,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   countryName: {
     fontSize: 18,
-    fontWeight: "bold",
-    marginLeft: 10,
+    fontWeight: "700",
+    marginLeft: 12,
     flex: 1,
   },
   statusTag: {
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 10,
   },
   statusText: {
     color: "#fff",
-    fontWeight: "bold",
-    fontSize: 14,
+    fontWeight: "700",
+    fontSize: 13,
   },
   detailsContainer: {
     flexDirection: "row",

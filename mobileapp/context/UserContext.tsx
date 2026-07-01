@@ -1,7 +1,19 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { Platform } from 'react-native';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../services/firebaseConfig';
 import { getCurrentUser } from '../services/authService';
+
+// Web preview-only: lets the screenshot/UI-verification harness seed a passport
+// country via `?passport=United%20States`. No effect on native or normal web usage.
+const getPreviewPassport = (): string | null => {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  try {
+    return new URLSearchParams(window.location.search).get('passport');
+  } catch {
+    return null;
+  }
+};
 
 interface UserContextType {
   passportCountry: string;
@@ -40,6 +52,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Initial fetch
   useEffect(() => {
+    const preview = getPreviewPassport();
+    if (preview) {
+      setPassportCountry(preview);
+      setIsLoadingPassportCountry(false);
+      return;
+    }
     fetchPassportCountry();
   }, []);
 

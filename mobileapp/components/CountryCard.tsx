@@ -1,13 +1,10 @@
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { useRef } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
 import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
-
-const visaColors = {
-  "Visa-Free": "#00a86b",  
-  "Visa on Arrival": "#ffd700",  
-  "eVisa": "#1e90ff",  
-  "Visa Required": "#ff4c4c",  
-};
+import { Ionicons } from "@expo/vector-icons";
+import { getVisaColor } from "@/constants/visa";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
 
 interface Country {
   name: string;
@@ -16,33 +13,74 @@ interface Country {
   stayDuration?: number;
 }
 
-const CountryCard = ({ country }: { country: Country }) => {
-  const router = useRouter(); 
+const CountryCard = ({ country, highlighted = false }: { country: Country; highlighted?: boolean }) => {
+  const router = useRouter();
+  const { colors } = useAppTheme();
+  const visaColor = getVisaColor(country.visaType);
+  const scale = useRef(new Animated.Value(1)).current;
+  const pressIn = () =>
+    Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, speed: 40, bounciness: 4 }).start();
+  const pressOut = () =>
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 40, bounciness: 4 }).start();
 
   return (
-    <TouchableOpacity 
-      style={styles.card}
+    <Animated.View style={{ transform: [{ scale }] }}>
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPressIn={pressIn}
+      onPressOut={pressOut}
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          shadowColor: colors.shadowStrong,
+        },
+        highlighted && {
+          backgroundColor: colors.primary + "1A",
+          borderColor: colors.primary,
+          borderWidth: 1.5,
+          shadowColor: colors.primary,
+          shadowOpacity: 0.3,
+          elevation: 6,
+        },
+      ]}
       onPress={() => {
         console.log("Navigating to Visa Selection for:", country.name);
         router.push({ pathname: "/visa-selection", params: { country: country.name } });
       }}
     >
+      {/* Accent rail keyed to the visa status */}
+      <View style={[styles.accent, { backgroundColor: visaColor }]} />
+
       {/* Flag and Country Name */}
       <View style={styles.mainTitle}>
-        <CountryFlag isoCode={country.isoCode} size={25} />
-        <Text style={styles.name}>{country.name}</Text>
-      </View>
-      
-      {/* Visa Type & Stay Duration */}
-      <View style={styles.visaContainer}>
-        <View style={[styles.visaTag, { backgroundColor: visaColors[country.visaType] }]}>
-          <Text style={styles.visaText}>{country.visaType || "Unknown"}</Text>
+        <View style={[styles.flagWrap, { borderColor: colors.border }]}>
+          <CountryFlag isoCode={country.isoCode} size={26} />
         </View>
-        {country.stayDuration !== undefined && (
-          <Text style={styles.stayDuration}>Max Stay: {String(country.stayDuration)} Days</Text>
-        )}
+        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+          {country.name}
+        </Text>
+      </View>
+
+      {/* Fixed-width trailing region keeps the visa pills in a straight column */}
+      <View style={styles.trailing}>
+        {/* Visa Type & Stay Duration */}
+        <View style={styles.visaContainer}>
+          <View style={[styles.visaTag, { backgroundColor: visaColor }]}>
+            <Text style={styles.visaText}>{country.visaType || "Unknown"}</Text>
+          </View>
+          {country.stayDuration !== undefined && (
+            <Text style={[styles.stayDuration, { color: colors.textSecondary }]}>
+              Max stay: {String(country.stayDuration)} days
+            </Text>
+          )}
+        </View>
+
+        <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} style={styles.chevron} />
       </View>
     </TouchableOpacity>
+    </Animated.View>
   );
 };
 
@@ -50,54 +88,78 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    padding: 15,
-    marginVertical: 8,
-    borderRadius: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 5,
+    paddingVertical: 14,
+    paddingLeft: 20,
+    paddingRight: 12,
+    marginVertical: 7,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 8,
     elevation: 3,
-    justifyContent: "space-between",
+    overflow: "hidden",
+  },
+  accent: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 5,
   },
   mainTitle: {
     flexDirection: "row",
     alignItems: "center",
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
   },
-  name: { 
-    fontSize: 18, 
-    fontWeight: "bold", 
-    marginLeft: 10,
+  flagWrap: {
+    width: 38,
+    height: 28,
+    borderRadius: 6,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  name: {
+    fontSize: 17,
+    fontWeight: "700",
+    marginLeft: 12,
     marginRight: 10,
-    flexWrap: "wrap",
-    maxWidth: "75%", 
+    flex: 1,
+  },
+  trailing: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
   },
   visaContainer: {
-    alignItems: "center",  //  Centers both elements vertically
+    width: 130,
+    alignItems: "flex-end",
     justifyContent: "center",
-    flexDirection: "column",  //  Stacks Visa Tag & Stay Duration
   },
   visaTag: {
-    minWidth: 120,  
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 8,
+    minWidth: 116,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
   },
   visaText: {
     color: "#fff",
-    fontWeight: "bold",
-    fontSize: 14,
+    fontWeight: "700",
+    fontSize: 13,
     textAlign: "center",
   },
   stayDuration: {
     fontSize: 12,
-    color: "#555",
-    marginTop: 3,  //  Adds spacing between Visa Tag & Stay Duration
-    textAlign: "center",
+    marginTop: 5,
+    textAlign: "right",
+  },
+  chevron: {
+    marginLeft: 4,
   },
 });
 

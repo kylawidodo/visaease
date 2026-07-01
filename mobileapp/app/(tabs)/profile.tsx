@@ -622,6 +622,10 @@ export default function ProfileScreen() {
       shadowRadius: 3.84,
       elevation: 5,
     },
+    avatarPlaceholder: {
+      alignItems: "center",
+      justifyContent: "center",
+    },
     cameraIcon: {
       position: "absolute",
       bottom: 0,
@@ -982,8 +986,23 @@ export default function ProfileScreen() {
           onPress={handleImageSelection}
           disabled={isUploadingImage}
         >
-          <Image source={{ uri: profileImage }} style={styles.profileImage} />
-          <View style={[styles.cameraIcon, { backgroundColor: "#1A1A1A" }]}>
+          {!profileImage || profileImage === "https://via.placeholder.com/100" ? (
+            <View
+              style={[
+                styles.profileImage,
+                styles.avatarPlaceholder,
+                { backgroundColor: colors.surfaceHover, borderColor: colors.card },
+              ]}
+            >
+              <MaterialIcons name="person" size={64} color={colors.textTertiary} />
+            </View>
+          ) : (
+            <Image
+              source={{ uri: profileImage }}
+              style={[styles.profileImage, { borderColor: colors.card }]}
+            />
+          )}
+          <View style={[styles.cameraIcon, { backgroundColor: colors.primary }]}>
             {isUploadingImage ? (
               <MaterialIcons name="hourglass-empty" size={20} color="#FFFFFF" />
             ) : (
@@ -1001,10 +1020,10 @@ export default function ProfileScreen() {
       {/* Profile Completion */}
       {showCompletion && (
         <View
-          style={[styles.completionContainer, { backgroundColor: "#F8F9FA" }]}
+          style={[styles.completionContainer, { backgroundColor: colors.card }]}
         >
           <View style={styles.completionHeader}>
-            <Text style={[styles.completionTitle, { color: "#1A1A1A" }]}>
+            <Text style={[styles.completionTitle, { color: colors.text }]}>
               Profile Completion
             </Text>
             <Text
@@ -1013,7 +1032,7 @@ export default function ProfileScreen() {
               {Math.round(profileStats.completionPercentage)}%
             </Text>
           </View>
-          <View style={[styles.progressBar, { backgroundColor: "#E5E5E5" }]}>
+          <View style={[styles.progressBar, { backgroundColor: colors.border }]}>
             <View
               style={[
                 styles.progressFill,
@@ -1053,9 +1072,9 @@ export default function ProfileScreen() {
 
       {/* Quick Actions */}
       <View
-        style={[styles.quickActionsContainer, { backgroundColor: "#F8F9FA" }]}
+        style={[styles.quickActionsContainer, { backgroundColor: colors.card }]}
       >
-        <Text style={[styles.sectionTitle, { color: "#1A1A1A" }]}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
           Quick Actions
         </Text>
         <View style={styles.quickActionsGrid}>
@@ -1083,9 +1102,9 @@ export default function ProfileScreen() {
       </View>
 
       {/* User Info Box */}
-      <View style={[styles.infoBox, { backgroundColor: "#F8F9FA" }]}>
+      <View style={[styles.infoBox, { backgroundColor: colors.card }]}>
         <View style={styles.headerRow}>
-          <Text style={[styles.sectionTitle, { color: "#1A1A1A" }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
             My Information
           </Text>
           <TouchableOpacity
@@ -1099,8 +1118,8 @@ export default function ProfileScreen() {
         </View>
 
         {/* Editable Fields */}
-        <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+        <View style={[styles.infoField, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.boldText, { color: colors.text }]}>
             Full Name:
           </Text>
           {isEditing ? (
@@ -1108,8 +1127,8 @@ export default function ProfileScreen() {
               style={[
                 styles.input,
                 {
-                  backgroundColor: "#FFFFFF",
-                  color: "#1A1A1A",
+                  backgroundColor: colors.inputBackground,
+                  color: colors.text,
                   borderColor: colors.border,
                 },
               ]}
@@ -1117,14 +1136,14 @@ export default function ProfileScreen() {
               onChangeText={(text) => handleChange("name", text)}
             />
           ) : (
-            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
+            <Text style={[styles.infoText, { color: colors.text }]}>
               {user.name}
             </Text>
           )}
         </View>
 
-        <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+        <View style={[styles.infoField, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.boldText, { color: colors.text }]}>
             Date of Birth:
           </Text>
           {isEditing ? (
@@ -1133,7 +1152,7 @@ export default function ProfileScreen() {
                 style={[
                   styles.datePickerButton,
                   {
-                    backgroundColor: "#FFFFFF",
+                    backgroundColor: colors.inputBackground,
                     borderColor: colors.border,
                   },
                 ]}
@@ -1142,7 +1161,7 @@ export default function ProfileScreen() {
                   setIsPassportDropdownOpen(false);
                 }}
               >
-                <Text style={[styles.datePickerText, { color: "#1A1A1A" }]}>
+                <Text style={[styles.datePickerText, { color: colors.text }]}>
                   {formatDate(user.dateOfBirth) || "Select Date"}
                 </Text>
               </TouchableOpacity>
@@ -1192,14 +1211,14 @@ export default function ProfileScreen() {
               )}
             </View>
           ) : (
-            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
+            <Text style={[styles.infoText, { color: colors.text }]}>
               {formatDate(user.dateOfBirth)}
             </Text>
           )}
         </View>
 
-        <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+        <View style={[styles.infoField, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.boldText, { color: colors.text }]}>
             Passport Number:
           </Text>
           {isEditing ? (
@@ -1207,8 +1226,8 @@ export default function ProfileScreen() {
               style={[
                 styles.input,
                 {
-                  backgroundColor: "#FFFFFF",
-                  color: "#1A1A1A",
+                  backgroundColor: colors.inputBackground,
+                  color: colors.text,
                   borderColor: colors.border,
                 },
               ]}
@@ -1216,14 +1235,14 @@ export default function ProfileScreen() {
               onChangeText={(text) => handleChange("passportNumber", text)}
             />
           ) : (
-            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
+            <Text style={[styles.infoText, { color: colors.text }]}>
               {user.passportNumber}
             </Text>
           )}
         </View>
 
-        <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+        <View style={[styles.infoField, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.boldText, { color: colors.text }]}>
             Passport Country:
           </Text>
           {isEditing ? (
@@ -1232,20 +1251,20 @@ export default function ProfileScreen() {
                 style={[
                   styles.dropdownSelection,
                   {
-                    backgroundColor: "#FFFFFF",
+                    backgroundColor: colors.inputBackground,
                     borderColor: colors.border,
                   },
                 ]}
                 onPress={togglePassportDropdown}
               >
                 <View style={styles.dropdownButtonContent}>
-                  <Text style={{ color: "#1A1A1A" }}>
+                  <Text style={{ color: colors.text }}>
                     {user.passportCountry}
                   </Text>
                   <AntDesign
                     name={isPassportDropdownOpen ? "up" : "down"}
                     size={16}
-                    color="#1A1A1A"
+                    color={colors.text}
                   />
                 </View>
               </TouchableOpacity>
@@ -1273,7 +1292,7 @@ export default function ProfileScreen() {
                         <Text
                           style={[
                             styles.dropdownItemText,
-                            { color: "#1A1A1A" },
+                            { color: colors.text },
                           ]}
                         >
                           <CountryFlag isoCode={country.isoCode2} size={13} />
@@ -1286,14 +1305,14 @@ export default function ProfileScreen() {
               )}
             </View>
           ) : (
-            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
+            <Text style={[styles.infoText, { color: colors.text }]}>
               {user.passportCountry}
             </Text>
           )}
         </View>
 
-        <View style={styles.infoField}>
-          <Text style={[styles.boldText, { color: "#1A1A1A" }]}>
+        <View style={[styles.infoField, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.boldText, { color: colors.text }]}>
             Current Location:
           </Text>
           {isEditing ? (
@@ -1302,7 +1321,7 @@ export default function ProfileScreen() {
                 style={[
                   styles.locationInputEdited,
                   {
-                    backgroundColor: "#FFFFFF",
+                    backgroundColor: colors.inputBackground,
                     borderColor: colors.border,
                     width: "100%",
                   },
@@ -1313,11 +1332,11 @@ export default function ProfileScreen() {
                 <MaterialIcons
                   name="location-on"
                   size={20}
-                  color="#1A1A1A"
+                  color={colors.text}
                   style={{ marginRight: 6 }}
                 />
                 <Text
-                  style={[styles.locationInputTextEdited, { color: "#1A1A1A" }]}
+                  style={[styles.locationInputTextEdited, { color: colors.text }]}
                   numberOfLines={1}
                 >
                   {user.currentLocation?.formattedAddress || "Set Location"}
@@ -1325,13 +1344,13 @@ export default function ProfileScreen() {
                 <MaterialIcons
                   name="chevron-right"
                   size={22}
-                  color="#1A1A1A"
+                  color={colors.text}
                   style={{ marginLeft: "auto" }}
                 />
               </TouchableOpacity>
             </View>
           ) : (
-            <Text style={[styles.infoText, { color: "#1A1A1A" }]}>
+            <Text style={[styles.infoText, { color: colors.text }]}>
               {user.currentLocation?.formattedAddress || "Not set"}
             </Text>
           )}
@@ -1341,12 +1360,12 @@ export default function ProfileScreen() {
       {/* Profile Info Footer */}
       <View style={styles.profileFooter}>
         {profileStats.lastUpdated && (
-          <Text style={[styles.footerText, { color: "#666666" }]}>
+          <Text style={[styles.footerText, { color: colors.textSecondary }]}>
             Last updated: {profileStats.lastUpdated.toLocaleDateString()}
           </Text>
         )}
         {profileStats.memberSince && (
-          <Text style={[styles.footerText, { color: "#666666" }]}>
+          <Text style={[styles.footerText, { color: colors.textSecondary }]}>
             Member since: {profileStats.memberSince.toLocaleDateString()}
           </Text>
         )}

@@ -1,5 +1,6 @@
 import { StyleSheet, View, Pressable, Text } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import useAppTheme from '@/app/hooks/useAppTheme';
 
 type Props = {
   label: string;
@@ -7,18 +8,31 @@ type Props = {
 };
 
 export default function Button({ label, theme }: Props) {
+  const { colors } = useAppTheme();
+
   if (theme === 'primary') {
     return (
       <View
         style={[
           styles.buttonContainer,
-          { borderWidth: 4, borderColor: '#ffd33d', borderRadius: 18 },
+          { borderWidth: 2, borderColor: colors.primaryLight, borderRadius: 16 },
         ]}>
         <Pressable
-          style={[styles.button, { backgroundColor: '#fff' }]}
+          style={({ pressed }) => [
+            styles.button,
+            {
+              backgroundColor: pressed ? colors.primaryDark : colors.primary,
+              opacity: pressed ? 0.95 : 1,
+            },
+          ]}
           onPress={() => alert('You pressed a button.')}>
-          <FontAwesome name="picture-o" size={18} color="#25292e" style={styles.buttonIcon} />
-          <Text style={[styles.buttonLabel, { color: '#25292e' }]}>{label}</Text>
+          <FontAwesome
+            name="picture-o"
+            size={18}
+            color={colors.textInverted}
+            style={styles.buttonIcon}
+          />
+          <Text style={[styles.buttonLabel, { color: colors.textInverted }]}>{label}</Text>
         </Pressable>
       </View>
     );
@@ -26,8 +40,17 @@ export default function Button({ label, theme }: Props) {
 
   return (
     <View style={styles.buttonContainer}>
-      <Pressable style={styles.button} onPress={() => alert('You pressed a button.')}>
-        <Text style={styles.buttonLabel}>{label}</Text>
+      <Pressable
+        style={({ pressed }) => [
+          styles.button,
+          {
+            backgroundColor: pressed ? colors.surfacePressed : colors.surfaceElevated,
+            borderWidth: 1,
+            borderColor: colors.border,
+          },
+        ]}
+        onPress={() => alert('You pressed a button.')}>
+        <Text style={[styles.buttonLabel, { color: colors.text }]}>{label}</Text>
       </Pressable>
     </View>
   );
@@ -36,14 +59,14 @@ export default function Button({ label, theme }: Props) {
 const styles = StyleSheet.create({
   buttonContainer: {
     width: 320,
-    height: 68,
+    height: 64,
     marginHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 3,
   },
   button: {
-    borderRadius: 10,
+    borderRadius: 14,
     width: '100%',
     height: '100%',
     alignItems: 'center',
@@ -54,7 +77,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   buttonLabel: {
-    color: '#fff',
     fontSize: 16,
+    fontWeight: '600',
   },
 });

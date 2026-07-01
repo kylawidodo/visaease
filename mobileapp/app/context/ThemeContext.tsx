@@ -1,8 +1,12 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, Animated, Easing, StyleSheet, View } from 'react-native';
+import { lightTheme, darkTheme } from '../theme/theme';
 
 type ThemeType = 'light' | 'dark';
+
+const backgroundFor = (t: ThemeType) =>
+  t === 'dark' ? darkTheme.background : lightTheme.background;
 
 interface ThemeContextType {
   theme: ThemeType;
@@ -51,8 +55,56 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     },
   };
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  // Subtle cross-fade overlay: when the theme flips, the previous theme's
+  // background briefly tints the (already re-themed) content and fades out,
+  // softening the switch without remounting children or causing a flicker.
+  const fade = useRef(new Animated.Value(0)).current;
+  const prevTheme = useRef<ThemeType>(theme);
+  const firstRun = useRef(true);
+  const [fadeColor, setFadeColor] = useState<string>(backgroundFor(theme));
+
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      prevTheme.current = theme;
+      return;
+    }
+    if (prevTheme.current === theme) return;
+    setFadeColor(backgroundFor(prevTheme.current));
+    prevTheme.current = theme;
+    fade.setValue(1);
+    Animated.timing(fade, {
+      toValue: 0,
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [theme, fade]);
+
+  const overlayOpacity = fade.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 0.85],
+  });
+
+  return (
+    <ThemeContext.Provider value={value}>
+      <View style={styles.root}>
+        {children}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: fadeColor, opacity: overlayOpacity },
+          ]}
+        />
+      </View>
+    </ThemeContext.Provider>
+  );
 };
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);

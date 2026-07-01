@@ -1,4 +1,5 @@
 // services/firebaseConfig.js
+import { Platform } from "react-native";
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { initializeAuth, getReactNativePersistence } from "firebase/auth";                       // new for persistence
@@ -23,9 +24,13 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const storage = getStorage(app);
 
-// ✅ Use persistent auth with AsyncStorage
-const auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(ReactNativeAsyncStorage),
-});
+// ✅ Use persistent auth with AsyncStorage on native; browser persistence on web
+// (getReactNativePersistence is not available in the Firebase web SDK).
+const auth =
+  Platform.OS === "web"
+    ? getAuth(app)
+    : initializeAuth(app, {
+        persistence: getReactNativePersistence(ReactNativeAsyncStorage),
+      });
 
 export { auth, db, storage };

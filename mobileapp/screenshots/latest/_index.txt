@@ -1,0 +1,7 @@
+run 20260701-153848-yqxc-loop
+ok   applications__light.png
+ok   explore__light.png
+ok   profile__light.png
+ok   applications__dark.png
+ok   explore__dark.png
+ok   profile__dark.png
