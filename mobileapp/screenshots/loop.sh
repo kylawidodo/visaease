@@ -1,10 +1,10 @@
 #!/bin/bash
-# Screenshot agent: capture the THREE MAIN PAGES (explore, applications, profile),
-# light+dark, every 2 minutes. Keeps ALL runs in screenshots/archive/<timestamp>
-# and mirrors newest into latest/.
+# Screenshot agent: capture the CHECKLIST PAGES (checklist, checklist-preview),
+# light+dark, every 2 minutes. LATEST ONLY — writes straight into screenshots/latest/
+# (no timestamped archive), so the folder always holds only the newest screenshots.
 cd "$(dirname "$0")/.." || exit 1
-echo "[loop] screenshot agent started (3 main pages, every 120s) pid $$"
+echo "[loop] screenshot agent started (checklist pages, latest-only, every 120s) pid $$"
 while true; do
-  node screenshots/shoot.js --only explore,applications,profile --tag loop >> screenshots/loop.log 2>&1
+  node screenshots/shoot.js --only checklist,checklist-demo,checklist-preview --latest-only >> screenshots/loop.log 2>&1
   sleep 120
 done

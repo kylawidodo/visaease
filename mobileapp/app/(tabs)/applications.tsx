@@ -120,7 +120,7 @@ export default function ApplicationsScreen() {
 
   const SectionHeader = ({ title, count }: { title: string; count: number }) => (
     <View style={styles.sectionHeaderRow}>
-      <Text style={[styles.header, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.header, { color: colors.textSecondary }]}>{title}</Text>
       <View style={[styles.countPill, { backgroundColor: colors.surfaceHover, borderColor: colors.border }]}>
         <Text style={[styles.countPillText, { color: colors.textSecondary }]}>{count}</Text>
       </View>
@@ -191,7 +191,8 @@ export default function ApplicationsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
+    paddingHorizontal: 16,
+    paddingTop: 6,
   },
   sectionHeaderRow: {
     flexDirection: "row",
@@ -200,9 +201,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   header: {
-    fontSize: 20,
-    fontWeight: "800",
-    letterSpacing: -0.3,
+    fontSize: 13,
+    fontWeight: "700",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
   },
   countPill: {
     marginLeft: 10,
@@ -219,7 +221,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   emptyCard: {
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: 28,
     paddingHorizontal: 22,

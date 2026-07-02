@@ -29,7 +29,7 @@ function RootLayoutNav() {
         screenOptions={{
           headerStyle: { backgroundColor: currentTheme.navigationBar },
           headerTintColor: currentTheme.text,
-          headerTitleAlign: "center",
+          headerTitleAlign: "left",
           headerShadowVisible: false,
           headerBackTitle: "Back",
           headerBackButtonMenuEnabled: false,
@@ -54,7 +54,13 @@ function RootLayoutNav() {
             headerBackTitle: "Back",
           }}
         />
-        <Stack.Screen name="checklist" options={{ title: "Checklist" }} />
+        <Stack.Screen
+          name="checklist"
+          options={{
+            title: "Checklist",
+            headerStyle: { backgroundColor: currentTheme.background },
+          }}
+        />
         <Stack.Screen
           name="checklist-preview"
           options={{ title: "Checklist Preview" }}

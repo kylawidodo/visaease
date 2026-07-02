@@ -18,7 +18,7 @@ import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
 import destinationCountries from "@/data/countries";
 import { getCentroid } from "@/data/countryCentroids";
-import { getVisaColor } from "@/constants/visa";
+import { getVisaColor, VISA_LABELS } from "@/constants/visa";
 import { toCountryDisplay } from "@/utils/visaRequirements";
 import { VisaType } from "@/types/Country";
 import EmptyState from "@/components/EmptyState";
@@ -39,7 +39,7 @@ interface Props {
   passportCountry: string;
   height?: number;
   onSelectCountry?: (countryName: string) => void;
-  selectedFilter?: string;
+  selectedFilters?: string[];
   searchQuery?: string;
 }
 
@@ -81,14 +81,14 @@ function buildHtml(points: GlobePoint[]): string {
   var rotY = 0.6, rotX = -0.35, lastInteract = 0, selectedId = null;
 
   // Active filter, updated live from React via window.__applyFilter (no reload).
-  var FILTER = { type: 'All', q: '' };
-  window.__applyFilter = function(t, q){
-    FILTER.type = t || 'All';
+  var FILTER = { types: [], q: '' };
+  window.__applyFilter = function(types, q){
+    FILTER.types = types || [];
     FILTER.q = (q || '').toLowerCase();
   };
   function matches(p){
-    if(FILTER.type !== 'All' && p.visaType !== FILTER.type) return false;
-    if(FILTER.q && p.name.toLowerCase().indexOf(FILTER.q) < 0) return false;
+    if(FILTER.types.length > 0 && FILTER.types.indexOf(p.visaType) < 0) return false;
+    if(FILTER.q && p.nl.indexOf(FILTER.q) < 0) return false;
     return true;
   }
 
@@ -222,8 +222,8 @@ function buildHtml(points: GlobePoint[]): string {
     else { selectedId=null; post({type:'deselect'}); }
   }
 
-  var dragging=false, moved=false, lx=0, ly=0, dx0=0, dy0=0;
-  function down(x,y){ dragging=true; moved=false; lx=x; ly=y; dx0=x; dy0=y; lastInteract=Date.now(); }
+  var dragging=false, moved=false, lx=0, ly=0, dx0=0, dy0=0, interacted=false;
+  function down(x,y){ if(!interacted){interacted=true; post({type:'interact'});} dragging=true; moved=false; lx=x; ly=y; dx0=x; dy0=y; lastInteract=Date.now(); }
   function move(x,y){ if(!dragging) return; var dx=x-lx, dy=y-ly; if(Math.abs(x-dx0)+Math.abs(y-dy0)>6) moved=true; rotY+=dx*0.005; rotX+=dy*0.005; if(rotX>1.2)rotX=1.2; if(rotX<-1.2)rotX=-1.2; lx=x; ly=y; lastInteract=Date.now(); }
   function up(x,y){ if(dragging && !moved) hitTest(x,y); dragging=false; lastInteract=Date.now(); }
   canvas.addEventListener('mousedown', function(e){ down(e.clientX,e.clientY); });
@@ -238,9 +238,10 @@ function buildHtml(points: GlobePoint[]): string {
 </html>`;
 }
 
-export default function VisaGlobe({ passportCountry, height = 300, onSelectCountry, selectedFilter = "All", searchQuery = "" }: Props) {
+export default function VisaGlobe({ passportCountry, height = 300, onSelectCountry, selectedFilters = [], searchQuery = "" }: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<GlobePoint | null>(null);
+  const [hintVisible, setHintVisible] = useState(true);
   const webRef = useRef<WebView>(null);
 
   // Every mapped destination for this passport. Intentionally NOT filtered here so
@@ -271,21 +272,31 @@ export default function VisaGlobe({ passportCountry, height = 300, onSelectCount
 
   // Push the active filter/search into the already-running canvas (no reload).
   const applyFilter = useCallback(() => {
-    const t = JSON.stringify(selectedFilter || "All");
+    const t = JSON.stringify(selectedFilters || []);
     const q = JSON.stringify(searchQuery || "");
     webRef.current?.injectJavaScript(
       `window.__applyFilter && window.__applyFilter(${t}, ${q}); true;`
     );
-  }, [selectedFilter, searchQuery]);
+  }, [selectedFilters, searchQuery]);
 
   useEffect(() => {
     applyFilter();
   }, [applyFilter]);
 
+  // Auto-dismiss the "drag to spin" hint after a few seconds (also dismissed on
+  // first interaction via the canvas 'interact' message below).
+  useEffect(() => {
+    const t = setTimeout(() => setHintVisible(false), 4000);
+    return () => clearTimeout(t);
+  }, []);
+
   const onMessage = useCallback(
     (e: WebViewMessageEvent) => {
       try {
         const msg = JSON.parse(e.nativeEvent.data);
+        if (msg.type === "interact" || msg.type === "select" || msg.type === "deselect") {
+          setHintVisible(false);
+        }
         if (msg.type === "select") {
           setSelected(allPoints.find((p) => p.id === msg.id) ?? null);
         } else if (msg.type === "deselect") {
@@ -338,9 +349,11 @@ export default function VisaGlobe({ passportCountry, height = 300, onSelectCount
         setBuiltInZoomControls={false}
       />
 
-      <View pointerEvents="none" style={styles.hint}>
-        <Text style={styles.hintText}>Drag to spin · tap a country</Text>
-      </View>
+      {hintVisible && (
+        <View pointerEvents="none" style={styles.hint}>
+          <Text style={styles.hintText}>Drag to spin · tap a country</Text>
+        </View>
+      )}
 
       {selected && (
         <View style={styles.card}>
@@ -351,7 +364,7 @@ export default function VisaGlobe({ passportCountry, height = 300, onSelectCount
             </Text>
             <View style={styles.cardMeta}>
               <View style={[styles.pill, { backgroundColor: selected.color }]}>
-                <Text style={styles.pillText}>{selected.visaType}</Text>
+                <Text style={styles.pillText}>{VISA_LABELS[selected.visaType]}</Text>
               </View>
               {selected.stayDuration != null && (
                 <Text style={styles.stay}>Max {selected.stayDuration}d</Text>
@@ -376,7 +389,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     backgroundColor: OCEAN_DEEP,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   webview: {
     flex: 1,

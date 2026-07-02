@@ -27,6 +27,8 @@ import destinationCountries from "@/data/countries";
 import { checklist_steps_china_study } from "@/data/checklist_steps_china_study";
 import { StepCardProps } from "@/types/StepCardProps";
 import { useAppTheme } from "@/app/hooks/useAppTheme";
+import { displayDocName } from "@/utils/documentNames";
+import { Ionicons } from "@expo/vector-icons";
 
 // Import all China visa checklists
 import { checklist_steps_indo_china } from "@/data/checklist_steps_china_tourist";
@@ -198,12 +200,32 @@ export default function ChecklistPreview() {
     .filter((step) => !(step.upload || step.childSteps))
     .map((step) => step.title);
 
-  const modifiedGeneralSteps = getModifiedStepTitles(generalSteps);
-
   const uploadSteps = checklist.filter((step) => step.upload);
+
+  const modifiedGeneralSteps = getModifiedStepTitles(
+    generalSteps,
+    uploadSteps.length > 0
+  );
 
   // console.log("General Steps for Preview:", generalSteps);
   // console.log("Upload Steps for Preview:", uploadSteps);
+
+  // --- Display-only derived values (no data/business logic) ---
+  const previewCountryData = destinationCountries.find(
+    (c) => c.name === country
+  );
+  const flagEmoji = (iso?: string) => {
+    if (!iso || iso.length !== 2) return null;
+    const cc = iso.toUpperCase();
+    return String.fromCodePoint(
+      ...[...cc].map((ch) => 0x1f1a5 + ch.charCodeAt(0))
+    );
+  };
+  const countryFlag = flagEmoji(previewCountryData?.isoCode);
+  const heroTitle = country || "Visa Checklist";
+  const heroSubtitle = visaType || "Application preview";
+  const stepCount = modifiedGeneralSteps.length;
+  const documentCount = uploadSteps.length;
 
   const startNewApplication = async () => {
     try {
@@ -247,9 +269,16 @@ export default function ChecklistPreview() {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#007AFF" />
-        <Text style={styles.loadingText}>Loading visa information...</Text>
+      <View
+        style={[
+          styles.loadingContainer,
+          { backgroundColor: colors.background },
+        ]}
+      >
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          Loading visa information...
+        </Text>
       </View>
     );
   }
@@ -258,128 +287,469 @@ export default function ChecklistPreview() {
   if (visaRequirement?.visaType === "Visa-Free") {
     return (
       <ScrollView
+        style={{ backgroundColor: colors.background }}
         contentContainerStyle={[
           styles.container,
           { backgroundColor: colors.background },
         ]}
       >
-        <Text style={[styles.title, { color: colors.text }]}>
-          Visa-Free Entry to {country}
-        </Text>
-        <View style={[styles.section, { backgroundColor: colors.card }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Good News!
+        <View
+          style={[
+            styles.freeHero,
+            {
+              backgroundColor: colors.cardHighlight,
+              borderColor: colors.success,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.freeIconCircle,
+              { backgroundColor: colors.success },
+            ]}
+          >
+            <Ionicons name="checkmark" size={34} color={colors.textInverted} />
+          </View>
+          <Text style={[styles.freeBadge, { color: colors.success }]}>
+            VISA-FREE ENTRY
           </Text>
-          <Text style={[styles.stepText, { color: colors.text }]}>
-            As a holder of a {passportCountry} passport, you are eligible for
-            visa-free entry to {country}.
+          <Text style={[styles.freeTitle, { color: colors.text }]}>
+            {countryFlag ? `${countryFlag}  ` : ""}
+            {country}
           </Text>
-          {visaRequirement.stayDuration && (
-            <Text style={[styles.stepText, { color: colors.text }]}>
-              You can stay for up to {visaRequirement.stayDuration} days.
+        </View>
+
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
+          ]}
+        >
+          <View style={styles.infoRow}>
+            <Ionicons
+              name="person-circle-outline"
+              size={22}
+              color={colors.primary}
+              style={styles.infoIcon}
+            />
+            <Text style={[styles.infoText, { color: colors.text }]}>
+              As a holder of a {passportCountry} passport, you are eligible for
+              visa-free entry to {country}.
             </Text>
+          </View>
+          {visaRequirement.stayDuration && (
+            <View style={styles.infoRow}>
+              <Ionicons
+                name="time-outline"
+                size={22}
+                color={colors.primary}
+                style={styles.infoIcon}
+              />
+              <Text style={[styles.infoText, { color: colors.text }]}>
+                You can stay for up to {visaRequirement.stayDuration} days.
+              </Text>
+            </View>
           )}
-          <Text style={[styles.stepText, { color: colors.text }]}>
-            No additional visa application is required. You're all set to
-            travel!
-          </Text>
+          <View style={styles.infoRow}>
+            <Ionicons
+              name="airplane-outline"
+              size={22}
+              color={colors.primary}
+              style={styles.infoIcon}
+            />
+            <Text style={[styles.infoText, { color: colors.text }]}>
+              No additional visa application is required. You're all set to
+              travel!
+            </Text>
+          </View>
         </View>
       </ScrollView>
     );
   }
 
+  const statusStyle = (status: string) => {
+    if (status === "Approved")
+      return { tint: colors.success, label: status };
+    if (status === "Denied") return { tint: colors.error, label: status };
+    return { tint: colors.warning, label: status || "In Progress" };
+  };
+
   return (
     <ScrollView
+      style={{ backgroundColor: colors.background }}
       contentContainerStyle={[
         styles.container,
         { backgroundColor: colors.background },
       ]}
     >
-      <Text style={[styles.title, { color: colors.text }]}>
-        {country} - {visaType}
-      </Text>
-
-      <View style={[styles.section, { backgroundColor: colors.card }]}>
-        <Text style={[styles.sectionTitle, { color: "#000000" }]}>
-          General Steps
-        </Text>
-        {modifiedGeneralSteps.map((step, index) => (
-          <View key={index} style={styles.stepContainer}>
-            <Text style={[styles.uploadNumber]}>{index + 1}</Text>
-            <Text style={[styles.stepText, { color: "#000000" }]}>{step}</Text>
+      {/* Hero / summary header */}
+      <View
+        style={[
+          styles.hero,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            shadowColor: colors.shadowMedium,
+          },
+        ]}
+      >
+        <View style={styles.heroTop}>
+          <View
+            style={[
+              styles.heroFlag,
+              {
+                backgroundColor: colors.cardAccent,
+                borderColor: colors.borderLight,
+              },
+            ]}
+          >
+            {countryFlag ? (
+              <Text style={styles.heroFlagEmoji}>{countryFlag}</Text>
+            ) : (
+              <Ionicons name="earth" size={26} color={colors.primary} />
+            )}
           </View>
-        ))}
+          <View style={styles.heroText}>
+            <Text
+              style={[styles.heroLabel, { color: colors.textTertiary }]}
+            >
+              APPLICATION CHECKLIST
+            </Text>
+            <Text
+              style={[styles.heroTitle, { color: colors.text }]}
+              numberOfLines={2}
+            >
+              {heroTitle}
+            </Text>
+          </View>
+        </View>
+
+        <View
+          style={[
+            styles.heroChip,
+            { backgroundColor: colors.selection },
+          ]}
+        >
+          <Ionicons
+            name="document-text-outline"
+            size={14}
+            color={colors.primary}
+          />
+          <Text
+            style={[styles.heroChipText, { color: colors.primary }]}
+            numberOfLines={1}
+          >
+            {heroSubtitle}
+          </Text>
+        </View>
+
+        <View
+          style={[styles.heroStats, { borderTopColor: colors.divider }]}
+        >
+          <View style={styles.heroStat}>
+            <Text style={[styles.heroStatNum, { color: colors.text }]}>
+              {stepCount}
+            </Text>
+            <Text
+              style={[styles.heroStatLabel, { color: colors.textSecondary }]}
+            >
+              {stepCount === 1 ? "Step" : "Steps"}
+            </Text>
+          </View>
+          <View
+            style={[styles.heroStatDivider, { backgroundColor: colors.divider }]}
+          />
+          <View style={styles.heroStat}>
+            <Text style={[styles.heroStatNum, { color: colors.text }]}>
+              {documentCount}
+            </Text>
+            <Text
+              style={[styles.heroStatLabel, { color: colors.textSecondary }]}
+            >
+              {documentCount === 1 ? "Document" : "Documents"}
+            </Text>
+          </View>
+        </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: colors.card }]}>
-        <Text style={[styles.sectionTitle, { color: "#000000" }]}>
-          Documents to Upload
-        </Text>
-        {uploadSteps.map((step, index) => (
-          <View key={index} style={styles.stepContainer}>
-            <Text style={[styles.uploadNumber]}>{index + 1}</Text>
-            <Text style={[styles.stepText, { color: "#000000" }]}>
-              {step.upload}
+      {/* General Steps */}
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            shadowColor: colors.shadow,
+          },
+        ]}
+      >
+        <View style={styles.sectionHeader}>
+          <View
+            style={[
+              styles.sectionIcon,
+              { backgroundColor: colors.selection },
+            ]}
+          >
+            <Ionicons
+              name="list-outline"
+              size={18}
+              color={colors.primary}
+            />
+          </View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            General Steps
+          </Text>
+          <View
+            style={[
+              styles.countBadge,
+              { backgroundColor: colors.cardAccent },
+            ]}
+          >
+            <Text
+              style={[styles.countBadgeText, { color: colors.textSecondary }]}
+            >
+              {stepCount}
+            </Text>
+          </View>
+        </View>
+
+        {modifiedGeneralSteps.map((step, index) => (
+          <View
+            key={index}
+            style={[
+              styles.stepRow,
+              index === modifiedGeneralSteps.length - 1 && styles.stepRowLast,
+            ]}
+          >
+            <View
+              style={[
+                styles.stepNumber,
+                { backgroundColor: colors.selection },
+              ]}
+            >
+              <Text style={[styles.stepNumberText, { color: colors.primary }]}>
+                {index + 1}
+              </Text>
+            </View>
+            <Text style={[styles.stepText, { color: colors.text }]}>
+              {step}
             </Text>
           </View>
         ))}
       </View>
 
-      {existingApps.length > 0 && (
+      {/* Documents to Upload */}
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            shadowColor: colors.shadow,
+          },
+        ]}
+      >
+        <View style={styles.sectionHeader}>
+          <View
+            style={[
+              styles.sectionIcon,
+              { backgroundColor: colors.selection },
+            ]}
+          >
+            <Ionicons
+              name="cloud-upload-outline"
+              size={18}
+              color={colors.primary}
+            />
+          </View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Documents to Upload
+          </Text>
+          <View
+            style={[
+              styles.countBadge,
+              { backgroundColor: colors.cardAccent },
+            ]}
+          >
+            <Text
+              style={[styles.countBadgeText, { color: colors.textSecondary }]}
+            >
+              {documentCount}
+            </Text>
+          </View>
+        </View>
+
+        {uploadSteps.length > 0 ? (
+          uploadSteps.map((step, index) => (
+            <View
+              key={index}
+              style={[
+                styles.docRow,
+                index === uploadSteps.length - 1 && styles.stepRowLast,
+              ]}
+            >
+              <Ionicons
+                name="document-attach-outline"
+                size={20}
+                color={colors.textTertiary}
+                style={styles.docIcon}
+              />
+              <Text style={[styles.stepText, { color: colors.text }]}>
+                {displayDocName(step.upload)}
+              </Text>
+            </View>
+          ))
+        ) : (
+          <View style={styles.inlineEmpty}>
+            <Ionicons
+              name="information-circle-outline"
+              size={18}
+              color={colors.textTertiary}
+            />
+            <Text style={[styles.inlineEmptyText, { color: colors.textSecondary }]}>
+              No documents required for upload.
+            </Text>
+          </View>
+        )}
+      </View>
+
+      {/* Existing Applications */}
+      {existingApps.length > 0 ? (
         <View
           style={[
-            styles.section,
-            { backgroundColor: colors.card, marginBottom: 20 },
+            styles.card,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
           ]}
         >
-          <Text style={[styles.sectionTitle, { color: "#000000" }]}>
-            Existing Applications
-          </Text>
-          {existingApps.map((app) => (
-            <TouchableOpacity
-              key={app.id}
+          <View style={styles.sectionHeader}>
+            <View
               style={[
-                styles.existingAppButton,
-                {
-                  backgroundColor:
-                    app.status === "Approved"
-                      ? colors.success
-                      : app.status === "Denied"
-                      ? colors.error
-                      : colors.warning,
-                },
+                styles.sectionIcon,
+                { backgroundColor: colors.selection },
               ]}
-              onPress={() => {
-                router.push(`/checklist?applicationId=${app.id}`);
-              }}
             >
-              <Text style={[styles.existingAppText, { color: "#000000" }]}>
-                {app.country} - {app.visaType}
+              <Ionicons
+                name="folder-open-outline"
+                size={18}
+                color={colors.primary}
+              />
+            </View>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Existing Applications
+            </Text>
+            <View
+              style={[
+                styles.countBadge,
+                { backgroundColor: colors.cardAccent },
+              ]}
+            >
+              <Text
+                style={[styles.countBadgeText, { color: colors.textSecondary }]}
+              >
+                {existingApps.length}
               </Text>
-              <Text style={[styles.existingAppStatus, { color: "#000000" }]}>
-                ({app.status})
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
+            </View>
+          </View>
 
-      {!loading && existingApps.length === 0 && (
-        <View style={[styles.section, { backgroundColor: colors.card }]}>
-          <Text style={[styles.sectionTitle, { color: "#000000" }]}>
-            Existing Applications
+          {existingApps.map((app) => {
+            const s = statusStyle(app.status);
+            return (
+              <TouchableOpacity
+                key={app.id}
+                activeOpacity={0.75}
+                style={[
+                  styles.appRow,
+                  {
+                    backgroundColor: colors.cardAccent,
+                    borderColor: colors.borderLight,
+                  },
+                ]}
+                onPress={() => {
+                  router.push(`/checklist?applicationId=${app.id}`);
+                }}
+              >
+                <View style={styles.appRowText}>
+                  <Text
+                    style={[styles.appTitle, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {app.country} - {app.visaType}
+                  </Text>
+                  <View style={styles.statusRow}>
+                    <View
+                      style={[styles.statusDot, { backgroundColor: s.tint }]}
+                    />
+                    <Text style={[styles.statusText, { color: s.tint }]}>
+                      {s.label}
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={20}
+                  color={colors.textTertiary}
+                />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : (
+        <View
+          style={[
+            styles.card,
+            styles.emptyCard,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.emptyIconCircle,
+              { backgroundColor: colors.cardAccent },
+            ]}
+          >
+            <Ionicons
+              name="folder-open-outline"
+              size={26}
+              color={colors.textTertiary}
+            />
+          </View>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>
+            No existing applications
           </Text>
-          <Text style={[styles.stepText, { color: "#000000" }]}>
-            No existing applications found for this visa type.
+          <Text
+            style={[styles.emptySubtitle, { color: colors.textSecondary }]}
+          >
+            You haven't started this checklist yet. Begin below to track your
+            progress.
           </Text>
         </View>
       )}
 
       {!loading && (canStartNew || existingApps.length === 0) && (
         <TouchableOpacity
-          style={[styles.startButton, { backgroundColor: colors.primary }]}
+          activeOpacity={0.85}
+          style={[
+            styles.startButton,
+            {
+              backgroundColor: colors.primary,
+              shadowColor: colors.primary,
+            },
+          ]}
           onPress={startNewApplication}
         >
+          <Ionicons name="add-circle-outline" size={22} color="#FFFFFF" />
           <Text style={[styles.startButtonText, { color: "#FFFFFF" }]}>
             Start New Application
           </Text>
@@ -389,8 +759,17 @@ export default function ChecklistPreview() {
   );
 }
 
-function getModifiedStepTitles(generalSteps: string[]): string[] {
+function getModifiedStepTitles(
+  generalSteps: string[],
+  hasDocuments: boolean
+): string[] {
   const steps = [...generalSteps]; // copy to avoid mutation
+
+  // Don't inject the "upload documents" step when there are no documents.
+  if (!hasDocuments) {
+    return steps;
+  }
+
   const uploadStepTitle = "Upload Required Documents (see below)";
 
   for (let i = steps.length - 1; i >= 0; i--) {
@@ -410,88 +789,321 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     padding: 20,
+    paddingBottom: 44,
+  },
+
+  // Hero / summary header
+  hero: {
+    width: "100%",
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 18,
+    marginBottom: 18,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 1,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  heroTop: {
+    flexDirection: "row",
     alignItems: "center",
   },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
+  heroFlag: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
   },
-  section: {
+  heroFlagEmoji: {
+    fontSize: 30,
+    lineHeight: 36,
+  },
+  heroText: {
+    flex: 1,
+  },
+  heroLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.1,
+    marginBottom: 3,
+  },
+  heroTitle: {
+    fontSize: 24,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+  },
+  heroChip: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    marginTop: 14,
+    maxWidth: "100%",
+  },
+  heroChipText: {
+    fontSize: 13,
+    fontWeight: "600",
+    flexShrink: 1,
+  },
+  heroStats: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderTopWidth: 1,
+    marginTop: 16,
+    paddingTop: 14,
+  },
+  heroStat: {
+    flex: 1,
+    alignItems: "center",
+  },
+  heroStatNum: {
+    fontSize: 22,
+    fontWeight: "800",
+  },
+  heroStatLabel: {
+    fontSize: 12,
+    fontWeight: "500",
+    marginTop: 2,
+  },
+  heroStatDivider: {
+    width: 1,
+    height: 32,
+  },
+
+  // Generic card
+  card: {
     width: "100%",
-    padding: 15,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 18,
+    marginBottom: 16,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+
+  // Section header (icon + title + count)
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  sectionIcon: {
+    width: 34,
+    height: 34,
     borderRadius: 10,
-    marginBottom: 15,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 10,
+    fontSize: 17,
+    fontWeight: "700",
+    flex: 1,
   },
-  stepContainer: {
+  countBadge: {
+    minWidth: 26,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  countBadgeText: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+
+  // Step rows
+  stepRow: {
     flexDirection: "row",
-    //alignItems: "flex-start",
-    //justifyContent: "flex-start",
-    marginBottom: 8,
+    alignItems: "flex-start",
+    paddingVertical: 8,
   },
-  uploadNumber: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#007AFF",
-    marginRight: 8,
-    lineHeight: 24,
+  stepRowLast: {
+    paddingBottom: 0,
+  },
+  stepNumber: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+    marginTop: 1,
+  },
+  stepNumberText: {
+    fontSize: 13,
+    fontWeight: "700",
   },
   stepText: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15.5,
+    lineHeight: 23,
+    flex: 1,
   },
+
+  // Document rows
+  docRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    paddingVertical: 8,
+  },
+  docIcon: {
+    marginRight: 12,
+    marginTop: 1,
+  },
+
+  // Inline empty (within a card)
+  inlineEmpty: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 4,
+  },
+  inlineEmptyText: {
+    fontSize: 14.5,
+    flex: 1,
+  },
+
+  // Existing application row
+  appRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginTop: 10,
+  },
+  appRowText: {
+    flex: 1,
+    marginRight: 10,
+  },
+  appTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 6,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+
+  // Standalone empty-state card
+  emptyCard: {
+    alignItems: "center",
+    paddingVertical: 28,
+  },
+  emptyIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 6,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    paddingHorizontal: 8,
+  },
+
+  // CTA
   startButton: {
     width: "100%",
-    padding: 15,
-    borderRadius: 10,
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 20,
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 17,
+    borderRadius: 16,
+    marginTop: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 5,
   },
   startButtonText: {
-    fontSize: 18,
-    fontWeight: "bold",
+    fontSize: 17,
+    fontWeight: "700",
+    letterSpacing: 0.2,
   },
+
+  // Loading
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
   loadingText: {
-    marginTop: 10,
-    fontSize: 16,
+    marginTop: 12,
+    fontSize: 15,
   },
-  existingAppButton: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "space-evenly",
+
+  // Visa-free hero
+  freeHero: {
+    width: "100%",
+    borderRadius: 20,
+    borderWidth: 1,
     alignItems: "center",
-    padding: 10,
-    borderRadius: 8,
-    marginTop: 8,
+    paddingVertical: 26,
+    paddingHorizontal: 18,
+    marginBottom: 18,
   },
-  existingAppText: {
-    fontSize: 16,
-    fontWeight: "bold",
-    flex: 7,
+  freeIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
   },
-  existingAppStatus: {
-    fontSize: 14,
-    fontStyle: "italic",
-    flex: 3,
-    textAlign: "right",
+  freeBadge: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+    marginBottom: 6,
+  },
+  freeTitle: {
+    fontSize: 24,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    paddingVertical: 8,
+  },
+  infoIcon: {
+    marginRight: 12,
+    marginTop: 1,
+  },
+  infoText: {
+    fontSize: 15.5,
+    lineHeight: 23,
+    flex: 1,
   },
 });

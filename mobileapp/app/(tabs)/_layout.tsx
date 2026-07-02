@@ -1,6 +1,8 @@
+import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { UserProvider } from "../../context/UserContext";
 import { useAppTheme } from "../hooks/useAppTheme";
+import PassportChip from "@/components/PassportChip";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
@@ -12,13 +14,17 @@ function TabLayoutContent() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         headerStyle: {
-          backgroundColor: colors.navigationBar,
+          backgroundColor: colors.background,
         },
         headerShadowVisible: false,
         headerTintColor: colors.text,
+        headerTitleAlign: "left",
         tabBarStyle: {
-          backgroundColor: colors.navigationBar,
+          backgroundColor: colors.background,
           borderTopColor: colors.border,
+          height: 86,
+          paddingTop: 14,
+          paddingBottom: 18,
         },
         tabBarInactiveTintColor: colors.disabled,
       }}
@@ -27,6 +33,11 @@ function TabLayoutContent() {
         name="explore"
         options={{
           title: "Explore",
+          headerRight: () => (
+            <View style={{ marginRight: 12 }}>
+              <PassportChip />
+            </View>
+          ),
           tabBarIcon: ({ color, focused }) => (
             <MaterialIcons name="explore" size={24} color={color} />
           ),

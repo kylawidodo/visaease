@@ -1,65 +1,98 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import useAppTheme from "@/app/hooks/useAppTheme";
-import { VISA_FILTERS, getVisaColor } from "@/constants/visa";
+import { VISA_TYPES, VISA_LABELS, getVisaColor } from "@/constants/visa";
 import { VisaType } from "@/types/Country";
 
 interface VisaFilterBarProps {
-  selected: string;
-  onSelect: (value: string) => void;
+  /** Canonical visa-type keys that are active. Empty array = "All" (no filter). */
+  selected: string[];
+  /** Called with the next full selection when a chip is toggled. */
+  onChange: (next: string[]) => void;
   counts?: Partial<Record<VisaType, number>>;
 }
 
 /**
- * Single control that is BOTH the color legend and the visa filter. Each chip
- * shows its visa-type color (as a fill when selected, or a small dot when not),
- * so the separate legend is no longer needed.
+ * Combined color legend + multi-select visa filter. Each chip shows its visa-type
+ * color (a fill when active, or a small dot when not) so the separate legend is no
+ * longer needed. "All" clears the selection; the type chips toggle independently.
  */
-const VisaFilterBar = ({ selected, onSelect, counts }: VisaFilterBarProps) => {
+const VisaFilterBar = ({ selected, onChange, counts }: VisaFilterBarProps) => {
   const { colors } = useAppTheme();
 
-  return (
-    <View style={styles.container}>
-      {VISA_FILTERS.map((type) => {
-        const isAll = type === "All";
-        const isSelected = selected === type;
-        // "All" uses the theme primary; every visa type uses its legend color.
-        const color = isAll ? colors.primary : getVisaColor(type as VisaType);
-        const count = !isAll ? counts?.[type as VisaType] : undefined;
+  const toggle = (type: VisaType) => {
+    if (selected.includes(type)) {
+      onChange(selected.filter((t) => t !== type));
+    } else {
+      onChange([...selected, type]);
+    }
+  };
 
-        return (
-          <Pressable
-            key={type}
-            onPress={() => onSelect(type)}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: isSelected ? color : colors.card,
-                borderColor: isSelected ? color : colors.border,
-              },
-            ]}
-          >
-            {!isAll && !isSelected && (
-              <View style={[styles.dot, { backgroundColor: color }]} />
-            )}
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.label,
-                { color: isSelected ? "#ffffff" : colors.textSecondary },
-              ]}
-            >
-              {type}
-              {count !== undefined ? ` ${count}` : ""}
-            </Text>
-          </Pressable>
-        );
-      })}
+  const renderChip = (
+    key: string,
+    label: string,
+    color: string,
+    active: boolean,
+    showDot: boolean,
+    onPress: () => void
+  ) => (
+    <Pressable
+      key={key}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        {
+          backgroundColor: active ? color : colors.card,
+          borderColor: active ? color : colors.border,
+        },
+      ]}
+    >
+      {showDot && !active && <View style={[styles.dot, { backgroundColor: color }]} />}
+      <Text
+        numberOfLines={1}
+        style={[styles.label, { color: active ? "#ffffff" : colors.textSecondary }]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+
+  return (
+    <View>
+      <Text style={[styles.subhead, { color: colors.textTertiary }]}>Filter by visa type</Text>
+      <View style={styles.row}>
+        {renderChip(
+          "All",
+          "All",
+          colors.primary,
+          selected.length === 0,
+          false,
+          () => onChange([])
+        )}
+        {VISA_TYPES.map((type) => {
+          const count = counts?.[type];
+          const label = count !== undefined ? `${VISA_LABELS[type]} ${count}` : VISA_LABELS[type];
+          return renderChip(
+            type,
+            label,
+            getVisaColor(type),
+            selected.includes(type),
+            true,
+            () => toggle(type)
+          );
+        })}
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  subhead: {
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.3,
+    marginBottom: 8,
+  },
+  row: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",

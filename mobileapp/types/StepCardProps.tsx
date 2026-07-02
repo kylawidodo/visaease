@@ -4,7 +4,7 @@ export interface UploadedDoc {
   docId: string;
   name: string;
   type: string;
-  url: string;
+  urls: string[];
   updatedAt: any;
 }
 
@@ -18,9 +18,6 @@ export interface StepCardProps {
   upload?: string;
   dropdown?: string[];
   onContinue?: (completed?: boolean) => void;
-  onDownload?: () => void;
-  onLink?: () => void;
-  onUpload?: () => void;
   onDropdownSelect?: (selected: string) => void;
   applicationId?: string;
   stepIndex?: number;

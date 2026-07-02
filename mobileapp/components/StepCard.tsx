@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Linking,
   ScrollView,
-  Button,
   TouchableOpacity,
   Alert,
 } from "react-native";
@@ -14,10 +13,11 @@ import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "expo-router";
 import DocumentUploader from "./DocumentUploader";
 import { Ionicons, AntDesign } from "@expo/vector-icons";
-import { documentNameMap } from "../utils/documentNames";
+import { documentNameMap, humanizeDocName } from "@/utils/documentNames";
 import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
 
 export default function StepCard({
   completed,
@@ -29,24 +29,25 @@ export default function StepCard({
   upload,
   dropdown,
   onContinue,
-  onDownload,
-  onLink,
-  onUpload,
   onDropdownSelect,
   applicationId,
   stepIndex,
-  visible,
-  childSteps,
   dropdownResponse,
   uploadedDocs = [],
 }: StepCardProps) {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
+
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedDropdown, setSelectedDropdown] = useState<string>(
     dropdownResponse || ""
   );
   const docUploaderRef = useRef<any>(null);
   const router = useRouter();
-  const displayUploadName = upload ? documentNameMap[upload] || upload : "";
+  const displayUploadName = upload
+    ? documentNameMap[upload] || humanizeDocName(upload)
+    : "";
+  const hasUpload = uploadedDocs.length > 0;
 
   useEffect(() => {
     if (dropdownResponse !== selectedDropdown) {
@@ -58,7 +59,6 @@ export default function StepCard({
   const handleViewPress = () => {
     // If you have multiple docs, you could decide which to view here
     // For now, assume first doc is the relevant one
-    const docUrl = uploadedDocs[0];
     router.push({
       pathname: "/document-viewer",
       params: {
@@ -113,130 +113,165 @@ export default function StepCard({
   };
 
   return (
-    <>
+    <View style={styles.content}>
+      {/* Header: title */}
       <View style={styles.header}>
-        {/* Title */}
-        <Text style={[styles.title, completed && styles.textCompleted]}>
+        <Text
+          style={[styles.title, completed && styles.titleCompleted]}
+        >
           {title}
         </Text>
-
-        {/* Checkmark Button */}
-        {/* <TouchableOpacity
-          onPress={onContinue}
-          style={styles.checkmarkContainer}
-        >
-          <Text
-            style={[
-              styles.checkmark,
-              completed
-                ? styles.checkmarkCompleted
-                : styles.checkmarkIncomplete,
-            ]}
-          >
-            {completed ? "✓" : "○"}
-          </Text>
-        </TouchableOpacity> */}
       </View>
 
       {/* Subtitle */}
       {subtitleComponent ? (
         subtitleComponent
-      ) : subtitle && (
-        <Text style={[styles.subtitle, completed && styles.textCompleted]}>
+      ) : subtitle ? (
+        <Text style={styles.subtitle}>
           {subtitle}
         </Text>
-      )}
+      ) : null}
 
-      {/* Download Link (Disabled when completed) */}
-      {downloadLink && (
-        <TouchableOpacity
-          style={[styles.linkButton, completed && styles.disabledButton]}
-          onPress={() => (completed ? null : handleDownload(downloadLink!))}
-          disabled={completed}
-        >
-          <Text style={[styles.linkText, completed && styles.disabledText]}>
-            Download ↓
-          </Text>
-        </TouchableOpacity>
-      )}
-
-      {/* Web Link (Disabled when completed) */}
-      {visitLink && (
-        <TouchableOpacity
-          style={[styles.linkButton, completed && styles.disabledButton]}
-          onPress={() => (completed ? null : handleLinkPress(visitLink!))}
-          disabled={completed}
-          
-        >
-          <Text style={[styles.linkText, completed && styles.disabledText]}>
-            Visit Site ↗
-          </Text>
-        </TouchableOpacity>
-      )}
-
-      {/* Dropdown */}
-      {dropdown && (
-        <TouchableOpacity
-          style={styles.dropdownButton}
-          onPress={() => setIsDropdownOpen(!isDropdownOpen)}
-        >
-          <View style={styles.dropdownButtonContent}>
-            <Text style={styles.dropdownButtonText}>
-              {selectedDropdown || "Make a Selection"}
-            </Text>
-            <AntDesign
-              name={isDropdownOpen ? "up" : "down"}
-              size={16}
-              color="#333"
+      {/* Actions */}
+      <View style={styles.actions}>
+        {/* Download Link (Disabled when completed) */}
+        {downloadLink && (
+          <TouchableOpacity
+            style={[styles.linkButton, completed && styles.linkButtonDisabled]}
+            onPress={() => (completed ? null : handleDownload(downloadLink!))}
+            disabled={completed}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Download document"
+          >
+            <Ionicons
+              name="download-outline"
+              size={17}
+              color={completed ? colors.textMuted : colors.primary}
             />
-          </View>
-        </TouchableOpacity>
-      )}
+            <Text style={[styles.linkText, completed && styles.linkTextDisabled]}>
+              Download
+            </Text>
+          </TouchableOpacity>
+        )}
 
-      {isDropdownOpen && (
-        <View style={styles.dropdownList}>
-          <ScrollView nestedScrollEnabled={true} style={styles.scrollView}>
-            {dropdown!.map((item, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.dropdownItem}
-                onPress={() => {
-                  setSelectedDropdown(item);
-                  setIsDropdownOpen(!isDropdownOpen);
-                  if (onDropdownSelect) {
-                    onDropdownSelect(item);
-                  }
-                }}
+        {/* Web Link (Disabled when completed) */}
+        {visitLink && (
+          <TouchableOpacity
+            style={[styles.linkButton, completed && styles.linkButtonDisabled]}
+            onPress={() => (completed ? null : handleLinkPress(visitLink!))}
+            disabled={completed}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Visit site"
+          >
+            <Ionicons
+              name="open-outline"
+              size={17}
+              color={completed ? colors.textMuted : colors.primary}
+            />
+            <Text style={[styles.linkText, completed && styles.linkTextDisabled]}>
+              Visit Site
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {/* Dropdown */}
+        {dropdown && (
+          <TouchableOpacity
+            style={styles.dropdownButton}
+            onPress={() => setIsDropdownOpen(!isDropdownOpen)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isDropdownOpen }}
+          >
+            <View style={styles.dropdownButtonContent}>
+              <Text
+                style={[
+                  styles.dropdownButtonText,
+                  !selectedDropdown && styles.dropdownPlaceholder,
+                ]}
               >
-                <Text>{item}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      )}
+                {selectedDropdown || "Make a Selection"}
+              </Text>
+              <AntDesign
+                name={isDropdownOpen ? "up" : "down"}
+                size={15}
+                color={colors.textSecondary}
+              />
+            </View>
+          </TouchableOpacity>
+        )}
 
-      {/* Upload or View button */}
-      {upload && (
-        <>
-          {uploadedDocs.length > 0 ? (
+        {isDropdownOpen && (
+          <View style={styles.dropdownList}>
+            <ScrollView nestedScrollEnabled={true} style={styles.scrollView}>
+              {dropdown!.map((item, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={[
+                    styles.dropdownItem,
+                    index === dropdown!.length - 1 && styles.dropdownItemLast,
+                  ]}
+                  onPress={() => {
+                    setSelectedDropdown(item);
+                    setIsDropdownOpen(!isDropdownOpen);
+                    if (onDropdownSelect) {
+                      onDropdownSelect(item);
+                    }
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.dropdownItemText}>{item}</Text>
+                  {selectedDropdown === item && (
+                    <Ionicons
+                      name="checkmark"
+                      size={16}
+                      color={colors.primary}
+                    />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Upload or View button */}
+        {upload &&
+          (hasUpload ? (
             // "View" if a document has already been uploaded
             <TouchableOpacity
               style={styles.viewButton}
               onPress={handleViewPress}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="View uploaded document"
             >
-              <Text style={styles.statusText}>View {displayUploadName}</Text>
+              <Ionicons
+                name="eye-outline"
+                size={18}
+                color="#fff"
+              />
+              <Text style={styles.viewText}>View</Text>
             </TouchableOpacity>
           ) : (
             // "Upload" if no doc yet
             <TouchableOpacity
               style={styles.uploadButton}
               onPress={() => docUploaderRef.current?.selectDocument()}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Upload document"
             >
-              <Text style={styles.uploadText}>Upload {displayUploadName}</Text>
+              <Ionicons
+                name="cloud-upload-outline"
+                size={18}
+                color="#fff"
+              />
+              <Text style={styles.uploadText}>Upload</Text>
             </TouchableOpacity>
-          )}
-        </>
-      )}
+          ))}
+      </View>
 
       {/* Render the DocumentUploader but hide its own button */}
       <DocumentUploader
@@ -248,160 +283,166 @@ export default function StepCard({
         onUploadComplete={handleUploadComplete}
         hideDefaultButton
       />
-
-      {/* continue button, if no upload */}
-      {/* {onContinue && (
-        <Button
-          title={completed ? "Mark as Incomplete" : "Mark as Completed"}
-          onPress={() => {
-            //console.log("Step completed!"); // Additional logic (optional)
-            onContinue!(); // Ensure the onContinue function is called
-          }}
-        />
-      )} */}
-    </>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    position: "relative",
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    borderWidth: 1,
-    borderColor: "#ddd",
-  },
-  containerCompleted: {
-    backgroundColor: "#E0E0E0", // Light gray when completed
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    width: "100%",
-    marginBottom: 5,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-    flex: 1, // Ensures title takes available space
-    color: "#000",
-  },
-  textCompleted: {
-    color: "#888", // Gray out text when completed
-  },
-  subtitle: {
-    fontSize: 15,
-    marginBottom: 10,
-    //marginTop: 5,
-    color: "#444",
-  },
-  checkmarkContainer: {
-    width: 30,
-    height: 30,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  checkmark: {
-    fontSize: 24,
-  },
-  checkmarkIncomplete: {
-    color: "#ccc",
-  },
-  checkmarkCompleted: {
-    color: "#555", // Dark gray checkmark for completed state
-  },
-  linkButton: {
-    marginTop: 0,
-    paddingVertical: 2,
-    paddingHorizontal: 3,
-    // backgroundColor: "#007BFF",
-    borderRadius: 5,
-    marginBottom: 5,
-  },
-  linkText: {
-    color: "#007BFF", // standard blue for links
-    textDecorationLine: "underline",
-    fontSize: 18,
-    textAlign: "center",
-  },
-  dropdownButton: {
-    backgroundColor: "#F0F0F0",
-    width: "100%",
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    marginBottom: 10,
-    // marginTop: 10,
-  },
-  dropdownButtonText: {
-    fontSize: 16,
-    color: "#333",
-  },
-  dropdownList: {
-    // position: "absolute",
-    width: "100%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    maxHeight: 100,
-    zIndex: 1000,
-    elevation: 5,
-    //marginTop: 95,
-    marginBottom: 10,
-  },
-  scrollView: {
-    maxHeight: 100,
-  },
-  dropdownItem: {
-    padding: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E0E0E0",
-  },
-  dropdownButtonContent: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  disabledButton: {
-    // backgroundColor: "#BDBDBD", // Gray out buttons when completed
-  },
-  disabledText: {
-    color: "#6D9EEB", // Reduce contrast for completed steps
-  },
-  /* "View" button style from documents.tsx => backgroundColor: #32CD32 */
-  viewButton: {
-    backgroundColor: "#00a86b",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 5,
-    marginBottom: 5,
-  },
-  statusText: {
-    color: "#fff",
-    fontSize: 18,
-  },
-  /* "Upload" button style from DocumentUploader => backgroundColor: #D3D3D3 */
-  uploadButton: {
-    backgroundColor: "#3498db",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 5,
-    marginBottom: 5,
-  },
-  uploadText: {
-    color: "#fff",
-    fontSize: 18,
-  },
-});
+const createStyles = (colors: any) =>
+  StyleSheet.create({
+    content: {
+      width: "100%",
+      flexDirection: "column",
+      gap: 10,
+    },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      width: "100%",
+      gap: 10,
+    },
+    title: {
+      fontSize: 19,
+      fontWeight: "700",
+      letterSpacing: -0.2,
+      flex: 1,
+      color: colors.text,
+    },
+    titleCompleted: {
+      color: colors.textSecondary,
+    },
+    subtitle: {
+      fontSize: 14.5,
+      lineHeight: 20,
+      color: colors.textSecondary,
+    },
+
+    actions: {
+      width: "100%",
+      flexDirection: "column",
+      gap: 8,
+    },
+
+    // Secondary / tonal link buttons (download, visit)
+    linkButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 7,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceHover,
+    },
+    linkButtonDisabled: {
+      backgroundColor: "transparent",
+      borderColor: colors.borderLight,
+    },
+    linkText: {
+      color: colors.primary,
+      fontSize: 15,
+      fontWeight: "600",
+    },
+    linkTextDisabled: {
+      color: colors.textMuted,
+    },
+
+    // Dropdown
+    dropdownButton: {
+      backgroundColor: colors.surfaceHover,
+      width: "100%",
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    dropdownButtonContent: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    dropdownButtonText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    dropdownPlaceholder: {
+      fontWeight: "500",
+      color: colors.textTertiary,
+    },
+    dropdownList: {
+      width: "100%",
+      backgroundColor: colors.card,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      maxHeight: 160,
+      overflow: "hidden",
+      zIndex: 1000,
+      elevation: 5,
+    },
+    scrollView: {
+      maxHeight: 160,
+    },
+    dropdownItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    dropdownItemLast: {
+      borderBottomWidth: 0,
+    },
+    dropdownItemText: {
+      fontSize: 15,
+      color: colors.text,
+    },
+
+    // Primary upload action
+    uploadButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 8,
+      backgroundColor: colors.primary,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+      shadowColor: colors.shadow,
+      shadowOpacity: 1,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 2 },
+    },
+    uploadText: {
+      color: "#fff",
+      fontSize: 15,
+      fontWeight: "700",
+    },
+
+    // Success "View" action (a document exists)
+    viewButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 8,
+      backgroundColor: colors.success,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+      shadowColor: colors.shadow,
+      shadowOpacity: 1,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 2 },
+    },
+    viewText: {
+      color: "#fff",
+      fontSize: 15,
+      fontWeight: "700",
+    },
+  });

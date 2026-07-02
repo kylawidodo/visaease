@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native
 import { useRouter } from "expo-router";
 import CountryFlag from "react-native-country-flag";
 import { Ionicons } from "@expo/vector-icons";
-import { getVisaColor } from "@/constants/visa";
+import { getVisaColor, VISA_LABELS } from "@/constants/visa";
 import { useAppTheme } from "@/app/hooks/useAppTheme";
 
 interface Country {
@@ -58,7 +58,7 @@ const CountryCard = ({ country, highlighted = false }: { country: Country; highl
         <View style={[styles.flagWrap, { borderColor: colors.border }]}>
           <CountryFlag isoCode={country.isoCode} size={26} />
         </View>
-        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+        <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
           {country.name}
         </Text>
       </View>
@@ -68,7 +68,7 @@ const CountryCard = ({ country, highlighted = false }: { country: Country; highl
         {/* Visa Type & Stay Duration */}
         <View style={styles.visaContainer}>
           <View style={[styles.visaTag, { backgroundColor: visaColor }]}>
-            <Text style={styles.visaText}>{country.visaType || "Unknown"}</Text>
+            <Text style={styles.visaText} numberOfLines={1}>{VISA_LABELS[country.visaType] || country.visaType}</Text>
           </View>
           {country.stayDuration !== undefined && (
             <Text style={[styles.stayDuration, { color: colors.textSecondary }]}>
@@ -88,10 +88,10 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
+    paddingVertical: 11,
     paddingLeft: 20,
     paddingRight: 12,
-    marginVertical: 7,
+    marginVertical: 5,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     shadowOpacity: 0.12,
@@ -123,7 +123,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   name: {
-    fontSize: 17,
+    fontSize: 16,
+    lineHeight: 20,
     fontWeight: "700",
     marginLeft: 12,
     marginRight: 10,
@@ -135,12 +136,12 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   visaContainer: {
-    width: 130,
+    width: 118,
     alignItems: "flex-end",
     justifyContent: "center",
   },
   visaTag: {
-    minWidth: 116,
+    minWidth: 102,
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 999,

@@ -1,0 +1,3 @@
+run 20260702-112706-4shf
+ok   checklist-demo__light.png
+ok   checklist-demo__dark.png

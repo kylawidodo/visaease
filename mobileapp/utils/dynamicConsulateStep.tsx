@@ -1,6 +1,57 @@
 import React from "react";
 import { Text, View, Linking } from "react-native";
 import { StepCardProps } from "@/types/StepCardProps";
+import { useAppTheme } from "@/app/hooks/useAppTheme";
+
+// Themed subtitle for the injected "nearest consulate" step. Uses the app theme
+// so body copy and links render correctly in both light and dark mode.
+function ConsulateSubtitle({
+  userCity,
+  consulateType,
+  consulate,
+  withAppointmentLink,
+}: {
+  userCity?: string | null;
+  consulateType: string;
+  consulate: any;
+  withAppointmentLink: boolean;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <View>
+      <Text style={{ color: colors.text }}>
+        Based on your location in {userCity}, we recommend visiting the{" "}
+        {consulateType} in {consulate.city}:{"\n"}
+      </Text>
+      <Text style={{ color: colors.textBrand, fontWeight: "bold" }}>
+        {consulate.address}
+      </Text>
+      <Text style={{ color: colors.text, fontWeight: "bold", marginTop: 8 }}>
+        {"\n"}Open Hours:
+      </Text>
+      <Text style={{ color: colors.text }}>{consulate.openHours}</Text>
+      {withAppointmentLink &&
+        consulate.appointmentLink &&
+        typeof consulate.appointmentLink === "string" && (
+          <Text
+            accessibilityRole="link"
+            style={{
+              color: colors.primary,
+              textDecorationLine: "underline",
+              marginTop: 8,
+            }}
+            onPress={() => Linking.openURL(consulate.appointmentLink!)}
+          >
+            {"\n"}Make an appointment
+          </Text>
+        )}
+      <Text style={{ color: colors.text }}>
+        {"\n"}Please bring all your original documents and photocopies for
+        verification.
+      </Text>
+    </View>
+  );
+}
 
 function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
   function toRad(x: number) { return x * Math.PI / 180; }
@@ -70,18 +121,12 @@ export function injectDynamicConsulateStep(
         ...step,
         subtitle: undefined,
         subtitleComponent: (
-          <View>
-            <Text>
-              Based on your location in {userLocation.city}, we recommend visiting the {stepTitle.replace("Visit ", "")} in {nearestConsulate.city}:{"\n"}
-            </Text>
-            <Text style={{ color: '#007AFF', fontWeight: 'bold' }}>{nearestConsulate.address}</Text>
-            <Text style={{ fontWeight: 'bold', marginTop: 8 }}>{"\n"}Open Hours:</Text>
-            <Text>{nearestConsulate.openHours}</Text>
-            {withAppointmentLink && nearestConsulate.appointmentLink && typeof nearestConsulate.appointmentLink === 'string' && (
-              <Text style={{ color: '#007AFF', textDecorationLine: 'underline', marginTop: 8 }} onPress={() => Linking.openURL(nearestConsulate.appointmentLink!)}>{"\n"}Make an appointment</Text>
-            )}
-            <Text>{"\n"}Please bring all your original documents and photocopies for verification.</Text>
-          </View>
+          <ConsulateSubtitle
+            userCity={userLocation.city}
+            consulateType={stepTitle.replace("Visit ", "")}
+            consulate={nearestConsulate}
+            withAppointmentLink={withAppointmentLink}
+          />
         )
       };
     }

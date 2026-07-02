@@ -6,13 +6,19 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-// args: [baseURL] [--only key1,key2] [--tag name]
+// args: [baseURL] [--only key1,key2] [--tag name] [--out dir] [--latest-only]
 const args = process.argv.slice(2);
 const BASE = (args.find((a) => a.startsWith('http')) ) || 'http://localhost:8082';
 const onlyArg = (() => { const i = args.indexOf('--only'); return i >= 0 ? args[i + 1] : null; })();
 const tagArg = (() => { const i = args.indexOf('--tag'); return i >= 0 ? args[i + 1] : null; })();
+const outArg = (() => { const i = args.indexOf('--out'); return i >= 0 ? args[i + 1] : null; })();
+// --latest-only: skip the timestamped archive, write straight into the latest dir
+// (keeps the folder small — "only the latest screenshots"). --out <dir> redirects
+// that latest dir so parallel agents can verify into their own folder w/o clobbering.
+const LATEST_ONLY = args.includes('--latest-only');
 const ONLY = onlyArg ? new Set(onlyArg.split(',').map((s) => s.trim())) : null;
 const OUT = __dirname;
+const LATEST_DIR = outArg ? path.resolve(outArg) : path.join(OUT, 'latest');
 const VIEWPORT = { width: 390, height: 844 }; // iPhone 14-ish
 
 // Route key -> URL path. (tabs) group is transparent in expo-router web URLs.
@@ -27,6 +33,7 @@ const ROUTES = [
   ['profile', '/profile' + PP],
   ['documents', '/documents'],
   ['checklist', '/checklist' + PP],
+  ['checklist-demo', '/checklist' + PP + '&demo=1'],
   ['checklist-preview', '/checklist-preview' + PP],
   ['visa-selection', '/visa-selection' + PP],
   ['location', '/location'],
@@ -46,10 +53,10 @@ function stamp() {
 async function main() {
   const routes = ONLY ? ROUTES.filter(([k]) => ONLY.has(k)) : ROUTES;
   const runId = stamp() + '-' + Math.random().toString(36).slice(2, 6) + (tagArg ? '-' + tagArg : '');
-  const runDir = path.join(OUT, 'archive', runId);
-  const latestDir = path.join(OUT, 'latest');
-  fs.mkdirSync(runDir, { recursive: true });
+  const latestDir = LATEST_DIR;
   fs.mkdirSync(latestDir, { recursive: true });
+  const runDir = LATEST_ONLY ? latestDir : path.join(OUT, 'archive', runId);
+  if (runDir !== latestDir) fs.mkdirSync(runDir, { recursive: true });
 
   const browser = await chromium.launch();
   const results = [];
@@ -75,7 +82,7 @@ async function main() {
         await page.waitForTimeout(3500); // let RN-web mount, fonts + globe canvas settle
         const file = path.join(runDir, name);
         await page.screenshot({ path: file, fullPage: false });
-        fs.copyFileSync(file, path.join(latestDir, name));
+        if (runDir !== latestDir) fs.copyFileSync(file, path.join(latestDir, name));
         results.push(`ok   ${name}`);
       } catch (e) {
         results.push(`FAIL ${name}: ${String(e.message).split('\n')[0]}`);
@@ -85,7 +92,7 @@ async function main() {
   }
   await browser.close();
   fs.writeFileSync(path.join(latestDir, '_index.txt'), `run ${runId}\n${results.join('\n')}\n`);
-  console.log(`[shoot ${runId}] ${results.filter(r => r.startsWith('ok')).length}/${results.length} captured -> archive/${runId} + latest/`);
+  console.log(`[shoot ${runId}] ${results.filter(r => r.startsWith('ok')).length}/${results.length} captured -> ${LATEST_ONLY ? latestDir : 'archive/' + runId + ' + ' + latestDir}`);
   console.log(results.join('\n'));
 }
 

@@ -671,17 +671,18 @@ export default function ProfileScreen() {
       textAlign: "center",
     },
     infoBox: {
-      padding: 15,
-      borderRadius: 12,
+      padding: 16,
+      borderRadius: 16,
       width: "90%",
+      borderWidth: StyleSheet.hairlineWidth,
       shadowColor: "#000",
       shadowOffset: {
         width: 0,
-        height: 4,
+        height: 3,
       },
-      shadowOpacity: 0.15,
+      shadowOpacity: 0.1,
       shadowRadius: 8,
-      elevation: 8,
+      elevation: 6,
     },
     headerRow: {
       flexDirection: "row",
@@ -694,9 +695,9 @@ export default function ProfileScreen() {
       fontWeight: "bold",
     },
     editButton: {
-      paddingVertical: 6,
-      paddingHorizontal: 12,
-      borderRadius: 15,
+      paddingVertical: 7,
+      paddingHorizontal: 16,
+      borderRadius: 999,
     },
     editButtonText: {
       fontSize: 14,
@@ -809,17 +810,18 @@ export default function ProfileScreen() {
     },
     completionContainer: {
       width: "90%",
-      padding: 15,
-      borderRadius: 12,
-      marginBottom: 15,
+      padding: 16,
+      borderRadius: 16,
+      borderWidth: StyleSheet.hairlineWidth,
+      marginBottom: 14,
       shadowColor: "#000",
       shadowOffset: {
         width: 0,
-        height: 4,
+        height: 3,
       },
-      shadowOpacity: 0.15,
+      shadowOpacity: 0.1,
       shadowRadius: 8,
-      elevation: 8,
+      elevation: 6,
     },
     completionHeader: {
       flexDirection: "row",
@@ -846,17 +848,18 @@ export default function ProfileScreen() {
     },
     quickActionsContainer: {
       width: "90%",
-      padding: 15,
-      borderRadius: 12,
-      marginBottom: 15,
+      padding: 16,
+      borderRadius: 16,
+      borderWidth: StyleSheet.hairlineWidth,
+      marginBottom: 14,
       shadowColor: "#000",
       shadowOffset: {
         width: 0,
-        height: 4,
+        height: 3,
       },
-      shadowOpacity: 0.15,
+      shadowOpacity: 0.1,
       shadowRadius: 8,
-      elevation: 8,
+      elevation: 6,
     },
     quickActionsGrid: {
       flexDirection: "row",
@@ -1020,7 +1023,7 @@ export default function ProfileScreen() {
       {/* Profile Completion */}
       {showCompletion && (
         <View
-          style={[styles.completionContainer, { backgroundColor: colors.card }]}
+          style={[styles.completionContainer, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
           <View style={styles.completionHeader}>
             <Text style={[styles.completionTitle, { color: colors.text }]}>
@@ -1072,7 +1075,7 @@ export default function ProfileScreen() {
 
       {/* Quick Actions */}
       <View
-        style={[styles.quickActionsContainer, { backgroundColor: colors.card }]}
+        style={[styles.quickActionsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}
       >
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
           Quick Actions
@@ -1102,7 +1105,7 @@ export default function ProfileScreen() {
       </View>
 
       {/* User Info Box */}
-      <View style={[styles.infoBox, { backgroundColor: colors.card }]}>
+      <View style={[styles.infoBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.headerRow}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
             My Information

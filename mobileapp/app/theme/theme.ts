@@ -61,6 +61,14 @@ export const lightTheme = {
   focusRing: 'rgba(59, 130, 246, 0.5)',
   selection: 'rgba(59, 130, 246, 0.1)',
   highlight: 'rgba(59, 130, 246, 0.05)',
+  // Dedicated hairline for cards (softer, more intentional than the generic border).
+  cardBorder: '#E9EEF3',
+  // Progress bar: unfilled track + filled portion.
+  progressTrack: '#E8EDF2',
+  progressFill: '#2563EB',
+  // Subtle top-to-bottom sheen for hero/header surfaces.
+  gradientStart: '#FFFFFF',
+  gradientEnd: '#EEF2F7',
 };
 
 export const darkTheme = {
@@ -128,6 +136,15 @@ export const darkTheme = {
   focusRing: 'rgba(77, 139, 245, 0.5)',
   selection: 'rgba(77, 139, 245, 0.12)',
   highlight: 'rgba(77, 139, 245, 0.06)',
+  // Dedicated hairline for cards — a hair lighter than `border` so a card reads
+  // as a softly raised edge above the deep background instead of a hard line.
+  cardBorder: '#2B3644',
+  // Progress bar: unfilled track sits just above the card, filled uses primary.
+  progressTrack: '#232C37',
+  progressFill: '#4D8BF5',
+  // Subtle top-to-bottom sheen for hero/header surfaces (lightens toward the top).
+  gradientStart: '#1E2632',
+  gradientEnd: '#161B22',
 };
 
 const theme = {

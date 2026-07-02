@@ -19,7 +19,7 @@ import * as Sharing from "expo-sharing";
 import * as FileSystem from "expo-file-system";
 import { useAppTheme } from "@/app/hooks/useAppTheme";
 
-import { documentNameMap } from "../utils/documentNames";
+import { documentNameMap, displayDocName } from "../utils/documentNames";
 
 type PrintModalProps = {
   previewVisible: boolean;
@@ -206,7 +206,7 @@ export default function PrintModal({
 
   const getNameFromKey = (key: string) => {
     const document = documents.find((doc) => doc.key === key);
-    return document ? document.name : key;
+    return document ? document.name : displayDocName(key);
   };
 
   // Fix the onPress handler type error
@@ -253,7 +253,7 @@ export default function PrintModal({
                         {getNameFromKey(key)}
                       </Text>
                       {urls.length > 1 ? (
-                        <Text style={styles.previewCount}>
+                        <Text style={[styles.previewCount, { color: colors.textSecondary }]}>
                           Number of documents: {urls.length}
                         </Text>
                       ) : null}
@@ -273,7 +273,7 @@ export default function PrintModal({
                 })}
               </ScrollView>
             ) : pdfUri ? (
-              <View style={styles.pdfContainer}>
+              <View style={[styles.pdfContainer, { backgroundColor: colors.card }]}>
                 <WebView
                   source={{ uri: pdfUri }}
                   style={styles.pdfView}
@@ -290,17 +290,17 @@ export default function PrintModal({
             ) : (
               <View style={styles.loadingContainer}>
                 <ActivityIndicator size="large" color={colors.primary} />
-                <Text style={styles.loadingText}>
+                <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
                   Generating PDF preview...
                 </Text>
               </View>
             )}
           </View>
 
-          <View style={styles.modalFooter}>
+          <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
             <View style={styles.modalButtonsRow}>
               <TouchableOpacity
-                style={[styles.modalButton, styles.shareButton]}
+                style={[styles.modalButton, styles.shareButton, { backgroundColor: colors.primary }]}
                 onPress={() => {
                   handlePrint(true);
                   setIsPrinting(false);
@@ -313,7 +313,7 @@ export default function PrintModal({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.modalButton, styles.printActionButton]}
+                style={[styles.modalButton, styles.printActionButton, { backgroundColor: colors.success }]}
                 onPress={handlePrintAction}
                 disabled={isLoading}
               >

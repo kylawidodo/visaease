@@ -13,7 +13,8 @@ import EmptyState from "@/components/EmptyState";
 export default function ExploreScreen() {
   const { colors } = useAppTheme();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState<string>("All");
+  // Multi-select: canonical visa-type keys. Empty array = "All" (no type filter).
+  const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
   const [selectedGlobeCountry, setSelectedGlobeCountry] = useState<string | null>(null);
   const { passportCountry, isLoadingPassportCountry } = useUser();
   const [filteredCountries, setFilteredCountries] = useState<CountryDisplay[]>([]);
@@ -21,7 +22,6 @@ export default function ExploreScreen() {
   useEffect(() => {
     if (!passportCountry) return;
 
-    // Filter and transform countries based on passport country and search query
     const filtered = destinationCountries
       .filter((country) => {
         const matchesSearch = country.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -35,19 +35,21 @@ export default function ExploreScreen() {
           name: country.name,
           isoCode: country.isoCode,
           visaType: requirement.visaType as VisaType,
-          stayDuration: requirement.stayDuration
+          stayDuration: requirement.stayDuration,
         };
       })
-      .filter((country) => {
-        return selectedFilter === "All" || country.visaType === selectedFilter;
-      })
+      // Multi-select: no selection = show all; otherwise match any selected type.
+      .filter(
+        (country) =>
+          selectedFilters.length === 0 || selectedFilters.includes(country.visaType)
+      )
       .sort((a, b) => a.name.localeCompare(b.name));
 
     setFilteredCountries(filtered);
-  }, [searchQuery, selectedFilter, passportCountry]);
+  }, [searchQuery, selectedFilters, passportCountry]);
 
-  // Per-visa-type counts for the filter bar (respects search, ignores the
-  // active visa-type filter so the numbers stay stable while filtering).
+  // Per-visa-type counts for the filter bar (respects search, ignores the active
+  // type filter so the numbers stay stable while filtering).
   const counts = useMemo(() => {
     const result: Partial<Record<VisaType, number>> = {};
     if (!passportCountry) return result;
@@ -82,40 +84,43 @@ export default function ExploreScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search Bar */}
       <TextInput
-        style={[styles.searchBar, {
-          backgroundColor: colors.card,
-          color: colors.text,
-          borderColor: colors.border
-        }]}
-        placeholder="Search country..."
+        style={[styles.searchBar, { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }]}
+        placeholder="Search destination..."
         placeholderTextColor={colors.placeholder}
         value={searchQuery}
         onChangeText={setSearchQuery}
       />
 
-      {/* Combined visa color legend + filter */}
-      <VisaFilterBar
-        selected={selectedFilter}
-        onSelect={setSelectedFilter}
-        counts={counts}
-      />
+      {/* Combined visa color legend + multi-select filter */}
+      <View style={styles.filterWrap}>
+        <VisaFilterBar
+          selected={selectedFilters}
+          onChange={setSelectedFilters}
+          counts={counts}
+        />
+      </View>
 
       {/* Interactive 3D globe of visa requirements */}
       <VisaGlobe
         passportCountry={passportCountry}
-        selectedFilter={selectedFilter}
+        selectedFilters={selectedFilters}
         searchQuery={searchQuery}
+        height={240}
         onSelectCountry={(name) => setSelectedGlobeCountry(name)}
       />
 
       {/* Country List */}
       <FlatList
+        style={styles.list}
         data={filteredCountries}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <CountryCard country={item} highlighted={item.name === selectedGlobeCountry} />
         )}
-        contentContainerStyle={filteredCountries.length === 0 ? styles.emptyListContent : undefined}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={
+          filteredCountries.length === 0 ? styles.emptyListContent : styles.listContent
+        }
         ListEmptyComponent={
           <EmptyState
             title="No countries found"
@@ -135,7 +140,24 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+  },
+  searchBar: {
+    padding: 12,
+    borderRadius: 12,
+    fontSize: 16,
+    marginBottom: 10,
+    borderWidth: 1,
+  },
+  filterWrap: {
+    marginBottom: 10,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingBottom: 8,
   },
   emptyListContent: {
     flexGrow: 1,
@@ -146,55 +168,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: "center",
     marginTop: 20,
-  },
-  searchBar: {
-    padding: 12,
-    borderRadius: 12,
-    fontSize: 16,
-    marginBottom: 10,
-    borderWidth: 1,
-  },
-  dropdownButton: {
-    width: "100%",
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 10,
-  },
-  dropdownButtonText: {
-    fontSize: 16,
-    textAlign: "center",
-  },
-  dropdownButtonContent: {
-    flexDirection: "row", 
-    justifyContent: "space-between", 
-    alignItems: "center",
-  },
-  dropdownList: {
-    position: "absolute",
-    top: 105,
-    left: 0,
-    right: 0,
-    borderRadius: 12,
-    borderWidth: 1,
-    maxHeight: 300,
-    zIndex: 1000,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  scrollView: {
-    maxHeight: 300,
-  },
-  dropdownItem: {
-    padding: 12,
-    borderBottomWidth: 1,
-    alignItems: "center",
-  },
-  dropdownItemText: {
-    fontSize: 17,
   },
 });

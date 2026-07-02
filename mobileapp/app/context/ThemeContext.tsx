@@ -28,12 +28,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const loadTheme = async () => {
     try {
       const savedTheme = await AsyncStorage.getItem('theme');
-      if (savedTheme) {
-        setTheme(savedTheme as ThemeType);
-      } else {
-        // If no saved theme, use system preference
-        setTheme(systemColorScheme || 'dark');
-      }
+      const initial = (savedTheme as ThemeType) || systemColorScheme || 'dark';
+      // Hydration is not a user-initiated flip: pre-sync the cross-fade's
+      // "previous theme" ref so the effect below treats this as a no-op and
+      // does NOT play the wash overlay on first load (avoids a startup flash).
+      prevTheme.current = initial;
+      setTheme(initial);
     } catch (error) {
       console.error('Error loading theme:', error);
     }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ScrollView,
   View,
@@ -7,10 +7,9 @@ import {
   Alert,
   StyleSheet,
   Platform,
-  Linking,
+  ActivityIndicator,
 } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { getDocs } from "firebase/firestore";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Print from "expo-print";
 
 // Firestore imports
@@ -75,8 +74,12 @@ export const getNearestConsulateGeneric = (
 export default function Checklist() {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
+  const router = useRouter();
 
-  const { applicationId } = useLocalSearchParams<{ applicationId?: string }>();
+  const { applicationId, demo } = useLocalSearchParams<{
+    applicationId?: string;
+    demo?: string;
+  }>();
   const [lineX, setLineX] = useState(0);
   const [userLocation, setUserLocation] = useState<{
     city?: string | null;
@@ -95,7 +98,6 @@ export default function Checklist() {
   }>({});
   const [previewVisible, setPreviewVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [uploadedDocs, setUploadedDocs] = useState<any[]>([]);
 
   // Keep track of templateKey if we have multiple possible templates
@@ -174,6 +176,16 @@ export default function Checklist() {
 
     loadUserLocation();
   }, []);
+
+  // Web-only demo seed: with ?demo=1 on web (where Firestore/auth aren't available),
+  // populate a sample checklist so StepCard rendering can be screenshot-verified.
+  // Native/production are untouched (guarded by Platform.OS === 'web' && demo).
+  useEffect(() => {
+    if (Platform.OS !== "web" || !demo) return;
+    setSteps(
+      checklist_steps_usa_vietnam.map((s) => ({ ...s, visible: s.visible ?? true }))
+    );
+  }, [demo]);
 
   // 2️⃣ **Once we have `templateKey`, fetch local steps & Firestore data**
   useEffect(() => {
@@ -703,19 +715,7 @@ export default function Checklist() {
       }
 
       // Mark each step as completed in Firestore
-      const stepsCollectionRef = collection(
-        db,
-        "users",
-        user.uid,
-        "applications",
-        applicationId,
-        "steps"
-      );
-      const allSteps = await getDocs(stepsCollectionRef);
-
       for (let i = 0; i < steps.length; i++) {
-        const step = steps[i];
-        // `step` operation here
         if (!steps[i].completed) {
           await toggleStep(i, true);
         }
@@ -773,89 +773,176 @@ export default function Checklist() {
       nestedScrollEnabled={true}
       contentContainerStyle={styles.scrollView}
     >
-      {/* Vertical line connecting steps */}
-      <View style={[styles.fullLine, { left: lineX }]} />
       <View style={styles.container}>
-        <View style={styles.checklistWrapper}>
-          {steps.map((step, index) => (
-            <View key={index} style={styles.stepRow}>
-              {/* Step Circle Indicator */}
-              {step.visible ? (
-                <TouchableOpacity
-                  style={[
-                    styles.stepCircle,
-                    step.completed && styles.stepCircleCompleted,
-                  ]}
-                  onLayout={(e) => {
-                    if (index === 0) {
-                      const circleCenterX =
-                        e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
-                      setLineX(circleCenterX - LINE_WIDTH / 2);
-                    }
-                  }}
-                  onPress={() => toggleStep(index)}
-                >
-                  {step.completed && (
-                    <MaterialIcons name="check" size={20} color="white" />
-                  )}
-                </TouchableOpacity>
-              ) : null}
-              {/* Step Card */}
-              {step.visible ? (
-                <View
-                  style={[
-                    styles.stepCard,
-                    step.completed && styles.stepCardCompleted,
-                  ]}
-                >
-                  <StepCard
-                    completed={step.completed}
-                    title={step.title}
-                    subtitle={step.subtitle}
-                    subtitleComponent={step.subtitleComponent}
-                    downloadLink={step.downloadLink}
-                    visitLink={step.visitLink}
-                    upload={step.upload}
-                    dropdown={step.dropdown}
-                    uploadedDocs={step.uploadedDocs}
-                    onContinue={(val) => toggleStep(index, val)}
-                    dropdownResponse={step.dropdownResponse || undefined}
-                    onDropdownSelect={(selected) =>
-                      handleDropdownSelect(index, selected)
-                    }
-                    applicationId={applicationId}
-                    stepIndex={index}
-                  />
-                </View>
-              ) : null}
+        {steps.length > 0 && (
+          <View style={styles.progressCard}>
+            <View style={styles.progressHeaderRow}>
+              <Text style={styles.progressTitle}>Your progress</Text>
+              <Text style={styles.progressCount}>
+                {steps.filter((s) => s.completed).length} of {steps.length}{" "}
+                complete
+              </Text>
             </View>
-          ))}
-          <View style={styles.stepRow}>
-            {/* Step Circle Indicator */}
-            <View style={[styles.stepCircle, styles.stepCircleUtility]} />
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: `${Math.round(
+                      (steps.filter((s) => s.completed).length /
+                        steps.length) *
+                        100
+                    )}%`,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+        )}
+
+        {steps.length === 0 ? (
+          <View style={styles.emptyWrap}>
+            <View style={styles.emptyIconCircle}>
+              <MaterialIcons
+                name="fact-check"
+                size={34}
+                color={colors.primary}
+              />
+            </View>
+            <Text style={styles.emptyTitle}>No checklist yet</Text>
+            <Text style={styles.emptyBody}>
+              Start an application from Explore to generate your personalized
+              document checklist here.
+            </Text>
             <TouchableOpacity
-              style={[styles.finishButton]}
-              onPress={handleFinishApplication}
+              style={styles.emptyCtaButton}
+              onPress={() => router.push("/explore")}
+              accessibilityRole="button"
+              accessibilityLabel="Go to Explore"
             >
-              <Text style={styles.finishButtonText}>Mark All As Complete</Text>
+              <Text style={styles.emptyCtaButtonText}>Explore visas</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.stepRow}>
-            <View style={[styles.stepCircle, styles.stepCircleUtility]} />
+        ) : (
+          <View style={styles.checklistWrapper}>
+            {/* Vertical line connecting steps */}
+            {lineX > 0 && <View style={[styles.fullLine, { left: lineX }]} />}
+            {steps.map((step, index) => (
+              <View key={index} style={styles.stepRow}>
+                {/* Step Circle Indicator */}
+                {step.visible ? (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Step ${index + 1}, ${
+                      step.completed ? "completed" : "not completed"
+                    }`}
+                    accessibilityState={{ checked: step.completed }}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    style={[
+                      styles.stepCircle,
+                      step.completed && styles.stepCircleCompleted,
+                    ]}
+                    onLayout={(e) => {
+                      if (index === 0) {
+                        const circleCenterX =
+                          e.nativeEvent.layout.x + (CIRCLE_SIZE - 2);
+                        setLineX(circleCenterX - LINE_WIDTH / 2);
+                      }
+                    }}
+                    onPress={() => toggleStep(index)}
+                  >
+                    {step.completed ? (
+                      <MaterialIcons name="check" size={16} color="white" />
+                    ) : (
+                      <Text style={styles.stepNumber}>{index + 1}</Text>
+                    )}
+                  </TouchableOpacity>
+                ) : null}
+                {/* Step Card */}
+                {step.visible ? (
+                  <View
+                    style={[
+                      styles.stepCard,
+                      step.completed && styles.stepCardCompleted,
+                    ]}
+                  >
+                    <StepCard
+                      completed={step.completed}
+                      title={step.title}
+                      subtitle={step.subtitle}
+                      subtitleComponent={step.subtitleComponent}
+                      downloadLink={step.downloadLink}
+                      visitLink={step.visitLink}
+                      upload={step.upload}
+                      dropdown={step.dropdown}
+                      uploadedDocs={step.uploadedDocs}
+                      onContinue={(val) => toggleStep(index, val)}
+                      dropdownResponse={step.dropdownResponse || undefined}
+                      onDropdownSelect={(selected) =>
+                        handleDropdownSelect(index, selected)
+                      }
+                      applicationId={applicationId}
+                      stepIndex={index}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+
+      {steps.length > 0 && (
+        <>
+          {uploadedDocumentsCount === 0 && (
+            <Text style={styles.printHelperText}>
+              Upload a document to enable printing.
+            </Text>
+          )}
+          <View style={styles.actionBar}>
             <TouchableOpacity
-              style={[styles.printButton]}
+              style={styles.finishButton}
+              onPress={() =>
+                Alert.alert(
+                  "Mark all steps complete?",
+                  "This marks every step done even if documents aren't uploaded yet.",
+                  [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Mark All", onPress: handleFinishApplication },
+                  ]
+                )
+              }
+              accessibilityRole="button"
+              accessibilityLabel="Mark all steps complete"
+            >
+              <MaterialIcons name="done-all" size={18} color={colors.primary} />
+              <Text style={styles.finishButtonTextTonal}>Mark All Complete</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.printButton,
+                (uploadedDocumentsCount === 0 || isLoading) &&
+                  styles.printButtonDisabled,
+              ]}
               onPress={() => setPreviewVisible(true)}
               disabled={uploadedDocumentsCount === 0 || isLoading}
+              accessibilityRole="button"
+              accessibilityLabel={`Print ${uploadedDocumentsCount} documents`}
             >
+              {isLoading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <MaterialIcons name="print" size={18} color="#fff" />
+              )}
               <Text style={styles.finishButtonText}>
                 {isLoading
                   ? "Processing..."
-                  : `Print Documents (${uploadedDocumentsCount})`}
+                  : `Print (${uploadedDocumentsCount})`}
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
-      </View>
+        </>
+      )}
 
       <PrintModal
         previewVisible={previewVisible}
@@ -876,8 +963,9 @@ const createStyles = (colors: any) =>
     },
     checklistWrapper: {
       paddingVertical: 20,
+      paddingLeft: 4,
       flexDirection: "column",
-      alignItems: "center",
+      alignItems: "stretch",
       position: "relative",
     },
     stepRow: {
@@ -909,8 +997,10 @@ const createStyles = (colors: any) =>
       backgroundColor: colors.primary,
       borderColor: colors.primary,
     },
-    stepCircleUtility: {
-      backgroundColor: colors.border,
+    stepNumber: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: colors.textSecondary,
     },
     stepCard: {
       flex: 1,
@@ -934,36 +1024,148 @@ const createStyles = (colors: any) =>
       opacity: 1,
       borderColor: colors.border,
     },
+    actionBar: {
+      flexDirection: "row",
+      gap: 10,
+      paddingHorizontal: 16,
+      paddingTop: 14,
+      paddingBottom: 28,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.card,
+    },
     finishButton: {
-      backgroundColor: colors.successDark,
-      padding: 15,
-      borderRadius: 8,
+      backgroundColor: colors.surfaceHover,
+      paddingVertical: 15,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: "row",
       alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
       flex: 1,
-      marginLeft: 10,
-      elevation: 2,
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
     },
     printButton: {
       backgroundColor: colors.primary,
-      padding: 15,
-      borderRadius: 10,
+      paddingVertical: 15,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      flexDirection: "row",
       alignItems: "center",
-      flex: 1,
-      marginLeft: 10,
       justifyContent: "center",
-      shadowColor: colors.text,
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
+      gap: 8,
+      flex: 1,
+      shadowColor: colors.shadowStrong,
       shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.15,
+      shadowRadius: 6,
+      elevation: 2,
+    },
+    printButtonDisabled: {
+      opacity: 0.5,
     },
     finishButtonText: {
       color: "#fff",
+      fontSize: 15,
+      fontWeight: "700",
+    },
+    finishButtonTextTonal: {
+      color: colors.primary,
+      fontSize: 15,
+      fontWeight: "700",
+    },
+    printHelperText: {
+      color: colors.textSecondary,
+      fontSize: 12.5,
+      textAlign: "center",
+      paddingHorizontal: 16,
+      paddingTop: 14,
+      backgroundColor: colors.card,
+    },
+    progressCard: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 14,
+      padding: 16,
+      marginTop: 16,
+      marginBottom: 4,
+      shadowColor: colors.shadowMedium,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.12,
+      shadowRadius: 6,
+      elevation: 1,
+    },
+    progressHeaderRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 12,
+    },
+    progressTitle: {
+      color: colors.text,
       fontSize: 16,
-      fontWeight: "bold",
+      fontWeight: "700",
+    },
+    progressCount: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      fontWeight: "600",
+    },
+    progressTrack: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.border,
+      overflow: "hidden",
+    },
+    progressFill: {
+      height: "100%",
+      borderRadius: 4,
+      backgroundColor: colors.success,
+    },
+    emptyWrap: {
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 32,
+      paddingVertical: 72,
+    },
+    emptyIconCircle: {
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor: colors.cardAccent,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 18,
+    },
+    emptyTitle: {
+      color: colors.text,
+      fontSize: 18,
+      fontWeight: "700",
+      marginBottom: 8,
+      textAlign: "center",
+    },
+    emptyBody: {
+      color: colors.textSecondary,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: "center",
+    },
+    emptyCtaButton: {
+      marginTop: 20,
+      backgroundColor: colors.primary,
+      paddingVertical: 12,
+      paddingHorizontal: 24,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    emptyCtaButtonText: {
+      color: "#fff",
+      fontSize: 15,
+      fontWeight: "700",
     },
     scrollView: {
       flexGrow: 1,

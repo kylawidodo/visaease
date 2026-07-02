@@ -1,7 +1,7 @@
-run 20260701-153848-yqxc-loop
-ok   applications__light.png
-ok   explore__light.png
-ok   profile__light.png
-ok   applications__dark.png
-ok   explore__dark.png
-ok   profile__dark.png
+run 20260702-121207-6j0p
+ok   checklist__light.png
+ok   checklist-demo__light.png
+ok   checklist-preview__light.png
+ok   checklist__dark.png
+ok   checklist-demo__dark.png
+ok   checklist-preview__dark.png
